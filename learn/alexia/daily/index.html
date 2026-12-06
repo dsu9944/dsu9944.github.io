@@ -187,6 +187,16 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;padding:12px 1
 .next-rate-btns .rate-btn{flex:1 1 130px;max-width:200px;overflow-wrap:anywhere}
 .rate-btn.on,.rate-btn[aria-pressed="true"]{box-shadow:0 0 0 4px var(--main),0 4px 0 var(--shadow)}
 
+/* MAB / base-ten blocks: wrap + key, and compact 2-up picture choices */
+.mabwrap{width:100%;max-width:420px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.mabkey{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;margin:0;font-size:.78rem;color:#4b5563;text-align:center;line-height:1.3}
+.mabkey span{white-space:nowrap}
+.opts.mabpics{grid-template-columns:repeat(2,1fr);max-width:680px;gap:8px}
+.opts.mabpics .opt{padding:8px}
+.opts.mabpics .opt .mabkey{display:none}
+.opts.mabpics .opt .mabwrap,.opts.mabpics .opt svg{max-width:100%}
+@media (max-width:560px){.opts.mabpics{grid-template-columns:1fr}}
+
 </style>
 </head>
 <body class="alexia">
@@ -378,11 +388,71 @@ const NOTE={500:['$5','#f9a8d4'],1000:['$10','#93c5fd'],2000:['$20','#fca5a5'],5
 function moneySVG(list){let x=10;const parts=[];list.forEach(v=>{if(NOTE[v]){parts.push(`<rect x="${x}" y="14" width="110" height="60" rx="6" fill="${NOTE[v][1]}" stroke="#374151" stroke-width="2"/><text x="${x+55}" y="52" text-anchor="middle" font-size="22" font-weight="bold">${NOTE[v][0]}</text>`);x+=120;}
   else{const [l,col,r]=COIN[v];parts.push(`<circle cx="${x+r}" cy="44" r="${r}" fill="${col}" stroke="#374151" stroke-width="2"/><text x="${x+r}" y="50" text-anchor="middle" font-size="${r>26?17:15}" font-weight="bold">${l}</text>`);x+=2*r+10;}});
   return `<svg class="graph" viewBox="0 0 ${x+4} 88" style="max-width:${Math.min(700,(x+4)*1.2)}px" aria-label="money">${parts.join('')}</svg>`;}
-/* MAB blocks: hundreds flats, tens longs, ones */
-function mabSVG(h,t,o){let x=6;let s='';const u=7;for(let i=0;i<h;i++){s+=`<rect x="${x}" y="6" width="${10*u}" height="${10*u}" fill="#fde68a" stroke="#92400e" stroke-width="2"/>`;for(let k=1;k<10;k++)s+=`<line x1="${x+k*u}" y1="6" x2="${x+k*u}" y2="${6+10*u}" stroke="#d97706" stroke-width=".7"/><line x1="${x}" y1="${6+k*u}" x2="${x+10*u}" y2="${6+k*u}" stroke="#d97706" stroke-width=".7"/>`;x+=10*u+8;}
-  for(let i=0;i<t;i++){s+=`<rect x="${x}" y="6" width="${u+2}" height="${10*u}" fill="#93c5fd" stroke="#1e40af" stroke-width="2"/>`;x+=u+8;}
-  for(let i=0;i<o;i++){s+=`<rect x="${x}" y="${6+9*u-2}" width="${u+3}" height="${u+3}" fill="#86efac" stroke="#166534" stroke-width="2"/>`;x+=u+7;}
-  return `<svg class="graph" viewBox="0 0 ${x+6} ${10*u+14}" style="max-width:${Math.min(700,(x+6)*1.6)}px" aria-label="base ten blocks">${s}</svg>`;}
+/* MAB blocks: thousands cubes, hundreds flats, tens longs, ones.
+   mabSVG(th,h,t,o) or legacy mabSVG(h,t,o). Thousands are a 3D cube, distinct from the yellow 2D flat. */
+function mabSVG(a,b,c,d){
+  let th,h,t,o;
+  if(arguments.length<4||d==null){th=0;h=+a||0;t=+b||0;o=+c||0;}
+  else{th=+a||0;h=+b||0;t=+c||0;o=+d||0;}
+  th=Math.max(0,th|0);h=Math.max(0,h|0);t=Math.max(0,t|0);o=Math.max(0,o|0);
+  const u=7,face=10*u,depth=18,gap=8,pad=8,maxW=360;
+  const val=th*1000+h*100+t*10+o;
+  const need3d=th>0;
+  function thousandAt(x,yF){
+    const f=face,dp=depth;let s='';
+    s+=`<polygon points="${x},${yF} ${x+dp},${yF-dp} ${x+f+dp},${yF-dp} ${x+f},${yF}" fill="#fdba74" stroke="#9a3412" stroke-width="1.5" stroke-linejoin="round"/>`;
+    for(let k=1;k<10;k++){
+      s+=`<line x1="${x+k*u}" y1="${yF}" x2="${x+k*u+dp}" y2="${yF-dp}" stroke="#c2410c" stroke-width=".5" opacity=".55"/>`;
+      const p=k/10;
+      s+=`<line x1="${x+p*dp}" y1="${yF-p*dp}" x2="${x+f+p*dp}" y2="${yF-p*dp}" stroke="#c2410c" stroke-width=".5" opacity=".55"/>`;
+    }
+    s+=`<polygon points="${x+f},${yF} ${x+f+dp},${yF-dp} ${x+f+dp},${yF-dp+f} ${x+f},${yF+f}" fill="#c2410c" stroke="#9a3412" stroke-width="1.5" stroke-linejoin="round"/>`;
+    for(let k=1;k<10;k++){
+      s+=`<line x1="${x+f}" y1="${yF+k*u}" x2="${x+f+dp}" y2="${yF+k*u-dp}" stroke="#7c2d12" stroke-width=".45" opacity=".55"/>`;
+      const p=k/10;
+      s+=`<line x1="${x+f+p*dp}" y1="${yF-p*dp}" x2="${x+f+p*dp}" y2="${yF-p*dp+f}" stroke="#7c2d12" stroke-width=".45" opacity=".55"/>`;
+    }
+    s+=`<rect x="${x}" y="${yF}" width="${f}" height="${f}" fill="#fb923c" stroke="#9a3412" stroke-width="2"/>`;
+    for(let k=1;k<10;k++)s+=`<line x1="${x+k*u}" y1="${yF}" x2="${x+k*u}" y2="${yF+f}" stroke="#c2410c" stroke-width=".7"/><line x1="${x}" y1="${yF+k*u}" x2="${x+f}" y2="${yF+k*u}" stroke="#c2410c" stroke-width=".7"/>`;
+    return s;
+  }
+  function hundredAt(x,yF){
+    let s=`<rect x="${x}" y="${yF}" width="${face}" height="${face}" fill="#fde68a" stroke="#92400e" stroke-width="2"/>`;
+    for(let k=1;k<10;k++)s+=`<line x1="${x+k*u}" y1="${yF}" x2="${x+k*u}" y2="${yF+face}" stroke="#d97706" stroke-width=".7"/><line x1="${x}" y1="${yF+k*u}" x2="${x+face}" y2="${yF+k*u}" stroke="#d97706" stroke-width=".7"/>`;
+    return s;
+  }
+  function tenAt(x,yF){return `<rect x="${x}" y="${yF}" width="${u+2}" height="${face}" fill="#93c5fd" stroke="#1e40af" stroke-width="2"/>`;}
+  function oneAt(x,yF){const s=u+3;return `<rect x="${x}" y="${yF+face-s}" width="${s}" height="${s}" fill="#86efac" stroke="#166534" stroke-width="2"/>`;}
+  const items=[];
+  for(let i=0;i<th;i++)items.push({w:face+depth,kind:'th',draw:thousandAt});
+  for(let i=0;i<h;i++)items.push({w:face,kind:'h',draw:hundredAt});
+  for(let i=0;i<t;i++)items.push({w:u+2,kind:'t',draw:tenAt});
+  for(let i=0;i<o;i++)items.push({w:u+3,kind:'o',draw:oneAt});
+  /* wrap at a phone-friendly width; start a new row after thousands / hundreds so groups stay readable */
+  const rows=[];let row=[],rowW=pad;
+  const flush=()=>{if(row.length){rows.push(row);row=[];rowW=pad;}};
+  let prev=null;
+  for(const it of items){
+    const newGroup=(prev==='th'&&it.kind!=='th');
+    if((row.length&&rowW+it.w>maxW)||(newGroup&&row.length))flush();
+    row.push(it);rowW+=it.w+gap;prev=it.kind;
+  }
+  flush();
+  let s='',yF=pad+(need3d?depth:0),maxRight=pad;
+  if(!rows.length){ /* empty — still a valid tiny canvas */ }
+  for(const r of rows){
+    let x=pad;
+    for(const it of r){s+=it.draw(x,yF);x+=it.w+gap;}
+    maxRight=Math.max(maxRight,x);
+    yF+=face+gap;
+  }
+  const vbW=Math.max(maxRight+pad,80);
+  const vbH=Math.max((rows.length?yF-gap:face)+pad+(need3d?0:0),face+pad*2);
+  const label=`base ten blocks: ${th} thousands, ${h} hundreds, ${t} tens, ${o} ones`;
+  const svg=`<svg class="graph" viewBox="0 0 ${vbW} ${vbH}" style="max-width:${Math.min(700,Math.max(220,vbW*1.4))}px" aria-label="${label}" data-thousands="${th}" data-hundreds="${h}" data-tens="${t}" data-ones="${o}" data-value="${val}">${s}</svg>`;
+  const key=need3d?`<p class="mabkey"><span>big cube = 1,000</span><span>flat = 100</span><span>long = 10</span><span>little cube = 1</span></p>`:'';
+  return `<div class="mabwrap">${svg}${key}</div>`;
+}
 /* 2D shapes */
 function polySVG(n,{col='#a7f3d0',size=160}={}){const c=80,r=64;const pts=range(n).map(i=>{const a=-Math.PI/2+i*2*Math.PI/n+(n===4?Math.PI/4:0);return `${c+r*Math.cos(a)},${c+r*Math.sin(a)}`;}).join(' ');
   return `<svg class="shape" viewBox="0 0 160 160" width="${size}" aria-label="shape with ${n} sides"><polygon points="${pts}" fill="${col}" stroke="#1f2937" stroke-width="4"/></svg>`;}
@@ -942,15 +1012,21 @@ function buildAdaptPending(R,c,n,rating){
 function prepareAdapt(R,c,n){
   if(!R||R.extra||R.practice)return null;
   const A=adaptState();
+  /* never overwrite a result that was not handed to the outbox (old saves): queue it first */
+  if(A.pending&&A.pending.R&&A.pending.R!==R&&!A.pending.q&&!A.pending.synced){try{syncLessonResult(A.pending.R,A.pending.c,A.pending.n);}catch(e){}A.pending.q=true;}
   A.pending=buildAdaptPending(R,c,n,null);
   return A.pending;
 }
 function setAdaptRating(rating){
   const A=adaptState();
   if(!A.pending||A.pending.committed)return A.pending||null;
+  const wasQ=!!A.pending.q;
   A.pending=buildAdaptPending(A.pending.R,A.pending.c,A.pending.n,rating);
+  if(wasQ)A.pending.q=true;
   highlightRateButtons(rating);
   save();
+  /* the rating is an update to the result already sent when the lesson finished */
+  if(wasQ){try{syncLessonResult(A.pending.R,A.pending.c,A.pending.n);}catch(e){}save();}
   return A.pending;
 }
 function commitAdaptPending(){
@@ -972,9 +1048,11 @@ function flushAdaptSync(){
   const A=adaptState();
   if(!A.pending||A.pending.synced)return;
   commitAdaptPending();
-  try{syncLessonResult(A.pending.R,A.pending.c,A.pending.n);}catch(e){}
+  /* the result normally went out when the lesson finished; this only covers a pending from an older save */
+  if(!A.pending.q){try{syncLessonResult(A.pending.R,A.pending.c,A.pending.n);}catch(e){}A.pending.q=true;}
   A.pending.synced=true;
   save();
+  flushOutbox('leave');
 }
 function nextRateHTML(){
   return `<div class="next-rate" id="nextRate"><p class="next-rate-label">Next time:</p><div class="next-rate-btns" role="group" aria-label="Next time"><button type="button" class="btn huge rate-btn" data-rate="harder" id="rateHarder">Harder</button><button type="button" class="btn huge rate-btn" data-rate="same" id="rateSame">Same</button><button type="button" class="btn huge rate-btn" data-rate="easier" id="rateEasier">Easier</button></div></div>`;
@@ -1302,18 +1380,96 @@ function answer(ok){if(!q||q.done)return;q.done=true;const it=q.it,rk=q.redo;RUN
   $('#nextBtn').onclick=()=>{save();next();};progUI();topbar();
   setTimeout(()=>fb.scrollIntoView({behavior:'smooth',block:'nearest'}),50);}
 
-/* Silent, non-blocking POST of a lesson result for the School Tutor bot. Fails quietly if offline or unset. Never waits, never changes localStorage. */
+/* ---------- silent results sync with a persistent outbox ----------
+   Why an outbox: WebKit (Safari / iPad) cancels a plain fetch() that is started while the page is unloading, and the old
+   code had already marked the result "synced", so that lesson was lost for good. Now a finished lesson is
+   (1) queued in localStorage, (2) sent straight away when the results screen appears, (3) re-sent with the rating when
+   a rating is tapped, and (4) only removed from the queue once the fetch has resolved or sendBeacon has accepted it.
+   It is retried on every page load, when the page becomes visible again, when the network comes back and on a timer.
+   When the page is hidden or unloading it goes out with sendBeacon (fetch keepalive as the fallback). No-cors,
+   text/plain, never awaited: the lesson itself never waits on this. */
 function textOf(h){try{const d=document.createElement('div');d.innerHTML=String(h||'');return (d.textContent||'').replace(/\s+/g,' ').trim();}catch(e){return String(h||'');}}
 function resultsSyncUrl(){if(Object.prototype.hasOwnProperty.call(window,'KIDS_HUB_RESULTS_SYNC_URL'))return window.KIDS_HUB_RESULTS_SYNC_URL||'';return (typeof RESULTS_SYNC_URL==='string'&&RESULTS_SYNC_URL)||'';}
+const OB_KEY='kidsHub.resultsOutbox',OB_MAX_AGE=21*864e5,OB_MAX_CHARS=48000,OB_MAX_ENTRIES=80;
+/* Lessons already in the results Sheet on 6 Dec 2026 (lesson dates, per child|page). One-time recovery from the browser's own
+   saved days skips these and re-sends the other finished days since 25 Nov (flagged recovered:true). */
+const REC_FROM='2026-11-25';
+const REC_SKIP={'ethan|maths':['2026-11-25','2026-11-26','2026-11-27','2026-11-28','2026-11-30','2026-12-01','2026-12-02','2026-12-04','2026-12-06'],
+  'ethan|english':['2026-11-25','2026-11-26','2026-11-27','2026-11-28','2026-11-30','2026-12-01','2026-12-02','2026-12-04','2026-12-06'],
+  'alexia|maths':['2026-11-28'],'alexia|english':[]};
+const OB_INFLIGHT={};let OB_MEM=null,OB_DIRTY=false;
+const pageName=()=>STORE.indexOf('.english')>=0?'english':'maths';
+function obRead(){
+  if(OB_DIRTY&&OB_MEM)return OB_MEM;
+  try{const o=JSON.parse(localStorage.getItem(OB_KEY)||'null');
+    if(o&&Array.isArray(o.q)){if(!o.sent||typeof o.sent!=='object')o.sent={};if(!o.rec||typeof o.rec!=='object')o.rec={};return o;}}catch(e){}
+  return {v:1,q:[],sent:{},rec:{}};}
+function obWrite(o){
+  const now=Date.now();o.q=o.q.filter(e=>e&&e.body&&now-(e.t||now)<OB_MAX_AGE);
+  if(o.q.length>OB_MAX_ENTRIES)o.q=o.q.slice(-OB_MAX_ENTRIES);
+  const ks=Object.keys(o.sent);if(ks.length>80)ks.sort((a,b)=>o.sent[a]-o.sent[b]).slice(0,ks.length-80).forEach(k=>delete o.sent[k]);
+  OB_MEM=o;
+  try{localStorage.setItem(OB_KEY,JSON.stringify(o));OB_DIRTY=false;return true;}catch(e){OB_DIRTY=true;return false;}}
+function mistakesOf(date,variant,all){
+  return (S.rev&&S.rev[date]||[]).filter(e=>e&&(all||e.v===variant||e.v==null)).map(e=>({topic:(e.it&&TOPICS[e.it.t]&&TOPICS[e.it.t].title)||(e.it&&e.it.t)||'',question:textOf(e.q&&e.q.prompt),childAnswer:textOf(e.a),correctAnswer:textOf(e.c)}));}
+function obFit(o){
+  let b=JSON.stringify(o);if(b.length<=OB_MAX_CHARS)return b;
+  const m=(o.mistakes||[]).map(x=>({topic:x.topic,question:String(x.question||'').slice(0,160),childAnswer:String(x.childAnswer||'').slice(0,60),correctAnswer:String(x.correctAnswer||'').slice(0,60)}));
+  o=Object.assign({},o,{mistakes:m,trimmed:true});b=JSON.stringify(o);
+  while(b.length>OB_MAX_CHARS&&o.mistakes.length>5){o.mistakes=o.mistakes.slice(0,Math.floor(o.mistakes.length/2));b=JSON.stringify(o);}
+  return b;}
+function obEnqueue(obj,url){
+  const body=obFit(obj),o=obRead();
+  /* a newer copy of the SAME lesson (rating added) replaces an older copy that has not gone out yet; another lesson is never touched */
+  o.q=o.q.filter(e=>!(e.lid===obj.lessonId&&!OB_INFLIGHT[e.id]));
+  o.q.push({id:obj.lessonId+'#'+obj.seq,lid:obj.lessonId,child:obj.child,page:obj.page,date:obj.date,url,body,t:Date.now(),tries:0});
+  obWrite(o);}
+function obDone(e){const o=obRead();o.q=o.q.filter(x=>x.id!==e.id);if(e.child&&e.page&&e.date)o.sent[e.child+'|'+e.page+'|'+e.date]=Date.now();obWrite(o);delete OB_INFLIGHT[e.id];}
+/* a failed attempt counts at most once per 2 minutes, and not while the device is offline, so an outage cannot use up the retries */
+function obFail(e){const o=obRead(),now=Date.now();o.q.forEach(x=>{if(x.id===e.id&&navigator.onLine!==false&&now-(x.ct||0)>120000){x.tries=(x.tries||0)+1;x.ct=now;}});obWrite(o);delete OB_INFLIGHT[e.id];}
+function obMark(e){const o=obRead();o.q.forEach(x=>{if(x.id===e.id)x.bt=Date.now();});obWrite(o);}
+function obBeacon(url,body){try{return !!(navigator.sendBeacon&&navigator.sendBeacon(url,new Blob([body],{type:'text/plain'})));}catch(e){return false;}}
+function flushOutbox(reason){
+  try{const url=resultsSyncUrl();if(!url)return 0;
+    const unload=reason==='hide'||reason==='pagehide',now=Date.now();let n=0;
+    obRead().q.slice().forEach(e=>{
+      if(e.url!==url)return;
+      const fl=OB_INFLIGHT[e.id];
+      if(!unload&&fl&&now-fl<20000)return;
+      if(reason==='timer'&&(e.tries||0)>=3)return;
+      /* page going away: sendBeacon (true only means "queued by the browser", so the entry stays until a later fetch is confirmed). 6 counted fetch failures:
+         one last beacon and give up (a browser that rejects the cross-origin redirect even though the request ran would otherwise re-send for ever). */
+      if(unload){if(e.bt)return;if(obBeacon(url,e.body)){obMark(e);n++;return;}}
+      else if((e.tries||0)>=6&&obBeacon(url,e.body)){obDone(e);n++;return;}
+      if(typeof fetch!=='function')return;
+      OB_INFLIGHT[e.id]=now;n++;
+      let pr;try{pr=fetch(url,{method:'POST',mode:'no-cors',keepalive:true,headers:{'Content-Type':'text/plain'},body:e.body});}catch(err){obFail(e);return;}
+      if(pr&&typeof pr.then==='function')pr.then(()=>obDone(e),()=>obFail(e));
+    });return n;}catch(e){return 0;}}
 function syncLessonResult(R,c,n){try{const url=resultsSyncUrl();if(!url||!R)return;
-  const page=STORE.indexOf('.english')>=0?'english':'maths';
+  const page=pageName();
   const by={};(R.res||[]).forEach(r=>{if(!r||!r.t)return;const o=by[r.t]||(by[r.t]={id:r.t,title:(TOPICS[r.t]&&TOPICS[r.t].title)||r.t,n:0,correct:0});o.n++;if(r.ok)o.correct++;});
-  const mistakes=(S.rev&&S.rev[R.date||TODAY]||[]).filter(e=>e&&(e.v===R.variant||e.v==null)).map(e=>({topic:(e.it&&TOPICS[e.it.t]&&TOPICS[e.it.t].title)||(e.it&&e.it.t)||'',question:textOf(e.q&&e.q.prompt),childAnswer:textOf(e.a),correctAnswer:textOf(e.c)}));
+  const mistakes=mistakesOf(R.date||TODAY,R.variant,false);
   const P=adaptState().pending;
   const extra=(P&&(P.R===R||(P.date===(R.date||TODAY)&&P.n===n)))?{rating:P.rating||null,adaptDecision:P.decision,adaptOffset:P.newOffset,rollingErrorPct:Math.round((P.rollErr||0)*1000)/10,rollingTimeRatio:Math.round((P.rollTime||0)*100)/100,adaptReason:P.reason||''}:{};
-  const body=JSON.stringify(Object.assign({child:PLAYER,page,path:PLAYER+'/'+(page==='english'?'english':'daily'),date:R.date||TODAY,score:c,total:n,firstTryAccuracy:n?Math.round(1000*c/n)/10:0,timeTakenSec:Math.round((R.el||0)/1000),kind:R.kind||'mix',extra:!!R.extra,topics:Object.values(by),mistakes,sentAt:new Date().toISOString()},extra));
-  fetch(url,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body}).catch(()=>{});
+  if(!R.sid)R.sid=PLAYER+'-'+page+'-'+(R.date||TODAY)+'-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  R.sseq=(R.sseq||0)+1;
+  const obj=Object.assign({child:PLAYER,page,path:PLAYER+'/'+(page==='english'?'english':'daily'),date:R.date||TODAY,score:c,total:n,firstTryAccuracy:n?Math.round(1000*c/n)/10:0,timeTakenSec:Math.round((R.el||0)/1000),kind:R.kind||'mix',extra:!!R.extra,topics:Object.values(by),mistakes,sentAt:new Date().toISOString()},extra,{lessonId:R.sid,seq:R.sseq,v:2});
+  obEnqueue(obj,url);flushOutbox('now');
 }catch(e){}}
+/* One-time recovery: finished days that the old code may have lost (it marked a result "synced" even when WebKit cancelled the request).
+   Rebuilt from what this browser saved: the day's score, the per-question log and the saved mistakes. Dates already in the Sheet are skipped. */
+function obRecover(){
+  try{const url=resultsSyncUrl();if(!url)return 0;let o=obRead();if(o.rec[STORE])return 0;
+    const page=pageName(),skip=REC_SKIP[PLAYER+'|'+page]||[];let n=0;
+    Object.keys(S.days||{}).sort().forEach(d=>{const r=S.days[d];
+      if(!r||!r.done||d<REC_FROM||skip.indexOf(d)>=0||!r.total)return;
+      o=obRead();
+      if(o.sent[PLAYER+'|'+page+'|'+d]||o.q.some(e=>e.child===PLAYER&&e.page===page&&e.date===d))return;
+      const by={};(S.log||[]).forEach(e=>{if(!e||e.d!==d||!e.t)return;const t=by[e.t]||(by[e.t]={id:e.t,title:(TOPICS[e.t]&&TOPICS[e.t].title)||e.t,n:0,correct:0});t.n++;if(e.ok)t.correct++;});
+      const obj={child:PLAYER,page,path:PLAYER+'/'+(page==='english'?'english':'daily'),date:d,score:r.score,total:r.total,firstTryAccuracy:Math.round(1000*r.score/r.total)/10,timeTakenSec:Math.round((r.mins||0)*60),kind:r.kind||'mix',extra:false,topics:Object.values(by),mistakes:mistakesOf(d,undefined,true),sentAt:new Date().toISOString(),rating:null,recovered:true,lessonId:'rec-'+PLAYER+'-'+page+'-'+d,seq:1,v:2};
+      obEnqueue(obj,url);n++;});
+    o=obRead();o.rec[STORE]=Date.now();obWrite(o);return n;}catch(e){return 0;}}
 /* ---------- dad's Vipassana reminder (25 Nov–6 Dec 2026, Australia/Sydney) ---------- */
 const REMIND_START='2026-11-25',REMIND_END='2026-12-06';
 function sydneyYmd(now){
@@ -1443,7 +1599,8 @@ function finish(){initRedo(RUN);if(pendingRedos().length){RUN.rd=pickRedo(false)
   R.finished=true;S.bestStreak=Math.max(S.bestStreak,dayStreak());
   if(!R.extra&&!R.practice)prepareAdapt(R,c,n);
   save();
-  if(R.extra||R.practice){try{syncLessonResult(R,c,n);}catch(e){}}
+  try{syncLessonResult(R,c,n);}catch(e){}
+  {const _p=adaptState().pending;if(_p&&_p.R===R&&!R.extra&&!R.practice){_p.q=true;save();}}
   const nxt=curTopic();
   if(mastered)msgs.unshift(`<div class="msg up">🎓 <b>You mastered ${TOPICS[mastered].icon} ${esc(TOPICS[mastered].title)}!</b> It joins your mixed review.</div>`+(nxt?`<div class="msg next">🆕 Next lesson starts a new topic: <b>${TOPICS[nxt].icon} ${esc(TOPICS[nxt].title)}</b></div>`:''));
   const secRows=Object.keys(SECN).filter(k=>res.some(r=>r.sec===k)).map(k=>{const rr=res.filter(r=>r.sec===k);return `<tr><td>${SECN[k][0]} ${SECN[k][1]}</td><td>${rr.filter(r=>r.ok).length} / ${rr.length}</td></tr>`;}).join('');
@@ -1496,7 +1653,7 @@ function revLegacy(){const R=S.run;if(!R||R.date!==TODAY||!R.res||!R.res.some(r=
 function revList(sel){const ds=sel==='week'?WEEK:[sel];let L=[];ds.forEach(d=>{L=L.concat((S.rev&&S.rev[d]||[]).filter(e=>e&&e.q&&e.it).map(e=>Object.assign({d},e)));if(d===TODAY)L=L.concat(revLegacy());});return L;}
 const revCount=d=>revList(d).length;
 let RV={sel:TODAY,mode:'list',i:0,from:'home'};
-function revSteps(ex){if(!ex)return '';const parts=String(ex).split(/<br\s*\/?>|(?<=[.!?])\s+(?=[A-Z])/).map(x=>x.trim()).filter(Boolean);
+function revSteps(ex){if(!ex)return '';const parts=String(ex).replace(/([.!?])\s+(?=[A-Z])/g,'$1\u0001').split(/<br\s*\/?>|\u0001/).map(x=>x.trim()).filter(Boolean);
   return parts.length>1?`<ol class="steps">${parts.map(p=>`<li>${p}</li>`).join('')}</ol>`:`<div>${parts[0]||''}</div>`;}
 function revItem(e,n,N){const T0=TOPICS[e.it.t],sn=SECN[e.it.sec]||['',''],pend=!e.fixed&&!e.out&&e.d===TODAY&&S.run&&S.run.date===TODAY&&!S.run.finished;
   const tries=e.tries.map((t,j)=>`<div class="chip ${t.ok?'ok':'bad'}">${t.ok?'✅':'❌'} Try ${j+2}${t.p?` <span class="small">· same type, new numbers:</span><div class="rvvar">${t.p}</div>`:''}${t.p?'Answer: ':': '}${t.a}${!t.ok&&t.p?` <span class="small">(correct: ${t.c})</span>`:''}</div>`).join('');
@@ -1558,12 +1715,19 @@ $('#stage').addEventListener('click',e=>{if(!q||q.done)return;const o=e.target.c
   const k=e.target.closest('[data-key]');if(k){key(k.dataset.key);return;}const f=e.target.closest('[data-field]');if(f){q.active=f.dataset.field;refresh();}});
 document.addEventListener('keydown',e=>{if(!q)return;if(q.done&&e.key==='Enter'){const n=$('#nextBtn');if(n){e.preventDefault();n.click();}return;}
   if(q.fields&&!q.done){if(/^[0-9]$/.test(e.key))key(e.key);else if(e.key==='.')key('.');else if(e.key==='Backspace')key('del');else if(e.key==='Tab'||e.key===':'||e.key==='/'){e.preventDefault();key('next');}else if(e.key==='Enter')$('#checkBtn').click();}});
-window.addEventListener('pagehide',()=>{try{flushAdaptSync();}catch(e){}if(RUN)save();});
+window.addEventListener('pagehide',()=>{try{flushAdaptSync();}catch(e){}try{flushOutbox('pagehide');}catch(e){}if(RUN)save();});
+/* iOS often skips pagehide (app switch, screen lock, swipe away): hidden is the last reliable moment */
+document.addEventListener('visibilitychange',()=>{try{if(document.visibilityState==='hidden'){flushOutbox('hide');if(RUN)save();}else flushOutbox('visible');}catch(e){}});
+window.addEventListener('pageshow',()=>{try{flushOutbox('pageshow');}catch(e){}});
+window.addEventListener('online',()=>{try{flushOutbox('online');}catch(e){}});
+setInterval(()=>{try{flushOutbox('timer');}catch(e){}},60000);
 window.DAILY={get S(){return S;},get q(){return q;},get RUN(){return RUN;},get QS(){return QS;},TOPICS,PATH,STORE,TODAY,planLesson,makeQ,buildAll,home,answer:ok=>answer(ok),
   correctFill(){if(!q||q.example)return;if(q.kind==='choice'){q.chosen=q.answer;answer(true);return;}q.fields.forEach(f=>q.f[f.id]=String(q.answer[f.id]));refresh();answer(gradeEntry());},
   wrongFill(){if(!q||q.example)return;if(q.kind==='choice'){q.chosen=(q.answer+1)%q.choices.length;answer(false);return;}q.fields.forEach(f=>q.f[f.id]='999');answer(gradeEntry());},
-  H,redoQ,pendingRedos,openReview,revList,revRecord,goSection,practiseSection,secProgress,setRNG:s=>{RNG=mulberry32(s);},gen:(id,l,sub)=>TOPICS[id].gen.call(TOPICS[id],H,l,sub),gradeEntry,same,activeFocus,weekFocus,syncLessonResult,resultsSyncUrl,sydneyYmd,remindDate,showDadReminder,dadReminderHTML,needsBodyScanGate,bodyScanDoneFor,markBodyScanDone,bodyScanElapse,renderBodyScanGate,adaptState,clampOffset,offsetForDate,freezeOffsetForDate,itemLvl,adaptDecide,rollingFrom,lessonAdaptStats,prepareAdapt,setAdaptRating,flushAdaptSync,buildAdaptPending,LESSON_MS};
+  H,redoQ,pendingRedos,openReview,revList,revRecord,goSection,practiseSection,secProgress,setRNG:s=>{RNG=mulberry32(s);},gen:(id,l,sub)=>TOPICS[id].gen.call(TOPICS[id],H,l,sub),gradeEntry,same,activeFocus,weekFocus,syncLessonResult,resultsSyncUrl,flushOutbox,obRead,obRecover,OB_KEY,REC_SKIP,sydneyYmd,remindDate,showDadReminder,dadReminderHTML,needsBodyScanGate,bodyScanDoneFor,markBodyScanDone,bodyScanElapse,renderBodyScanGate,adaptState,clampOffset,offsetForDate,freezeOffsetForDate,itemLvl,adaptDecide,rollingFrom,lessonAdaptStats,prepareAdapt,setAdaptRating,flushAdaptSync,buildAdaptPending,LESSON_MS};
 home();
+try{obRecover();}catch(e){}
+try{flushOutbox('load');}catch(e){}
 
 })();
 </script>
