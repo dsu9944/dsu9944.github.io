@@ -665,6 +665,14 @@ function skillInfo(page,topic,k){const t=topic||{},sub=String(k||'').split('.').
  add('past',{irr:'Irregular past tense|EN2-SPELL-01',irrtype:'Irregular past tense (type)|EN2-SPELL-01'});
 })();
 (function(){const E=SKILL_MAP['ethan|english'];E.phonics=Object.assign(E.phonics||{},{soft:'Soft c and g|EN2-SPELL-01',chsound:'ch sounds (ch, k, sh)|EN2-SPELL-01',ough:'ough spellings|EN2-SPELL-01',ending:'Endings -tion, -sion, -cian, -ture, -ous, -able/-ible|EN2-SPELL-01',gap:'Spelling patterns (type)|EN2-SPELL-01'});})();
+/* Alexia's English, Year 5 → early Year 6 (levels 4–9, Dec 2026): NSW Stage 3 outcomes */
+(function(){const E=SKILL_MAP['alexia|english'];const add=(t,o)=>{E[t]=Object.assign(E[t]||{},o);};
+ add('wordclass',{relpro:'Relative pronouns (who, which, whose, where, when)|EN3-CWT-01',advbial:'Adverbials (phrases and clauses)|EN3-CWT-01',tense:'Keeping verb tense consistent|EN3-CWT-01',nominal:'Nominalisation|EN3-CWT-01'});
+ add('sentences',{topass:'Changing active to passive voice|EN3-CWT-01',agent:'Finding the doer in a passive sentence|EN3-CWT-01',voiceuse:'Why writers use the passive voice|EN3-CWT-01'});
+ add('homophones',{fill5:'Stage 3 homophones (affect/effect, principal/principle …)|EN3-SPELL-01',near:'Near-homophones (lose/loose, quite/quiet …)|EN3-SPELL-01',both:'Using homophone pairs correctly|EN3-SPELL-01'});
+ add('affixes',{root:'Greek and Latin roots|EN3-SPELL-01',sfxclass:'Suffixes that change word class|EN3-SPELL-01',buildw:'Building words from their meaning|EN3-VOCAB-01',assim:'not-prefixes in-/im-/il-/ir-|EN3-SPELL-01'});
+ add('comprehension',{pronref:'Cohesion: what a pronoun refers to|EN3-RECOM-01',connect:'Cohesion: text connectives|EN3-CWT-01',chain:'Cohesion: avoiding repetition (word chains)|EN3-CWT-01',order:'Cohesion: sentence order|EN3-CWT-01'});
+})();
 
 /* ===== Mistake map (Dec 2026): a wrong answer that matches a known misconception gets a name and one short, specific line.
    Rules read plain text (question, answer given, correct answer), the same text that is synced to the results Sheet, so the
@@ -675,6 +683,7 @@ const MX=(()=>{
  const nums=s=>(String(s||'').replace(/(\d),(\d)/g,'$1$2').match(/\d+(\.\d+)?/g)||[]).map(Number);
  const digits=s=>String(s||'').replace(/[^0-9]/g,'');
  const low=s=>String(s||'').toLowerCase().trim();
+ const cap1=s=>s.charAt(0).toUpperCase()+s.slice(1);
  const money=s=>{const t=String(s||'').trim();if(/^\$/.test(t)||/\d\.\d\d$/.test(t))return Math.round(num(t)*100);if(/c$/.test(t))return Math.round(num(t));return NaN;};
  const $=c=>'$'+(c/100).toFixed(2);
  const hm=s=>{const m=String(s||'').match(/(\d{1,2}):(\d{2})/);return m?[+m[1],+m[2]]:null;};
@@ -768,9 +777,18 @@ const MX=(()=>{
  {id:'suffix_rule',label:'Spelling rule missed when adding a suffix',on:['affix.build'],test:c=>{const m=c.prompt.match(/<b>(\w+)<\/b> \+ <b>(\w+)<\/b>/)||c.prompt.match(/(\w+) \+ (\w+) =/);if(!m)return null;const b=low(m[1]),s=low(m[2]),g=low(c.given);
    if(/[^aeiou]y$/.test(b)&&g.startsWith(b))return `Consonant + y: change the y to i before ${s}: ${c.correct}.`;if(/e$/.test(b)&&/^[aeiouy]/.test(s)&&g.startsWith(b))return `Drop the e before an ending that starts with a vowel: ${c.correct}.`;
    if(low(c.correct).startsWith(b+b.slice(-1))&&!g.startsWith(b+b.slice(-1)))return `Short vowel + one consonant: double the last letter: ${c.correct}.`;if(s==='ful'&&/full$/.test(g))return `The suffix -ful has only one l: ${c.correct}.`;return null;}},
- {id:'not_prefix',label:'Wrong “not” prefix',on:['affix.neg'],test:c=>{const k=low(c.correct);const p=(k.match(/^(un|dis|im|in|il|ir)/)||[])[1];return p==='im'?`im- comes before words starting with p or m: ${c.correct}.`:p==='il'?`il- comes before words starting with l: ${c.correct}.`:p==='ir'?`ir- comes before words starting with r: ${c.correct}.`:p?`The “not” word is ${c.correct}. Say both: only one is a real word.`:null;}},
+ {id:'not_prefix',label:'Wrong “not” prefix',on:['affix.neg','affixes.assim'],test:c=>{const k=low(c.correct);const p=(k.match(/^(un|dis|im|in|il|ir)/)||[])[1];return p==='im'?`im- comes before words starting with p or m: ${c.correct}.`:p==='il'?`il- comes before words starting with l: ${c.correct}.`:p==='ir'?`ir- comes before words starting with r: ${c.correct}.`:p?`The “not” word is ${c.correct}. Say both: only one is a real word.`:null;}},
  {id:'split_speech_capital',label:'Split speech: second part started with a capital',on:['punct.split'],test:c=>low(c.given)===low(c.correct)&&c.given!==c.correct?'It is one spoken sentence split in two, so the second part keeps a small letter.':/\. “/.test(c.given)?'Use a comma after the speaker, not a full stop: the sentence is not finished.':null},
  {id:'new_para_idea',label:'New paragraph: missed the change of idea',on:['comp.newpara'],test:c=>`A new paragraph starts where the idea, time or place changes: ${c.correct}.`},
+ {id:'near_homophone',label:'Near-homophones mixed up',on:['homophones.near','homophones.fill5','homophones.both'],test:c=>{const N={lose:'lose = to misplace (one o)',loose:'loose = not tight (two o’s)',quite:'quite = fairly or very',quiet:'quiet = not noisy',breath:'breath = the noun',breathe:'breathe = the verb (ends in e)',accept:'accept = to receive or agree',except:'except = not including',dessert:'dessert = the sweet course (two s’s)',desert:'desert = a dry place'};
+   const k=low(c.correct),g=low(c.given);return N[k]&&N[g]?`${N[k]}; ${N[g]}.`:null;}},
+ {id:'modal_strength',label:'Modality: mixed up strong and weak modal words',on:['wordclass.modal'],test:c=>/high|medium|low|highest|lowest/.test(low(c.prompt)+low(c.correct))?'Strong (high): must, will, definitely, certainly, always. Medium: should, probably, usually. Weak (low): might, may, could, possibly, sometimes.':null},
+ {id:'relative_who_which',label:'Relative pronoun: who/which/whose/where/when mixed up',on:['wordclass.relpro'],test:c=>{const g=low(c.given),k=low(c.correct);const R={who:'who is for people',which:'which is for things and animals',whose:'whose shows belonging',where:'where is for places',when:'when is for times'};return R[k]&&R[g]?`${cap1(R[k])}; ${R[g]}.`:null;}},
+ {id:'passive_doer',label:'Passive voice: picked the receiver as the doer',on:['sentences.agent'],test:c=>{const s=low(c.given),t=low(String(c.vis||'')+' '+String(c.prompt).replace(/<[^>]+>/g,''));return s&&(/not told/.test(s)||t.indexOf(s)>=0&&t.indexOf(s)<t.indexOf(' by '))?`In a passive sentence the doer comes after “by”: ${c.correct}. The first noun is what the action happened to.`:null;}},
+ {id:'passive_order',label:'Passive voice: doer and receiver swapped, or “by” left out',on:['sentences.topass'],test:c=>{const g=low(c.given);return !/ by /.test(g)?'The passive needs “by …” before the doer (or leave the doer out completely).':/ by /.test(g)?'Swap them round: the thing the action happened to comes first, the doer goes after “by”.':null;}},
+ {id:'connective_job',label:'Connective with the wrong job',on:['comprehension.connect'],test:c=>{const J={'however':'contrast','nevertheless':'contrast','in contrast':'contrast','therefore':'cause and effect','as a result':'cause and effect','consequently':'cause and effect','for example':'example','for instance':'example','firstly':'sequence','finally':'sequence','next':'sequence','meanwhile':'time','in addition':'adding','in conclusion':'concluding','instead':'replacing'};
+   const g=J[low(c.given)],k=J[low(c.correct)];return g&&k&&g!==k?`“${c.given}” shows ${g}, but these ideas need ${k}: ${c.correct}.`:null;}},
+ {id:'pronoun_reference',label:'Pronoun reference: pointed to the wrong noun',on:['comprehension.pronref'],test:c=>`Swap your answer in for the pronoun and reread: only “${c.correct}” makes sense.`},
  {id:'double_letter',label:'Doubling rule (-ing/-ed) misapplied',on:['phonics.','past.','sight.'],test:c=>{const g=low(c.given),k=low(c.correct);if(!/(ing|ed)$/.test(k))return null;
    if(/(.)\1\1/.test(g))return `Only double once: ${k}.`;
    if(g.length===k.length+1&&/(.)\1/.test(g)&&!/(.)\1/.test(k))return `No doubling here: ${k}.`;if(g.length+1===k.length&&/(.)\1/.test(k))return `Short vowel + one consonant: double it before -ing/-ed: ${k}.`;return null;}},
