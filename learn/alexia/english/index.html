@@ -1583,6 +1583,7 @@ function next(resume,noRedo){
   else{q.active=q.fields[0].id;q.fields.forEach(f=>q.f[f.id]='');
     const lay=(q.layoutPre||'')+q.layout.replace(/\[\[(\w+)\]\]/g,(m,id)=>`<span class="ebox" data-field="${id}" id="f_${id}" role="button" aria-label="answer box">&nbsp;</span>`);
     $('#stage').innerHTML=`<div class="entryrow">${lay}</div><div class="keypad">${[1,2,3,4,5,6,7,8,9,0].map(n=>`<button data-key="${n}">${n}</button>`).join('')}${q.dot?'<button data-key=".">.</button>':''}<button data-key="del" class="wide">⌫ Delete</button>${q.fields.length>1?'<button data-key="next" class="wide">Next box ➜</button>':''}</div>`;refresh();}
+  q.t0=Date.now();q.el0=RUN.el||0;
   if(it.guided&&!rk){showHint(true);}
   updCheck();
 }
@@ -1605,7 +1606,11 @@ function answer(ok){if(!q||q.done)return;q.done=true;const it=q.it,rk=q.redo;RUN
     else{rk.tries++;backOfQueue(rk);const left=pendingRedos().length;fbNote=`<div class="redonote">🔁 Not yet — back of the Fix-up queue. <b>${left} to fix</b>.</div>`;sfx('bad');}
   }else{RUN.doneIdx=RUN.i;
   if(ok){RUN.streak++;RUN.best=Math.max(RUN.best,RUN.streak);pts=q.usedHint?5:10;if(RUN.streak>=3)pts+=5;RUN.pts+=pts;S.points+=pts;sfx('good');}else{RUN.streak=0;sfx('bad');}
-  RUN.res.push({t:it.t,s:q.sub,sec:it.sec,ok,h:q.usedHint,qi:it.qi});
+  /* detailed record (Dec 2026): level, guided, active time on the question (hidden time not counted), and the answer given when wrong */
+  const ms=q.t0?Math.max(0,Math.min(Date.now()-q.t0,(RUN.el||0)-(q.el0||0)+1000,600000)):0;
+  const rec={t:it.t,s:q.sub,sec:it.sec,ok,h:q.usedHint,qi:it.qi,l:it.lvl,g:it.guided?1:0,ms};
+  if(!ok){try{rec.a=textOf(givenHTML(q)).slice(0,120);rec.c=textOf(q.kind==='choice'?q.choices[q.answer]:q.layout.replace(/\[\[(\w+)\]\]/g,(m,id)=>q.answer[id]||'')).slice(0,120);}catch(e){}}
+  RUN.res.push(rec);
   if(!RUN.practice){const t=T(it.t);t.n++;if(ok)t.c++;t.last=TODAY;
   S.log.push({d:TODAY,t:it.t,s:q.sub,ok});if(S.log.length>800)S.log=S.log.slice(-800);}
   if(!ok){const k={of:RUN.i,tries:1,ok:false,out:false};backOfQueue(k);RUN.rq.push(k);const left=pendingRedos().length;fbNote=`<div class="redonote">🔁 We'll put this at the end and fix it then. <b>${left} to fix</b>.</div>`;}
@@ -1635,7 +1640,10 @@ function answer(ok){if(!q||q.done)return;q.done=true;const it=q.it,rk=q.redo;RUN
    It is retried on every page load, when the page becomes visible again, when the network comes back and on a timer.
    When the page is hidden or unloading it goes out with sendBeacon (fetch keepalive as the fallback). No-cors,
    text/plain, never awaited: the lesson itself never waits on this. */
-function textOf(h){try{const d=document.createElement('div');d.innerHTML=String(h||'');return (d.textContent||'').replace(/\s+/g,' ').trim();}catch(e){return String(h||'');}}
+function textOf(h){try{const d=document.createElement('div');d.innerHTML=String(h||'');
+  /* fractions are drawn as stacked spans: write them as n/d so the results read "8/20", not "820" (mixed numbers: "3 7/12") */
+  d.querySelectorAll('.frac').forEach(f=>{const n=f.querySelector('.num'),dd=f.querySelector('.den');if(n&&dd)f.replaceWith(document.createTextNode(' '+n.textContent.trim()+'/'+dd.textContent.trim()+' '));});
+  return (d.textContent||'').replace(/\s+/g,' ').trim();}catch(e){return String(h||'');}}
 function resultsSyncUrl(){if(Object.prototype.hasOwnProperty.call(window,'KIDS_HUB_RESULTS_SYNC_URL'))return window.KIDS_HUB_RESULTS_SYNC_URL||'';return (typeof RESULTS_SYNC_URL==='string'&&RESULTS_SYNC_URL)||'';}
 const OB_KEY='kidsHub.resultsOutbox',OB_MAX_AGE=21*864e5,OB_MAX_CHARS=48000,OB_MAX_ENTRIES=80;
 /* Lessons already in the results Sheet on 6 Dec 2026 (lesson dates, per child|page). One-time recovery from the browser's own
@@ -1661,6 +1669,7 @@ function mistakesOf(date,variant,all){
   return (S.rev&&S.rev[date]||[]).filter(e=>e&&(all||e.v===variant||e.v==null)).map(e=>({topic:(e.it&&TOPICS[e.it.t]&&TOPICS[e.it.t].title)||(e.it&&e.it.t)||'',question:textOf(e.q&&e.q.prompt),childAnswer:textOf(e.a),correctAnswer:textOf(e.c)}));}
 function obFit(o){
   let b=JSON.stringify(o);if(b.length<=OB_MAX_CHARS)return b;
+  if(Array.isArray(o.items)){o=Object.assign({},o,{items:o.items.map(x=>{const y=Object.assign({},x);if(y.a)y.a=String(y.a).slice(0,30);if(y.c)y.c=String(y.c).slice(0,30);return y;})});b=JSON.stringify(o);if(b.length<=OB_MAX_CHARS)return b;}
   const m=(o.mistakes||[]).map(x=>({topic:x.topic,question:String(x.question||'').slice(0,160),childAnswer:String(x.childAnswer||'').slice(0,60),correctAnswer:String(x.correctAnswer||'').slice(0,60)}));
   o=Object.assign({},o,{mistakes:m,trimmed:true});b=JSON.stringify(o);
   while(b.length>OB_MAX_CHARS&&o.mistakes.length>5){o.mistakes=o.mistakes.slice(0,Math.floor(o.mistakes.length/2));b=JSON.stringify(o);}
@@ -1693,6 +1702,15 @@ function flushOutbox(reason){
       let pr;try{pr=fetch(url,{method:'POST',mode:'no-cors',keepalive:true,headers:{'Content-Type':'text/plain'},body:e.body});}catch(err){obFail(e);return;}
       if(pr&&typeof pr.then==='function')pr.then(()=>obDone(e),()=>obFail(e));
     });return n;}catch(e){return 0;}}
+/* v3 per-question detail. k = skill (topic.sub), l = level, s = section, ok/h/g = right first try / hint used / guided,
+   ms = active time on the question, a/c = answer given and correct answer (wrong answers only), fx = tries the Fix-up took */
+function resultItems(R){try{const fx={};(R.rq||[]).forEach(k=>{const it=R.items&&R.items[k.of];if(it)fx[it.qi]=k.ok?k.tries:-k.tries;});
+  return (R.res||[]).filter(r=>r&&r.t).map(r=>{const o={k:r.t+'.'+(r.s||''),l:r.l!=null?r.l:null,s:r.sec||'',ok:r.ok?1:0,h:r.h?1:0,g:r.g?1:0,ms:r.ms||0};
+    if(!r.ok){if(r.a!=null)o.a=r.a;if(r.c!=null)o.c=r.c;if(fx[r.qi]!=null)o.fx=fx[r.qi];}
+    if(r.m)o.m=r.m;if(r.tg)o.tg=1;return o;});}catch(e){return [];}}
+function resultCtx(R){try{const lv={};(R.res||[]).forEach(r=>{if(r&&r.t&&S.topics[r.t])lv[r.t]=S.topics[r.t].lvl;});
+  const ua=navigator.userAgent||'',br=/CriOS|Chrome/.test(ua)?'chrome':/FxiOS|Firefox/.test(ua)?'firefox':/Safari/.test(ua)?'safari':'other';
+  return {offset:offsetForDate(R.date||TODAY),lv,cur:curTopic(),focus:activeFocus(R.date||TODAY).map(f=>f.topicId),br,dev:/iPad|iPhone|Macintosh/.test(ua)?(/iPhone/.test(ua)?'iphone':'ipad-mac'):'other'};}catch(e){return {};}}
 function syncLessonResult(R,c,n){try{const url=resultsSyncUrl();if(!url||!R)return;
   const page=pageName();
   const by={};(R.res||[]).forEach(r=>{if(!r||!r.t)return;const o=by[r.t]||(by[r.t]={id:r.t,title:(TOPICS[r.t]&&TOPICS[r.t].title)||r.t,n:0,correct:0});o.n++;if(r.ok)o.correct++;});
@@ -1701,7 +1719,7 @@ function syncLessonResult(R,c,n){try{const url=resultsSyncUrl();if(!url||!R)retu
   const extra=(P&&(P.R===R||(P.date===(R.date||TODAY)&&P.n===n)))?{rating:P.rating||null,adaptDecision:P.decision,adaptOffset:P.newOffset,rollingErrorPct:Math.round((P.rollErr||0)*1000)/10,rollingTimeRatio:Math.round((P.rollTime||0)*100)/100,adaptReason:P.reason||''}:{};
   if(!R.sid)R.sid=PLAYER+'-'+page+'-'+(R.date||TODAY)+'-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   R.sseq=(R.sseq||0)+1;
-  const obj=Object.assign({child:PLAYER,page,path:PLAYER+'/'+(page==='english'?'english':'daily'),date:R.date||TODAY,score:c,total:n,firstTryAccuracy:n?Math.round(1000*c/n)/10:0,timeTakenSec:Math.round((R.el||0)/1000),kind:R.kind||'mix',extra:!!R.extra,topics:Object.values(by),mistakes,sentAt:new Date().toISOString()},extra,{lessonId:R.sid,seq:R.sseq,v:2});
+  const obj=Object.assign({child:PLAYER,page,path:PLAYER+'/'+(page==='english'?'english':'daily'),date:R.date||TODAY,score:c,total:n,firstTryAccuracy:n?Math.round(1000*c/n)/10:0,timeTakenSec:Math.round((R.el||0)/1000),kind:R.kind||'mix',extra:!!R.extra,topics:Object.values(by),mistakes,sentAt:new Date().toISOString()},extra,{items:resultItems(R),ctx:resultCtx(R)},{lessonId:R.sid,seq:R.sseq,v:3});
   obEnqueue(obj,url);flushOutbox('now');
 }catch(e){}}
 /* One-time recovery: finished days that the old code may have lost (it marked a result "synced" even when WebKit cancelled the request).
@@ -2042,7 +2060,7 @@ setInterval(()=>{try{flushOutbox('timer');}catch(e){}},60000);
 window.DAILY={get S(){return S;},get q(){return q;},get RUN(){return RUN;},get QS(){return QS;},TOPICS,PATH,STORE,TODAY,planLesson,makeQ,buildAll,home,answer:ok=>answer(ok),
   correctFill(){if(!q||q.example)return;if(q.kind==='choice'){q.chosen=q.answer;answer(true);return;}q.fields.forEach(f=>q.f[f.id]=String(q.answer[f.id]));refresh();answer(gradeEntry());},
   wrongFill(){if(!q||q.example)return;if(q.kind==='choice'){q.chosen=(q.answer+1)%q.choices.length;answer(false);return;}q.fields.forEach(f=>q.f[f.id]='999');answer(gradeEntry());},
-  H,redoQ,pendingRedos,openReview,revList,revRecord,goSection,practiseSection,secProgress,setRNG:s=>{RNG=mulberry32(s);},gen:(id,l,sub)=>TOPICS[id].gen.call(TOPICS[id],H,l,sub),gradeEntry,same,activeFocus,weekFocus,syncLessonResult,resultsSyncUrl,flushOutbox,obRead,obRecover,OB_KEY,REC_SKIP,sydneyYmd,remindDate,showDadReminder,dadReminderHTML,needsBodyScanGate,bodyScanDoneFor,markBodyScanDone,bodyScanElapse,renderBodyScanGate,adaptState,clampOffset,offsetForDate,freezeOffsetForDate,itemLvl,adaptDecide,rollingFrom,lessonAdaptStats,prepareAdapt,setAdaptRating,flushAdaptSync,buildAdaptPending,LESSON_MS};
+  H,redoQ,pendingRedos,openReview,revList,revRecord,goSection,practiseSection,secProgress,setRNG:s=>{RNG=mulberry32(s);},gen:(id,l,sub)=>TOPICS[id].gen.call(TOPICS[id],H,l,sub),gradeEntry,same,activeFocus,weekFocus,syncLessonResult,resultsSyncUrl,flushOutbox,obRead,obRecover,OB_KEY,REC_SKIP,sydneyYmd,remindDate,showDadReminder,dadReminderHTML,needsBodyScanGate,bodyScanDoneFor,markBodyScanDone,bodyScanElapse,renderBodyScanGate,adaptState,clampOffset,offsetForDate,freezeOffsetForDate,itemLvl,adaptDecide,rollingFrom,lessonAdaptStats,prepareAdapt,setAdaptRating,flushAdaptSync,buildAdaptPending,LESSON_MS,textOf,resultItems,resultCtx};
 home();
 try{obRecover();}catch(e){}
 try{flushOutbox('load');}catch(e){}
