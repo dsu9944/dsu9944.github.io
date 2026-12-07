@@ -758,10 +758,10 @@ const MX=(()=>{
  return {RULES:R,classify,label:id=>{const r=R.find(x=>x.id===id);return r?r.label:id;}};
 })();
 
-/* Tutor features switch, one per child (Dec 2026). on:false shows the new visible parts for that child:
+/* Tutor features switch, one per child (Dec 2026). on:true shows the new visible parts for that child:
    mistake notes + "What went wrong" in the review, and the quick check + worked example at the start of each lesson.
    on:false makes that child's lessons look exactly as before. Result recording and skill tracking run either way. */
-const TUTOR_CONFIG={alexia:{on:false},ethan:{on:false}};
+const TUTOR_CONFIG={alexia:{on:true},ethan:{on:true}};
 
 /* ===== Ethan's English practice topics (NSW English K–10 Syllabus 2022, Stage 1 → Stage 2) =====
    About 10 minutes a day. Mostly tap-the-answer, with some short typed spelling on a letter keypad.
