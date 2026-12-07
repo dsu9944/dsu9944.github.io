@@ -69,6 +69,14 @@ h2{color:#7c3aed;text-align:center;font-size:1.9rem;margin:10px 0 18px}
 .today.cube .tt{font-size:1.15rem;font-weight:bold;color:#7c3aed}
 .today.cube .ts{font-size:.9rem;color:#6b7280}
 .today.cube .go{background:#7c3aed;padding:8px 14px;font-size:.95rem}
+.minor{grid-column:1/-1;display:grid;grid-template-columns:1fr;gap:12px}
+@media (min-width:900px){.minor.pair{grid-template-columns:1fr 1fr}}
+.minor .today{margin-bottom:0}
+.today.mem{background:#fff;border:4px solid #99f6e4;box-shadow:0 6px 18px rgba(13,148,136,.12);padding:14px 16px;gap:12px;margin-bottom:0}
+.today.mem .ti{font-size:2.2rem}
+.today.mem .tt{font-size:1.15rem;font-weight:bold;color:#0f766e}
+.today.mem .ts{font-size:.9rem;color:#6b7280}
+.today.mem .go{background:#0d9488;padding:8px 14px;font-size:.95rem}
 footer{text-align:center;font-size:.85rem;color:#6b7280;padding:10px 0 24px}
 </style>
 </head>
@@ -169,13 +177,22 @@ function cubeCard(id){
   const st=done?'✅ Session done!':going?'▶️ Keep going':('🧊 GAN 356 i3 · timer & lessons'+pb);
   return `<a class="today cube" href="ethan/cube/index.html?player=ethan" data-cube="ethan"><span class="ti">🧊</span><span><div class="tt">Speedcubing</div><div class="ts">${st}</div></span><span class="go">${done?'Practise':going?'Continue ➜':'Start ➜'}</span></a>`;
 }
+/* Memory trainer (5 minutes a day): its own progress key, separate from the lessons */
+function memoryCard(id){
+  if(id!=='alexia'&&id!=='ethan')return '';
+  const d=new Date(),pad=n=>String(n).padStart(2,'0'),today=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+  let s=null;try{s=JSON.parse(ls.get(`kidsHub.p.${id}.memory`)||'null');}catch(e){}
+  const tr=s&&s.tr&&s.tr.main,days=(tr&&tr.days)||{},run=s&&s.run,done=days[today]&&days[today].done,going=run&&run.date===today&&run.track==='main';
+  const st=done?'✅ Done for today!':going?'▶️ Keep going where you left off':(tr?`🧠 Level ${tr.lvl} · 5 minutes`:'🧠 Pegs, pictures & stories · 5 minutes');
+  return `<a class="today mem" href="${id}/memory/index.html?player=${id}" data-memory="${id}"><span class="ti">🧠</span><span><div class="tt">Memory 🧠 (5 min)</div><div class="ts">${st}</div></span><span class="go">${done?'Practise':going?'Continue ➜':'Start ➜'}</span></a>`;
+}
 function formatHubTime(ms){if(ms==null||!isFinite(ms))return '';const a=Math.round(ms),m=Math.floor(a/60000),sec=Math.floor((a%60000)/1000),cs=Math.floor((a%1000)/10);return (m?m+':'+String(sec).padStart(2,'0'):String(sec))+'.'+String(cs).padStart(2,'0');}
 function openKid(id){
   ls.set(CKEY,id);const p=P[id];
   $('#kidAvatar').innerHTML=avatarHTML(p);
   $('#kidHello').textContent=`Hi ${p.name}! 👋`;
   document.title=`${p.name}'s Learning Games`;
-  {const ec=englishCard(id);const cc=cubeCard(id);$('#todayCard').innerHTML=todayCard(id)+ec+cc;$('#todayCard').classList.toggle('two',!!ec&&!cc);$('#todayCard').classList.toggle('three',!!(ec&&cc));}
+  {const ec=englishCard(id),cc=cubeCard(id),mc=memoryCard(id);const minor=(cc||mc)?`<div class="minor${cc&&mc?' pair':''}">${cc}${mc}</div>`:'';$('#todayCard').innerHTML=todayCard(id)+ec+minor;$('#todayCard').classList.toggle('two',!!ec&&!minor);$('#todayCard').classList.toggle('three',!!(ec&&minor));}
   $('#games').innerHTML=GAMES[id].map(g=>{const s=gameStats(id,g);
     return `<a class="game${s&&s.complete?' done':''}" href="${g.href}?player=${id}" data-game="${g.id}"><span class="gi">${g.icon}</span><span><div class="gt">${esc(g.title)}</div><div class="gs">${esc(g.sub)}</div>
       <div class="gp">${s&&s.complete?'<span class="badge">✅ Complete!</span> ':''}${s&&s.complete&&!s.allDone&&g.core?'<span class="badge new">⚡ New challenge levels</span> ':''}${!s&&g.isNew?'<span class="badge new">🆕 New game</span> ':''}${s?`<span class="stars">★</span> ${s.stars} / ${g.levels*3} · ⭐ ${s.points} points · 🔥 best ${s.best}`:'Tap to start ➜'}</div></span></a>`;}).join('');
