@@ -172,7 +172,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;padding:12px 1
 .dad-note ol{margin:0;padding-left:22px}
 .dad-note li{margin:6px 0;line-height:1.45}
 
-/* body-scan start gate (25 Nov–6 Dec 2026) */
+/* body-scan start gate (from 25 Nov 2026, no end date) */
 #bodyScanGate{max-width:540px;margin:24px auto}
 .bodyscan-card{text-align:center}
 .bodyscan-card h2{color:var(--main);font-size:1.55rem;margin:0 0 8px;line-height:1.25}
@@ -1440,8 +1440,8 @@ function dadReminderHTML(){
 }
 
 
-/* ---------- body-scan start gate (25 Nov–6 Dec 2026, Australia/Sydney) ---------- */
-const BODYSCAN_MIN_MS=3*60*1000,BODYSCAN_SHORT_MS=3*60*1000,BODYSCAN_LONG_MS=5*60*1000;
+/* ---------- body-scan start gate (from 25 Nov 2026, no end date, Australia/Sydney) ---------- */
+const BODYSCAN_MS=5*60*1000,BODYSCAN_MIN_MS=BODYSCAN_MS;
 function bodyScanKey(player){return 'kidsHub.p.'+(player||PLAYER)+'.bodyscan';}
 function bodyScanDoneFor(player,date){
   try{
@@ -1455,8 +1455,9 @@ function bodyScanDoneFor(player,date){
 function markBodyScanDone(player,date){
   try{localStorage.setItem(bodyScanKey(player||PLAYER),JSON.stringify({date:date||remindDate()}));}catch(e){}
 }
-function needsBodyScanGate(){return showDadReminder()&&!bodyScanDoneFor(PLAYER,remindDate());}
-let bsDuration=BODYSCAN_SHORT_MS,bsStartedAt=0,bsAdj=0,bsTickIv=null,bsArmed=false;
+function showBodyScanGate(){const d=remindDate();return !!(d&&d>=REMIND_START);}
+function needsBodyScanGate(){return showBodyScanGate()&&!bodyScanDoneFor(PLAYER,remindDate());}
+let bsDuration=BODYSCAN_MS,bsStartedAt=0,bsAdj=0,bsTickIv=null,bsArmed=false,bsChimed=false,bsAudioCtx=null,bsWakeLock=null,bsWakeVis=false;
 function bodyScanNow(){
   try{const n=window.__KIDS_HUB_BODYSCAN_NOW;if(n!=null)return ((n instanceof Date)?n.getTime():+n)+bsAdj;}catch(e){}
   return Date.now()+bsAdj;
@@ -1467,6 +1468,65 @@ function bodyScanFmt(ms){const s=Math.max(0,Math.ceil(ms/1000));return Math.floo
 function bodyScanCanFinish(){return bsArmed&&bodyScanElapsed()>=BODYSCAN_MIN_MS-50;}
 function bodyScanElapse(ms){bsAdj+=(+ms||0);bodyScanTick();return {elapsed:bodyScanElapsed(),left:bodyScanLeft(),canFinish:bodyScanCanFinish()};}
 function stopBodyScanTick(){if(bsTickIv){clearInterval(bsTickIv);bsTickIv=null;}}
+function primeBodyScanAudio(){
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext;
+    if(!AC)return;
+    if(!bsAudioCtx)bsAudioCtx=new AC();
+    if(bsAudioCtx.state==='suspended')bsAudioCtx.resume();
+    const buf=bsAudioCtx.createBuffer(1,1,bsAudioCtx.sampleRate||44100);
+    const src=bsAudioCtx.createBufferSource();
+    src.buffer=buf;src.connect(bsAudioCtx.destination);src.start(0);
+  }catch(e){}
+}
+function playBodyScanChime(){
+  try{
+    primeBodyScanAudio();
+    const ctx=bsAudioCtx;
+    if(!ctx)return;
+    const now=ctx.currentTime;
+    /* Soft singing-bowl: three sine strikes with a quiet, slightly inharmonic overtone and a long decay. */
+    const fund=392,over=392*2.02,gaps=[0,0.9,1.8],peak=0.16;
+    gaps.forEach((off,i)=>{
+      const t0=now+off,g=peak*(1-i*0.06);
+      const osc=ctx.createOscillator(),gain=ctx.createGain();
+      osc.type='sine';osc.frequency.setValueAtTime(fund,t0);
+      gain.gain.setValueAtTime(0.0001,t0);
+      gain.gain.exponentialRampToValueAtTime(g,t0+0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0001,t0+3.2);
+      osc.connect(gain);gain.connect(ctx.destination);
+      osc.start(t0);osc.stop(t0+3.4);
+      const osc2=ctx.createOscillator(),gain2=ctx.createGain();
+      osc2.type='sine';osc2.frequency.setValueAtTime(over,t0);
+      gain2.gain.setValueAtTime(0.0001,t0);
+      gain2.gain.exponentialRampToValueAtTime(g*0.18,t0+0.02);
+      gain2.gain.exponentialRampToValueAtTime(0.0001,t0+2.4);
+      osc2.connect(gain2);gain2.connect(ctx.destination);
+      osc2.start(t0);osc2.stop(t0+2.6);
+    });
+  }catch(e){}
+}
+function releaseBodyScanWakeLock(){
+  try{if(bsWakeLock){const w=bsWakeLock;bsWakeLock=null;if(w.release)w.release();}}catch(e){bsWakeLock=null;}
+}
+function requestBodyScanWakeLock(){
+  try{
+    if(!navigator.wakeLock||!navigator.wakeLock.request)return;
+    navigator.wakeLock.request('screen').then(lock=>{
+      bsWakeLock=lock;
+      if(lock&&lock.addEventListener)lock.addEventListener('release',()=>{if(bsWakeLock===lock)bsWakeLock=null;});
+    }).catch(()=>{});
+  }catch(e){}
+}
+function bindBodyScanWakeVis(){
+  if(bsWakeVis)return;
+  bsWakeVis=true;
+  try{
+    document.addEventListener('visibilitychange',()=>{
+      if(document.visibilityState==='visible'&&bsArmed&&bodyScanLeft()>0)requestBodyScanWakeLock();
+    });
+  }catch(e){}
+}
 function bodyScanTick(){
   const time=$('#bodyScanTime'),done=$('#bodyScanDone');
   if(time)time.textContent=bodyScanFmt(bsStartedAt?bodyScanLeft():bsDuration);
@@ -1475,12 +1535,22 @@ function bodyScanTick(){
     done.classList.toggle('hidden',!ok);
     done.disabled=!ok;
   }
-  if(bsStartedAt&&bodyScanLeft()<=0)stopBodyScanTick();
+  if(bsStartedAt&&bodyScanLeft()<=0){
+    stopBodyScanTick();
+    if(!bsChimed){
+      bsChimed=true;
+      try{(window.KIDS_HUB_BODYSCAN&&window.KIDS_HUB_BODYSCAN.playChime||playBodyScanChime)();}catch(e){}
+    }
+  }
 }
 function startBodyScanTimer(ms){
-  bsDuration=ms||BODYSCAN_SHORT_MS;
+  primeBodyScanAudio();
+  bindBodyScanWakeVis();
+  requestBodyScanWakeLock();
+  bsDuration=ms||BODYSCAN_MS;
   bsStartedAt=bodyScanNow();
   bsArmed=true;
+  bsChimed=false;
   const start=$('#bodyScanStart'),start5=$('#bodyScanStart5'),hint=$('#bodyScanHint');
   if(start)start.classList.add('hidden');
   if(start5)start5.classList.add('hidden');
@@ -1492,33 +1562,34 @@ function startBodyScanTimer(ms){
 function finishBodyScanGate(){
   if(!bodyScanCanFinish())return;
   stopBodyScanTick();
+  releaseBodyScanWakeLock();
   markBodyScanDone(PLAYER,remindDate());
-  bsStartedAt=0;bsArmed=false;bsAdj=0;
+  bsStartedAt=0;bsArmed=false;bsAdj=0;bsChimed=false;
   home();
 }
 function renderBodyScanGate(){
   const card=$('#bodyScanCard');
   if(!card){home();return;}
   /* Restart the countdown after a refresh; do not keep mid-timer progress. */
-  stopBodyScanTick();bsStartedAt=0;bsArmed=false;bsDuration=BODYSCAN_SHORT_MS;
-  card.innerHTML=`<h2>Do your body scan before starting (3–5 minutes)</h2>
-    <div class="bodyscan-time" id="bodyScanTime">3:00</div>
+  stopBodyScanTick();releaseBodyScanWakeLock();
+  bsStartedAt=0;bsArmed=false;bsChimed=false;bsDuration=BODYSCAN_MS;
+  card.innerHTML=`<h2>Do your body scan before starting (5 minutes)</h2>
+    <div class="bodyscan-time" id="bodyScanTime">5:00</div>
     <div class="row" style="justify-content:center;gap:10px;flex-wrap:wrap">
       <button class="btn huge" id="bodyScanStart" type="button">Start</button>
-      <button class="btn ghost" id="bodyScanStart5" type="button">Or do 5 minutes</button>
     </div>
-    <p class="small" id="bodyScanHint">Press Start when you are ready. You can choose 5 minutes if you like.</p>
+    <p class="small" id="bodyScanHint">Press Start when you are ready. Keep your eyes closed — a soft bell will ring when the 5 minutes are up.</p>
     <div class="row" style="justify-content:center;margin-top:16px"><button class="btn huge green hidden" id="bodyScanDone" type="button" disabled>I've done my body scan</button></div>`;
   show('bodyScanGate');
-  $('#bodyScanStart').onclick=()=>startBodyScanTimer(BODYSCAN_SHORT_MS);
-  $('#bodyScanStart5').onclick=()=>startBodyScanTimer(BODYSCAN_LONG_MS);
+  $('#bodyScanStart').onclick=()=>startBodyScanTimer(BODYSCAN_MS);
   $('#bodyScanDone').onclick=finishBodyScanGate;
   bodyScanTick();
 }
 window.KIDS_HUB_BODYSCAN={
   key:bodyScanKey,doneFor:bodyScanDoneFor,mark:markBodyScanDone,needs:needsBodyScanGate,
   elapse:bodyScanElapse,tick:bodyScanTick,start:startBodyScanTimer,finish:finishBodyScanGate,
-  minMs:BODYSCAN_MIN_MS,remindDate,showWindow:showDadReminder,sydneyYmd
+  playChime:playBodyScanChime,primeAudio:primeBodyScanAudio,
+  minMs:BODYSCAN_MIN_MS,durationMs:BODYSCAN_MS,remindDate,showWindow:showDadReminder,showGate:showBodyScanGate,sydneyYmd
 };
 
 /* ---------- finish ---------- */
