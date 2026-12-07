@@ -646,6 +646,14 @@ function skillInfo(page,topic,k){const t=topic||{},sub=String(k||'').split('.').
  add('past',{irr:'Irregular past tense|EN2-SPELL-01',irrtype:'Irregular past tense (type)|EN2-SPELL-01'});
 })();
 (function(){const E=SKILL_MAP['ethan|english'];E.phonics=Object.assign(E.phonics||{},{soft:'Soft c and g|EN2-SPELL-01',chsound:'ch sounds (ch, k, sh)|EN2-SPELL-01',ough:'ough spellings|EN2-SPELL-01',ending:'Endings -tion, -sion, -cian, -ture, -ous, -able/-ible|EN2-SPELL-01',gap:'Spelling patterns (type)|EN2-SPELL-01'});})();
+/* Alexia's English, Year 5 → early Year 6 (levels 4–9, Dec 2026): NSW Stage 3 outcomes */
+(function(){const E=SKILL_MAP['alexia|english'];const add=(t,o)=>{E[t]=Object.assign(E[t]||{},o);};
+ add('wordclass',{relpro:'Relative pronouns (who, which, whose, where, when)|EN3-CWT-01',advbial:'Adverbials (phrases and clauses)|EN3-CWT-01',tense:'Keeping verb tense consistent|EN3-CWT-01',nominal:'Nominalisation|EN3-CWT-01'});
+ add('sentences',{topass:'Changing active to passive voice|EN3-CWT-01',agent:'Finding the doer in a passive sentence|EN3-CWT-01',voiceuse:'Why writers use the passive voice|EN3-CWT-01'});
+ add('homophones',{fill5:'Stage 3 homophones (affect/effect, principal/principle …)|EN3-SPELL-01',near:'Near-homophones (lose/loose, quite/quiet …)|EN3-SPELL-01',both:'Using homophone pairs correctly|EN3-SPELL-01'});
+ add('affixes',{root:'Greek and Latin roots|EN3-SPELL-01',sfxclass:'Suffixes that change word class|EN3-SPELL-01',buildw:'Building words from their meaning|EN3-VOCAB-01',assim:'not-prefixes in-/im-/il-/ir-|EN3-SPELL-01'});
+ add('comprehension',{pronref:'Cohesion: what a pronoun refers to|EN3-RECOM-01',connect:'Cohesion: text connectives|EN3-CWT-01',chain:'Cohesion: avoiding repetition (word chains)|EN3-CWT-01',order:'Cohesion: sentence order|EN3-CWT-01'});
+})();
 
 /* ===== Mistake map (Dec 2026): a wrong answer that matches a known misconception gets a name and one short, specific line.
    Rules read plain text (question, answer given, correct answer), the same text that is synced to the results Sheet, so the
@@ -656,6 +664,7 @@ const MX=(()=>{
  const nums=s=>(String(s||'').replace(/(\d),(\d)/g,'$1$2').match(/\d+(\.\d+)?/g)||[]).map(Number);
  const digits=s=>String(s||'').replace(/[^0-9]/g,'');
  const low=s=>String(s||'').toLowerCase().trim();
+ const cap1=s=>s.charAt(0).toUpperCase()+s.slice(1);
  const money=s=>{const t=String(s||'').trim();if(/^\$/.test(t)||/\d\.\d\d$/.test(t))return Math.round(num(t)*100);if(/c$/.test(t))return Math.round(num(t));return NaN;};
  const $=c=>'$'+(c/100).toFixed(2);
  const hm=s=>{const m=String(s||'').match(/(\d{1,2}):(\d{2})/);return m?[+m[1],+m[2]]:null;};
@@ -749,9 +758,18 @@ const MX=(()=>{
  {id:'suffix_rule',label:'Spelling rule missed when adding a suffix',on:['affix.build'],test:c=>{const m=c.prompt.match(/<b>(\w+)<\/b> \+ <b>(\w+)<\/b>/)||c.prompt.match(/(\w+) \+ (\w+) =/);if(!m)return null;const b=low(m[1]),s=low(m[2]),g=low(c.given);
    if(/[^aeiou]y$/.test(b)&&g.startsWith(b))return `Consonant + y: change the y to i before ${s}: ${c.correct}.`;if(/e$/.test(b)&&/^[aeiouy]/.test(s)&&g.startsWith(b))return `Drop the e before an ending that starts with a vowel: ${c.correct}.`;
    if(low(c.correct).startsWith(b+b.slice(-1))&&!g.startsWith(b+b.slice(-1)))return `Short vowel + one consonant: double the last letter: ${c.correct}.`;if(s==='ful'&&/full$/.test(g))return `The suffix -ful has only one l: ${c.correct}.`;return null;}},
- {id:'not_prefix',label:'Wrong “not” prefix',on:['affix.neg'],test:c=>{const k=low(c.correct);const p=(k.match(/^(un|dis|im|in|il|ir)/)||[])[1];return p==='im'?`im- comes before words starting with p or m: ${c.correct}.`:p==='il'?`il- comes before words starting with l: ${c.correct}.`:p==='ir'?`ir- comes before words starting with r: ${c.correct}.`:p?`The “not” word is ${c.correct}. Say both: only one is a real word.`:null;}},
+ {id:'not_prefix',label:'Wrong “not” prefix',on:['affix.neg','affixes.assim'],test:c=>{const k=low(c.correct);const p=(k.match(/^(un|dis|im|in|il|ir)/)||[])[1];return p==='im'?`im- comes before words starting with p or m: ${c.correct}.`:p==='il'?`il- comes before words starting with l: ${c.correct}.`:p==='ir'?`ir- comes before words starting with r: ${c.correct}.`:p?`The “not” word is ${c.correct}. Say both: only one is a real word.`:null;}},
  {id:'split_speech_capital',label:'Split speech: second part started with a capital',on:['punct.split'],test:c=>low(c.given)===low(c.correct)&&c.given!==c.correct?'It is one spoken sentence split in two, so the second part keeps a small letter.':/\. “/.test(c.given)?'Use a comma after the speaker, not a full stop: the sentence is not finished.':null},
  {id:'new_para_idea',label:'New paragraph: missed the change of idea',on:['comp.newpara'],test:c=>`A new paragraph starts where the idea, time or place changes: ${c.correct}.`},
+ {id:'near_homophone',label:'Near-homophones mixed up',on:['homophones.near','homophones.fill5','homophones.both'],test:c=>{const N={lose:'lose = to misplace (one o)',loose:'loose = not tight (two o’s)',quite:'quite = fairly or very',quiet:'quiet = not noisy',breath:'breath = the noun',breathe:'breathe = the verb (ends in e)',accept:'accept = to receive or agree',except:'except = not including',dessert:'dessert = the sweet course (two s’s)',desert:'desert = a dry place'};
+   const k=low(c.correct),g=low(c.given);return N[k]&&N[g]?`${N[k]}; ${N[g]}.`:null;}},
+ {id:'modal_strength',label:'Modality: mixed up strong and weak modal words',on:['wordclass.modal'],test:c=>/high|medium|low|highest|lowest/.test(low(c.prompt)+low(c.correct))?'Strong (high): must, will, definitely, certainly, always. Medium: should, probably, usually. Weak (low): might, may, could, possibly, sometimes.':null},
+ {id:'relative_who_which',label:'Relative pronoun: who/which/whose/where/when mixed up',on:['wordclass.relpro'],test:c=>{const g=low(c.given),k=low(c.correct);const R={who:'who is for people',which:'which is for things and animals',whose:'whose shows belonging',where:'where is for places',when:'when is for times'};return R[k]&&R[g]?`${cap1(R[k])}; ${R[g]}.`:null;}},
+ {id:'passive_doer',label:'Passive voice: picked the receiver as the doer',on:['sentences.agent'],test:c=>{const s=low(c.given),t=low(String(c.vis||'')+' '+String(c.prompt).replace(/<[^>]+>/g,''));return s&&(/not told/.test(s)||t.indexOf(s)>=0&&t.indexOf(s)<t.indexOf(' by '))?`In a passive sentence the doer comes after “by”: ${c.correct}. The first noun is what the action happened to.`:null;}},
+ {id:'passive_order',label:'Passive voice: doer and receiver swapped, or “by” left out',on:['sentences.topass'],test:c=>{const g=low(c.given);return !/ by /.test(g)?'The passive needs “by …” before the doer (or leave the doer out completely).':/ by /.test(g)?'Swap them round: the thing the action happened to comes first, the doer goes after “by”.':null;}},
+ {id:'connective_job',label:'Connective with the wrong job',on:['comprehension.connect'],test:c=>{const J={'however':'contrast','nevertheless':'contrast','in contrast':'contrast','therefore':'cause and effect','as a result':'cause and effect','consequently':'cause and effect','for example':'example','for instance':'example','firstly':'sequence','finally':'sequence','next':'sequence','meanwhile':'time','in addition':'adding','in conclusion':'concluding','instead':'replacing'};
+   const g=J[low(c.given)],k=J[low(c.correct)];return g&&k&&g!==k?`“${c.given}” shows ${g}, but these ideas need ${k}: ${c.correct}.`:null;}},
+ {id:'pronoun_reference',label:'Pronoun reference: pointed to the wrong noun',on:['comprehension.pronref'],test:c=>`Swap your answer in for the pronoun and reread: only “${c.correct}” makes sense.`},
  {id:'double_letter',label:'Doubling rule (-ing/-ed) misapplied',on:['phonics.','past.','sight.'],test:c=>{const g=low(c.given),k=low(c.correct);if(!/(ing|ed)$/.test(k))return null;
    if(/(.)\1\1/.test(g))return `Only double once: ${k}.`;
    if(g.length===k.length+1&&/(.)\1/.test(g)&&!/(.)\1/.test(k))return `No doubling here: ${k}.`;if(g.length+1===k.length&&/(.)\1/.test(k))return `Short vowel + one consonant: double it before -ing/-ed: ${k}.`;return null;}},
@@ -1308,6 +1326,206 @@ const EN=(function(){
 const TOPICS_EN=Object.values(EN);
 const CFG_EN={notchMax:2,player:'alexia',name:'Alexia',theme:'alexia',year:'Year 5 → early Year 6',warm:'quick',
   path:['wordclass','sentences','apostrophe','homophones','affixes','speech','figurative','comprehension'],start:'wordclass',games:{}};
+
+/* ===== Alexia's English, Year 5 → early Year 6 (NSW English K–10 Syllabus 2022, Stage 3), engine levels 4–9 (Dec 2026) =====
+   Reached through the level-up notch. Levels 4–6 = Year 5, 7–9 = late Year 5 / early Year 6. Below level 4 every topic is exactly
+   as before. Content: Stage 3 grammar (modality, relative pronouns and clauses, adverbials, tense consistency, nominalisation),
+   passive voice (spot, change active → passive, find the doer, why writers use it), Stage 3 homophones and near-homophones,
+   morphology (Greek/Latin roots, suffixes that change word class, building words from meaning, in-/im-/il-/ir-), and cohesion
+   (pronoun reference, text connectives, word chains that avoid repetition, sentence order). Apostrophes, direct speech and
+   figurative language stay at their level-3 questions. Every new question has hint, hint2 (More help), explain and why. */
+(function(){
+  const J=a=>a.join('<br>'),sent=s=>`<div class="esent">${s}</div>`,gap='<span class="gap">____</span>',cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+  const uniq=a=>a.filter((x,i)=>a.indexOf(x)===i);
+  const L=(H,rows,l,i)=>{const hi=l>=7;const ok=rows.filter(r=>(r[i]||4)<=(hi?9:6));const pref=ok.filter(r=>(r[i]||4)>=(hi?7:4));return H.pick(pref.length&&H.chance(0.75)?pref:ok);};
+  const Q=(o,c,meta)=>Object.assign(o,c,{meta});
+  /* a misspelling of the answer that is neither the answer nor its partner: drop a double letter, or double one */
+  const mis=(a,o)=>{const c=[];const end=/e$/.test(a)?a.length-1:a.length;let vi=-1;for(let i=end-1;i>0;i--)if(/[aeiou]/.test(a[i])){vi=i;break;}
+    if(vi>0)for(const v of 'aeio')if(v!==a[vi])c.push(a.slice(0,vi)+v+a.slice(vi+1));const m=a.match(/(.)\1/);if(m)c.push(a.replace(m[0],m[1]));
+    return c.find(x=>x!==a&&!o.includes(x)&&!['loase','lase','quite','quiet','lose','loose'].includes(x))||a+'e';};
+  const pad=(H,d,extra,n=3)=>uniq(d.concat(H.shuffle(extra.slice()))).slice(0,n);
+
+  /* ---------------- Stage 3 grammar (Word Classes) ---------------- */
+  /* modality: [sentence with {modal}, strength high|medium|low, level] */
+  const MOD=[['You {must} wear a helmet when you ride.','high',4],['It {might} rain this afternoon.','low',4],['We {should} leave soon to catch the bus.','medium',4],['The shop {will} close at five.','high',4],
+    ['Dogs {could} be trained to find lost hikers.','low',4],['Students {ought to} return their books by Friday.','medium',7],['The results are {certainly} correct.','high',7],['That is {possibly} the best idea yet.','low',7],
+    ['The bridge {may} be closed for repairs.','low',7],['Visitors {are required to} sign in at the office.','high',7],['The team {will probably} win.','medium',7]];
+  const MODSET=[['must','should','might'],['will','should','may'],['definitely','probably','possibly'],['certain','likely','possible'],['always','usually','sometimes']];
+  /* relative pronouns: [sentence with ___, answer, level] */
+  const REL=[['The girl ___ won the race is my cousin.','who',4],['The book ___ I borrowed was overdue.','which',4],['That is the boy ___ bike was stolen.','whose',4],['This is the park ___ we had the picnic.','where',4],
+    ['The scientist ___ discovered penicillin was Alexander Fleming.','who',4],['Our dog, ___ is twelve, still loves to run.','which',7],['The author, ___ books I love, visited our school.','whose',7],['I remember the day ___ we moved house.','when',7],
+    ['Sydney, ___ my grandparents live, is a busy city.','where',7],['The nurse ___ looked after me was very kind.','who',4],['The koala, ___ eats only gum leaves, sleeps most of the day.','which',7]];
+  /* adverbials: [sentence, adverbial, what it tells, level] */
+  const ADVB=[['After lunch, we practised our dance.','After lunch','when',4],['The puppy hid under the bed.','under the bed','where',4],['She finished the puzzle with great care.','with great care','how',4],
+    ['Every Saturday, my family walks to the markets.','Every Saturday','how often',4],['Because of the storm, the game was cancelled.','Because of the storm','why',7],['The parcel arrived in the nick of time.','in the nick of time','when',7],
+    ['Without a sound, the cat crept along the fence.','Without a sound','how',7],['The swimmers trained at the pool before dawn.','before dawn','when',7],['To raise money, the class held a cake stall.','To raise money','why',7]];
+  /* tense consistency: [right, wrong1, wrong2, wrong3, level] */
+  const TNS=[['Yesterday we walked to the beach and swam in the waves.','Yesterday we walked to the beach and swim in the waves.','Yesterday we walk to the beach and swam in the waves.','Yesterday we walks to the beach and swimming in the waves.',4],
+    ['Every morning, Mia feeds the chickens and collects the eggs.','Every morning, Mia fed the chickens and collects the eggs.','Every morning, Mia feeds the chickens and collected the eggs.','Every morning, Mia feeding the chickens and collects the eggs.',4],
+    ['When the bell rang, the students packed up and left.','When the bell rang, the students pack up and left.','When the bell rings, the students packed up and left.','When the bell rang, the students packed up and leave.',4],
+    ['Next week, our class will visit the museum and see the dinosaur bones.','Next week, our class visited the museum and will see the dinosaur bones.','Next week, our class will visit the museum and saw the dinosaur bones.','Next week, our class visits the museum and saw the dinosaur bones.',7],
+    ['The explorers had crossed the desert before the rains arrived.','The explorers have crossed the desert before the rains arrived.','The explorers had crossed the desert before the rains arrive.','The explorers crossing the desert before the rains arrived.',7],
+    ['While Dad cooked dinner, I set the table.','While Dad cooks dinner, I set the table yesterday.','While Dad cooked dinner, I sets the table.','While Dad cooked dinner, I am setting the table.',7]];
+  /* nominalisation: [verb/adjective, noun, wrong, level] */
+  const NOM=[['decide','decision',['decidement','decidness','decition'],7],['explain','explanation',['explainment','explaination','explainness'],7],['arrive','arrival',['arrivement','arrivance','arrivation'],7],
+    ['discover','discovery',['discoverment','discovertion','discoverance'],7],['kind','kindness',['kindment','kindity','kindtion'],7],['able','ability',['ablement','ableness','ablity'],7],['protect','protection',['protectment','protectness','protecsion'],7],
+    ['refuse','refusal',['refusement','refusion','refusance'],7],['curious','curiosity',['curiousness','curiosment','curiouity'],7],['grow','growth',['growment','growtion','growance'],7]];
+  const wordclass={subs:l=>l>=7?['modal','relpro','advbial','tense','nominal']:['modal','relpro','advbial','tense','relative'],
+    gen(H,l,sub){
+      if(sub==='modal'){if(H.chance(0.5)){const set=H.pick(MODSET);const ask=H.pick(['highest','lowest']);const a=ask==='highest'?set[0]:set[2];
+          return Q({sub,prompt:`Which word shows the <b>${ask}</b> modality (${ask==='highest'?'most certain or strongest':'least certain or weakest'})?`,vis:'',hint:'Modal words show how sure or how strong something is.',hint2:'Put each word into “It ___ happen.” Which sounds most (or least) certain?',
+            explain:J([`From strongest to weakest: <b>${set.join(' → ')}</b>.`,`The ${ask} is <b>${a}</b>.`]),why:`“${a}” has the ${ask} modality of ${set.join(', ')}.`},H.opts(a,set.filter(x=>x!==a).concat([ask==='highest'?set[1]:set[1]]),{cls:'txt'}),{type:'modal'});}
+        const [s,str]=L(H,MOD,l,2);const w=s.match(/\{([^}]+)\}/)[1];const shown=s.replace(/\{([^}]+)\}/,'<u>$1</u>');
+        return Q({sub,prompt:`How strong is the underlined modal word <b>${w}</b>?`,vis:sent(shown),hint:'High modality = certain or required. Low = only possible.',hint2:'must, will, certainly = high. should, probably = medium. might, may, could, possibly = low.',
+          explain:J([`“${w}” shows <b>${str}</b> modality.`]),why:`“${w}” is ${str} modality.`},H.fixedOpts(['high','medium','low'],['high','medium','low'].indexOf(str),'txt'),{type:'modal'});}
+      if(sub==='relpro'){const [s,a]=L(H,REL,l,2);const all=['who','which','whose','where','when'];
+        return Q({sub,prompt:'Which <b>relative pronoun</b> fits the gap?',vis:sent(s.replace('___',gap)),hint:'who = people, which = things or animals, whose = belonging, where = places, when = times.',hint2:'Look at the noun just before the gap. Is it a person, a thing, a place or a time? Does something belong to it?',
+          explain:J([`<b>${s.replace('___',a)}</b>`,{who:'who is for people.',which:'which is for things and animals.',whose:'whose shows something belongs to them.',where:'where is for places.',when:'when is for times.'}[a]]),why:`“${a}” is right: ${({who:'it refers to a person',which:'it refers to a thing or animal',whose:'it shows belonging',where:'it refers to a place',when:'it refers to a time'})[a]}.`},H.opts(a,H.shuffle(all.filter(x=>x!==a)).slice(0,3),{cls:'txt'}),{type:'relpro'});}
+      if(sub==='advbial'){const [s,a,t]=L(H,ADVB,l,3);const ws=s.replace(/[.,]/g,'').split(' ');const al=a.split(' ').length;const st=ws.findIndex((w,i)=>ws.slice(i,i+al).join(' ')===a.replace(/,/g,''));
+        const d=uniq([ws.slice(0,2).join(' '),ws.slice(-2).join(' '),ws.slice(st===0?al:0,st===0?al+2:2).join(' '),ws.slice(Math.max(0,st-2),st).join(' ')]).filter(x=>x&&x!==a&&x.split(' ').length>1);
+        if(H.chance(0.5))return Q({sub,prompt:`The adverbial “${a}” tells us …`,vis:sent(s),hint:'An adverbial adds detail to the verb: when, where, how, how often or why.',hint2:'Ask the verb a question. Which question does the phrase answer?',
+          explain:J([`“${a}” answers <b>${t}?</b>`]),why:`“${a}” tells ${t}.`},H.fixedOpts(['when?','where?','how?','how often?','why?'],['when','where','how','how often','why'].indexOf(t),'txt'),{type:'advtype'});
+        return Q({sub,prompt:'Which group of words is the <b>adverbial</b>?',vis:sent(s),hint:'An adverbial is a word or group of words that tells when, where, how, how often or why.',hint2:'Find the verb first. Then find the words that add detail about it.',
+          explain:J([`<b>${a}</b> tells ${t}.`]),why:`“${a}” is the adverbial: it tells ${t}.`},H.opts(a,pad(H,d,['the game','my family','the cat']),{cls:'sent'}),{type:'advbial'});}
+      if(sub==='tense'){const r=L(H,TNS,l,4);const [a,...w]=r.slice(0,4);
+        return Q({sub,prompt:'Which sentence keeps its verbs in the <b>same tense</b>?',vis:'',hint:'Find every verb. Are they all past, all present, or all future?',hint2:'Look for time words (yesterday, every morning, next week) to tell you which tense fits.',
+          explain:J([`<b>${a}</b>`,'Every verb matches the time the sentence talks about.']),why:'All its verbs stay in one tense that fits the time words.'},H.opts(a,w,{cls:'sent'}),{type:'tense'});}
+      if(sub==='nominal'){const [v,n,wr]=H.pick(NOM);
+        return Q({sub,prompt:`Turn <b>${v}</b> into a noun: “The ___ was a surprise.”`,vis:'',hint:'Nominalisation turns a verb or adjective into a noun (a thing or an idea).',hint2:'Common noun endings: -tion, -sion, -al, -ness, -ity, -ery, -th.',
+          explain:J([`${v} → <b>${n}</b>`,'Writers use nominalisation to sound more formal and pack in ideas.']),why:`The noun from “${v}” is “${n}”.`},H.opts(n,wr,{cls:'txt'}),{type:'nominal'});}
+      return null;}};
+
+  /* ---------------- passive voice (Sentence Types) ---------------- */
+  /* [active, passive, doer, receiver, level] */
+  const AP=[['The chef cooked the meal.','The meal was cooked by the chef.','the chef','the meal',4],['A storm damaged the roof.','The roof was damaged by a storm.','a storm','the roof',4],
+    ['The students painted the mural.','The mural was painted by the students.','the students','the mural',4],['The dog chased the ball.','The ball was chased by the dog.','the dog','the ball',4],
+    ['Our team won the trophy.','The trophy was won by our team.','our team','the trophy',4],['The council will build a new pool.','A new pool will be built by the council.','the council','a new pool',7],
+    ['Scientists are testing the water.','The water is being tested by scientists.','scientists','the water',7],['The author has written three books.','Three books have been written by the author.','the author','three books',7],
+    ['A volunteer planted the trees.','The trees were planted by a volunteer.','a volunteer','the trees',4],['The principal opened the new library.','The new library was opened by the principal.','the principal','the new library',4],
+    ['Bees pollinate many crops.','Many crops are pollinated by bees.','bees','many crops',7]];
+  const USE=[['The window was broken last night.','We do not know who did it.',['The doer is the most important part.','It makes the sentence longer.','It is a command.'],4],
+    ['The new hospital was opened in 2024.','The building is more important than who opened it.',['It is written in the future tense.','We are told exactly who did it.','It asks a question.'],7],
+    ['Mistakes were made.','The writer avoids saying who is to blame.',['It shows strong feeling.','The doer is named clearly.','It is a compound sentence.'],7],
+    ['The samples were heated to 80 °C.','In science reports, the method matters more than who did it.',['It is a question.','The scientist wants to be named.','It is written in the first person.'],7]];
+  const sentences={subs:l=>l>=7?['voice','topass','agent','voiceuse','complex']:['voice','topass','agent','complex','clause'],
+    gen(H,l,sub){
+      if(sub==='topass'){const [a,p,d,r]=L(H,AP,l,4);const vb=p.match(/\b(?:was|were|is|are|will be|is being|have been|has been)\s+(\w+)/)[1];const aux=p.match(/\b(was|were|is|are|will be|is being|have been|has been)\b/)[1];
+        const w=uniq([`${cap(d)} ${aux} ${vb} by ${r}.`,`${cap(r)} ${vb} ${d}.`,`${cap(r)} ${aux} ${vb} ${d}.`,`${cap(d)} ${vb.replace(/ed$/,'s')} ${r}.`]).filter(x=>x!==p);
+        return Q({sub,prompt:'Which sentence is the <b>passive</b> version of this?',vis:sent(a),hint:'Passive: the thing the action happens to comes first, then a form of “be” + the past participle, then (by …).',hint2:`Start with “${cap(r)}”. What happened to it, and who did it?`,
+          explain:J([`Active: ${a}`,`Passive: <b>${p}</b>`,`“${cap(r)}” moves to the front; the doer goes after “by”.`]),why:`In the passive, the receiver (${r}) comes first and the doer comes after “by”.`},H.opts(p,w,{cls:'sent'}),{type:'topass'});}
+      if(sub==='agent'){const [a,p,d,r]=L(H,AP,l,4);
+        return Q({sub,prompt:'In this passive sentence, <b>who or what did the action</b>?',vis:sent(p),hint:'In a passive sentence, the doer usually comes after “by”.',hint2:'The first noun had the action done TO it. Look after “by”.',
+          explain:J([`<b>${cap(d)}</b> did the action.`,`${cap(r)} is what it happened to.`]),why:`The doer in a passive sentence comes after “by”: ${d}.`},H.opts(cap(d),[cap(r),'We are not told',AP.filter(x=>x[2]!==d&&x[3]!==r).map(x=>cap(x[2]))[0]],{cls:'txt'}),{type:'agent'});}
+      if(sub==='voiceuse'){const [s,a,wr]=L(H,USE,l,3);
+        return Q({sub,prompt:'Why might a writer use the <b>passive voice</b> here?',vis:sent(s),hint:'The passive lets a writer leave out, or play down, who did the action.',hint2:'Is the doer unknown, unimportant, or being hidden?',
+          explain:J([`<b>${a}</b>`,'The passive voice puts the focus on what happened, not who did it.']),why:a},H.opts(a,wr,{cls:'sent'}),{type:'voiceuse'});}
+      if(sub==='voice'){const [a,p]=L(H,AP,l,4);const others=H.shuffle(AP.filter(x=>x[1]!==p).map(x=>x[0])).slice(0,3);
+        return Q({sub,prompt:'Which sentence is written in the <b>passive voice</b>?',vis:'',hint:'Passive: the receiver comes first, with was/were/is/are/been + a past participle.',hint2:'Which sentence could end with “by …”, or already does?',
+          explain:J([`<b>${p}</b> is passive.`,'The others are active: the doer comes first.']),why:'In the passive voice, the receiver of the action is the subject.'},H.opts(p,others,{cls:'sent'}),{type:'voice'});}
+      return null;}};
+
+  /* ---------------- Stage 3 homophones and near-homophones ---------------- */
+  /* [sentence, answer, others, meaning, level] */
+  const H5=[['The loud music did not ___ her concentration.','affect',['effect'],'affect = to change or influence (a verb)',4],['The medicine had a strong ___.','effect',['affect'],'effect = the result (a noun)',4],
+    ['Everyone ___ Sam came to the party.','except',['accept'],'except = not including',4],['Please ___ this small gift.','accept',['except'],'accept = to receive or agree to',4],
+    ['We had ice cream for ___.','dessert',['desert'],'dessert = the sweet course (two s’s, like “sweet stuff”)',4],['Camels can cross the ___ without much water.','desert',['dessert'],'desert = a dry, sandy place',4],
+    ['Be careful not to ___ your ticket.','lose',['loose'],'lose = to misplace (one o)',4],['My tooth is ___ and wobbly.','loose',['lose'],'loose = not tight (two o’s)',4],
+    ['Take a deep ___ before you dive.','breath',['breathe'],'breath = the noun (short e sound)',4],['It is hard to ___ at the top of a mountain.','breathe',['breath'],'breathe = the verb (ends in e)',4],
+    ['The ___ of our school gave a speech.','principal',['principle'],'principal = the head of a school (a pal)',7],['Honesty is an important ___.','principle',['principal'],'principle = a rule or belief',7],
+    ['We bought pens and paper at the ___ shop.','stationery',['stationary'],'stationery = pens and paper (e for envelope)',7],['The traffic was ___ for an hour.','stationary',['stationery'],'stationary = not moving (a for “at a standstill”)',7],
+    ['She paid me a lovely ___ about my drawing.','compliment',['complement'],'compliment = something nice said about someone',7],['The sauce is a perfect ___ to the pasta.','complement',['compliment'],'complement = something that goes well with or completes',7],
+    ['The library is ___ quiet today.','quite',['quiet'],'quite = fairly or very',4],['Please be ___ during the test.','quiet',['quite'],'quiet = not noisy',4],
+    ['The flag was flown at half-mast as a sign of ___.','mourning',['morning'],'mourning = sadness after someone dies',7],['I ate my ___ before school.','cereal',['serial'],'cereal = breakfast grains',4],
+    ['My uncle needs a ___ to drive a truck.','licence',['license'],'licence = the noun (Australian spelling)',7],['The doctor gave me good ___.','advice',['advise'],'advice = the noun (ice)',4]];
+  const homophones={subs:l=>l>=7?['fill5','fill5','both','near']:['fill5','fill5','near','pair'],
+    gen(H,l,sub){
+      if(sub==='fill5'||sub==='near'){const pool=sub==='near'?H5.filter(r=>/loose|lose|quite|quiet|breath|accept|except/.test(r[1])):H5;const [s,a,o,m]=L(H,pool,l,4);const st=s.startsWith('___');
+        return Q({sub,prompt:sub==='near'?'These words look and sound <b>almost</b> the same. Which fits?':'Which word fits the gap?',vis:sent(s.replace('___',gap)),hint:'Read the whole sentence. Is the gap a doing word (verb) or a naming word (noun)?',hint2:`Hint: ${m.split(' = ')[0]} = ${m.split(' = ')[1]}.`,
+          explain:J([m+'.',`<b>${s.replace('___',a)}</b>`]),why:m+'.'},H.opts(a,o.concat([mis(a,o)]),{cls:'txt'}),{type:sub});}
+      if(sub==='both'){const r=H.pick(H5.filter(x=>H5.some(y=>y[1]===x[2][0]&&y[2][0]===x[1])));const [s,a,[o],m]=r;const twin=H5.find(x=>x[1]===o&&x[2][0]===a);if(!twin)return null;
+        const right=`${s.replace('___',a)} ${twin[0].replace('___',o)}`,w1=`${s.replace('___',o)} ${twin[0].replace('___',a)}`,w2=`${s.replace('___',a)} ${twin[0].replace('___',a)}`,w3=`${s.replace('___',o)} ${twin[0].replace('___',o)}`;
+        return Q({sub,prompt:`Which uses <b>${a}</b> and <b>${o}</b> correctly?`,vis:'',hint:'Check each gap word against its meaning.',hint2:`${m}. ${twin[3]}.`,explain:J([`<b>${right}</b>`,m+'.',twin[3]+'.']),why:`${m}; ${twin[3]}.`},H.opts(right,[w1,w2,w3],{cls:'sent'}),{type:'both'});}
+      return null;}};
+
+  /* ---------------- morphology (Prefixes & Suffixes) ---------------- */
+  /* roots: [root, meaning, word, wrong meanings, level] */
+  const ROOT=[['aud','hear','audience',['see','write','carry'],4],['vis','see','visible',['hear','pull','life'],4],['scrib / script','write','describe',['say','build','look'],4],['port','carry','export',['break','write','hear'],4],
+    ['dict','say','predict',['see','carry','pull'],4],['struct','build','construct',['see','say','water'],4],['bio','life','biology',['earth','light','sound'],4],['geo','earth','geography',['life','water','far'],4],
+    ['rupt','break','erupt',['carry','build','see'],7],['ject','throw','eject',['break','pull','see'],7],['spect','look','inspect',['say','hear','throw'],7],['chron','time','chronological',['sound','light','earth'],7],
+    ['hydr','water','hydrate',['fire','earth','air'],7],['therm','heat','thermometer',['cold','light','time'],7],['phon','sound','symphony',['light','water','life'],4],['micro','small','microscope',['large','far','many'],4]];
+  /* suffix → word class: [word, class, level] */
+  const SFX=[['happiness','noun',4],['education','noun',4],['enjoyment','noun',4],['dangerous','adjective',4],['washable','adjective',4],['beautify','verb',7],['quickly','adverb',4],['childhood','noun',7],
+    ['hopeful','adjective',4],['strengthen','verb',7],['simplify','verb',7],['creative','adjective',7],['friendship','noun',4],['electrician','noun',7],['realise','verb',7],['careless','adjective',4]];
+  /* build a word from its meaning: [meaning, answer, wrongs, level] */
+  const BLD=[['able to be seen','visible',['visual','vision','invisible'],4],['a person who plays the piano','pianist',['pianer','pianoist','pianoer'],4],['not able to be believed','unbelievable',['disbelievable','unbelieveable','inbelievable'],7],
+    ['to make something more modern','modernise',['modernness','modernment','modernity'],7],['full of mystery','mysterious',['mysteryous','mysterful','mysterous'],7],['the state of being free','freedom',['freeness','freement','freeity'],4],
+    ['able to be carried','portable',['portible','porter','export'],4],['a tool for seeing small things','microscope',['telescope','microphone','periscope'],4],['the study of living things','biology',['geology','biography','zoology'],7],
+    ['to write down what someone says','transcribe',['transport','inscribe','describe'],7]];
+  /* prefix assimilation: [base, answer, level] */
+  const ASSIM=[['mature','immature',4],['legal','illegal',4],['responsible','irresponsible',4],['visible','invisible',4],['possible','impossible',4],['literate','illiterate',7],['relevant','irrelevant',7],
+    ['mobile','immobile',7],['accurate','inaccurate',4],['logical','illogical',7],['regular','irregular',4],['patient','impatient',4],['resistible','irresistible',7],['legible','illegible',7]];
+  const affixes={subs:l=>l>=7?['root','sfxclass','buildw','assim']:['root','sfxclass','buildw','assim','prefix'],
+    gen(H,l,sub){
+      if(sub==='root'){const [r,m,w,wr]=L(H,ROOT,l,4);
+        return Q({sub,prompt:`The word <b>${w}</b> contains the root <b>${r}</b>. What does the root mean?`,vis:'',hint:'Many English words are built from Greek or Latin roots.',hint2:`Think of other words with “${r.split(' / ')[0]}” in them. What do they share?`,
+          explain:J([`${r} = <b>${m}</b>.`,`${w}: the meaning is linked to “${m}”.`]),why:`The root “${r}” means “${m}”.`},H.opts(m,wr,{cls:'txt'}),{type:'root'});}
+      if(sub==='sfxclass'){const [w,c]=L(H,SFX,l,2);const types=['noun','verb','adjective','adverb'];const sf={noun:'-ness, -tion, -ment, -hood, -ship, -ian',verb:'-ify, -ise, -en',adjective:'-ous, -able, -ful, -less, -ive',adverb:'-ly'}[c];
+        return Q({sub,prompt:`The suffix in <b>${w}</b> makes it which <b>word class</b>?`,vis:'',hint:'Suffixes can change a word’s job (its word class).',hint2:'Try it in a sentence: “the ___” (noun), “to ___” (verb), “a ___ thing” (adjective), “did it ___” (adverb).',
+          explain:J([`<b>${w}</b> is a <b>${c}</b>.`,`Suffixes like ${sf} make ${c}s.`]),why:`Its suffix makes “${w}” a${/^[aeiou]/.test(c)?'n':''} ${c}.`},H.fixedOpts(types,types.indexOf(c),'txt'),{type:'sfxclass'});}
+      if(sub==='buildw'){const [m,a,wr]=L(H,BLD,l,3);
+        return Q({sub,prompt:`Which word means “<b>${m}</b>”?`,vis:'',hint:'Break the meaning into parts: a prefix, a root or base word, and a suffix.',hint2:'Check the spelling of the ending too (-able/-ible, -ise, -ous).',
+          explain:J([`<b>${a}</b> = ${m}.`]),why:`“${a}” means ${m}.`},H.opts(a,wr,{cls:'txt'}),{type:'buildw'});}
+      if(sub==='assim'){const [b,a]=L(H,ASSIM,l,2);const pre=a.slice(0,a.length-b.length);const d=['un','in','im','il','ir','dis'].filter(x=>x!==pre).map(x=>x+b).filter(x=>!['inpatient','unpatient'].includes(x));
+        return Q({sub,prompt:`Which is the correct “not” word for <b>${b}</b>?`,vis:'',hint:'in- changes to fit the next letter: im- before m or p, il- before l, ir- before r.',hint2:`“${b}” starts with “${b[0]}”.`,
+          explain:J([`<b>${a}</b>`,pre==='im'?'im- before m or p.':pre==='il'?'il- before l (so there are two l’s).':pre==='ir'?'ir- before r (so there are two r’s).':`${pre}- is the prefix used here.`]),why:`not ${b} = ${a}.`},H.opts(a,H.shuffle(d).slice(0,3),{cls:'txt'}),{type:'assim'});}
+      return null;}};
+
+  /* ---------------- cohesion (Reading Comprehension) ---------------- */
+  /* pronoun reference: [text with <u>pronoun</u>, answer, wrongs, level] */
+  const PRO=[['Mia gave the puppy a bath because <u>it</u> had rolled in mud.','the puppy',['Mia','the bath','the mud'],4],['When Dad met Mr Lee at the shops, <u>he</u> asked about Mr Lee’s new car.','Dad',['Mr Lee','the car','the shops'],7],
+    ['The students thanked the volunteers. <u>They</u> had planted fifty trees for the school.','the volunteers',['the students','the trees','the school'],7],['Our class visited the museum. <u>It</u> had a giant whale skeleton.','the museum',['our class','the skeleton','the whale'],4],
+    ['Lena lent Priya her umbrella because <u>she</u> had forgotten her own.','Priya',['Lena','the umbrella','nobody'],7],['The koalas were moved to a new reserve where <u>they</u> would be safe from fire.','the koalas',['the reserve','the fires','the rangers'],4],
+    ['Sam’s grandparents live on a farm. <u>There</u>, he learned to milk a cow.','on the farm',['at school','in the city','at the shops'],4],['The team lost its best player in the first half. <u>This</u> made the second half much harder.','losing its best player',['the first half','the team','the second half'],7]];
+  /* connectives: [two sentences with ___, answer, wrongs, purpose, level] */
+  const CONN=[['The track was flooded. ___, the race was postponed.','As a result',['However','For example','Meanwhile'],'cause and effect',4],['Frogs need clean water. ___, many are found near creeks.','Therefore',['Although','Firstly','Instead'],'cause and effect',4],
+    ['Most birds can fly. ___, emus and penguins cannot.','However',['Therefore','Finally','As a result'],'contrast',4],['___, collect your materials. Next, measure the wood.','Firstly',['However','As a result','In contrast'],'sequence',4],
+    ['Many animals are nocturnal. ___, owls and possums hunt at night.','For example',['However','Finally','Instead'],'example',4],['The council planted trees. ___, it built a new playground.','In addition',['However','For example','Instead'],'adding',7],
+    ['Plastic bags harm turtles. ___, we should use reusable bags.','Consequently',['Nevertheless','For instance','Meanwhile'],'cause and effect',7],['Mum was cooking dinner. ___, Dad was setting the table.','Meanwhile',['Therefore','For example','Firstly'],'time',7],
+    ['The experiment failed twice. ___, the scientists kept trying.','Nevertheless',['Therefore','For instance','Firstly'],'contrast',7],['___, the evidence shows that exercise improves sleep.','In conclusion',['Firstly','For example','Meanwhile'],'concluding',7]];
+  /* word chains: [text, repeated noun, best replacement, wrongs, level] */
+  const CHAIN=[['The kookaburra sat on the fence. The kookaburra laughed loudly.','the kookaburra','The bird',['The fence','The tree','The laugh'],4],['Our school held a fete. The fete raised $3000.','the fete','The event',['The school','The money','The day'],4],
+    ['Marie Curie studied radiation. Marie Curie won two Nobel Prizes.','Marie Curie','The scientist',['The radiation','The prize','The teacher'],7],['The Murray River is Australia’s longest river. The Murray River flows into the sea in South Australia.','the Murray River','It',['They','This sea','She'],4],
+    ['The volcano erupted in 1883. The volcano’s explosion was heard 4800 km away.','the volcano','Its',['Their','His','It’s'],7],['Our dog ran away on Monday. Our dog came home on Wednesday.','our dog','He',['They','It’s','Its'],4]];
+  /* sentence order: [first sentence, next (right), wrongs, level] */
+  const ORD=[['Platypuses are unusual Australian mammals.','For one thing, they lay eggs instead of giving birth to live young.',['In conclusion, platypuses are amazing.','Then the eggs hatched in the burrow.','However, this is why they are birds.'],7],
+    ['To make a paper plane, start with a rectangle of paper.','First, fold it in half along its length.',['Finally, throw your plane gently.','After that, decorate the wings.','As a result, it flew far.'],7],
+    ['Our town has a serious litter problem.','Every weekend, bins overflow and rubbish blows into the creek.',['In conclusion, we should all help.','However, it was a sunny day.','For example, koalas sleep a lot.'],7],
+    ['The storm hit the coast just after midnight.','Within minutes, power lines were down and roofs were damaged.',['Firstly, collect your materials.','In conclusion, storms are bad.','For example, it was sunny.'],7]];
+  const comprehension={subs:l=>l>=7?['infer','purpose','pronref','connect','chain','order']:['infer','purpose','pronref','connect','chain'],
+    gen(H,l,sub){
+      if(sub==='pronref'){const [t,a,wr]=L(H,PRO,l,3);const w=t.match(/<u>(\w+)<\/u>/)[1];
+        return Q({sub,prompt:`In this text, who or what does <b>${w}</b> refer to?`,vis:sent(t),hint:'Pronouns and words like “this” and “there” point back to something already mentioned.',hint2:`Swap each choice in for “${w}”. Which one makes sense?`,
+          explain:J([`“${w}” refers to <b>${a}</b>.`,'Words that point back like this hold a text together (cohesion).']),why:`“${w}” points back to ${a}.`},H.opts(a,wr,{cls:'txt'}),{type:'pronref'});}
+      if(sub==='connect'){const [s,a,wr,p]=L(H,CONN,l,4);const st=s.startsWith('___');
+        return Q({sub,prompt:'Which connective fits the gap best?',vis:sent(s.replace('___',gap)),hint:'Connectives show how ideas link: adding, contrast, cause and effect, sequence, example or time.',hint2:'Decide how the two ideas relate first. Then choose the connective for that job.',
+          explain:J([`The ideas show <b>${p}</b>.`,`<b>${s.replace('___',a)}</b>`]),why:`“${a}” shows ${p}.`},H.opts(a,wr,{cls:'txt'}),{type:'connect'});}
+      if(sub==='chain'){const [t,n,a,wr]=L(H,CHAIN,l,4);
+        return Q({sub,prompt:`The writer repeats “${n}”. Which word or words could start the second sentence instead?`,vis:sent(t),hint:'Good writers avoid repeating the same noun. They use a pronoun or a more general noun.',hint2:'The replacement must mean the same thing and fit the grammar of the sentence.',
+          explain:J([`<b>${a}</b> refers back to ${n} without repeating it.`]),why:`“${a}” refers back to ${n}, so the text flows without repetition.`},H.opts(a,wr,{cls:'txt'}),{type:'chain'});}
+      if(sub==='order'){const [f,a,wr]=H.pick(ORD);
+        return Q({sub,prompt:'Which sentence should come <b>next</b>?',vis:sent(f),hint:'The next sentence should follow on from the first: same topic, and a connective that makes sense at this point.',hint2:'“In conclusion” and “Finally” belong at the end, not the start.',
+          explain:J([`<b>${a}</b>`,'It continues the same idea and fits this place in the text.']),why:'It continues the topic and fits this point in the text.'},H.opts(a,wr,{cls:'sent'}),{type:'order'});}
+      return null;}};
+
+  const Y5={wordclass,sentences,homophones,affixes,comprehension};
+  const MAP={wordclass:{tagged:'relpro',pick:'modal',which:'advbial'},sentences:{type:'voice',needq:'complex',link:'voice',compound:'complex',clause:l=>l>=7?'agent':'clause'},
+    homophones:{fill:'fill5',pair:l=>l>=7?'both':'pair'},affixes:{opp:'assim',suffix:'sfxclass',smean:'sfxclass',prefix:l=>l>=7?'root':'prefix'},comprehension:{literal:'pronref',vocab:'chain'}};
+  TOPICS_EN.forEach(t=>{const y=Y5[t.id];if(!y)return;const g0=t.gen,s0=t.subs;t.maxL=9;
+    t.subs=l=>l>=4?y.subs(l):s0(l);
+    t.gen=function(H,l,sub){if(l>=4){let r=null;const ys=y.subs(l),m=(MAP[t.id]||{})[sub];if(sub&&!ys.includes(sub)&&m)sub=typeof m==='function'?m(l):m;if(sub&&!ys.includes(sub))sub=H.pick(ys);
+        try{r=y.gen.call(this,H,l,sub);}catch(e){r=null;}if(r){r.sub=r.sub||sub;return r;}const ss=s0(3);const q=g0.call(this,H,3,ss.includes(sub)?sub:H.pick(ss));return q;}
+      return g0.call(this,H,l,sub);};});
+})();
 
 const BUILTIN=TOPICS_EN,CFG=CFG_EN;
 /* ===== Daily Lesson engine (shared by both children) ===== */
