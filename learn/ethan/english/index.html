@@ -654,6 +654,17 @@ function skillInfo(page,topic,k){const t=topic||{},sub=String(k||'').split('.').
   const m=(SKILL_MAP[page]||{})[id]||{},e=m[sub];
   if(e){const [label,nsw]=e.split('|');return {k,label,nsw,mapped:true};}
   const first=String(t.code||'').split(/\s*(?:·|→)\s*/)[0]||'';return {k,label:(t.title||id)+(sub?' ('+sub+')':''),nsw:first,mapped:false};}
+/* Ethan's English, Year 3–4 (levels 4–9, Dec 2026): NSW Stage 2 outcomes */
+(function(){const E=SKILL_MAP['ethan|english'];const add=(t,o)=>{E[t]=Object.assign(E[t]||{},o);};
+ add('punct',{speechgap:'Speech marks: punctuation inside|EN2-CWT-01',split:'Split direct speech|EN2-CWT-01',speechq:'Finding the spoken words|EN2-CWT-01'});
+ add('contract',{ownpl:'Plural possessive apostrophes|EN2-CWT-01',fix:'Apostrophes vs plain plurals|EN2-CWT-01'});
+ add('wordclass',{advtype:'Adverbs: how, when, where, how often|EN2-CWT-01',advmake:'Making adverbs (-ly spelling)|EN2-SPELL-01',ngroup:'Noun groups|EN2-CWT-01',ngmain:'Main noun in a noun group|EN2-CWT-01',ngbuild:'Expanding noun groups|EN2-CWT-01'});
+ add('plurals',{irr:'Irregular plurals|EN2-SPELL-01',fves:'Plurals: f/fe → ves|EN2-SPELL-01',yies:'Plurals: y → ies|EN2-SPELL-01',oes:'Plurals: o → oes/os|EN2-SPELL-01'});
+ add('affix',{pre:'Prefix meanings|EN2-VOCAB-01',suf:'Suffix meanings|EN2-VOCAB-01',neg:'Not-prefixes (un/dis/im/in/il/ir)|EN2-SPELL-01',build:'Spelling when adding suffixes|EN2-SPELL-01',root:'Word families (base words)|EN2-VOCAB-01'});
+ add('comp',{topic:'Paragraphs: topic sentences|EN2-CWT-01',newpara:'Paragraphs: where a new one starts|EN2-CWT-01',odd:'Paragraphs: one idea per paragraph|EN2-CWT-01'});
+ add('past',{irr:'Irregular past tense|EN2-SPELL-01',irrtype:'Irregular past tense (type)|EN2-SPELL-01'});
+})();
+(function(){const E=SKILL_MAP['ethan|english'];E.phonics=Object.assign(E.phonics||{},{soft:'Soft c and g|EN2-SPELL-01',chsound:'ch sounds (ch, k, sh)|EN2-SPELL-01',ough:'ough spellings|EN2-SPELL-01',ending:'Endings -tion, -sion, -cian, -ture, -ous, -able/-ible|EN2-SPELL-01',gap:'Spelling patterns (type)|EN2-SPELL-01'});})();
 
 /* ===== Mistake map (Dec 2026): a wrong answer that matches a known misconception gets a name and one short, specific line.
    Rules read plain text (question, answer given, correct answer), the same text that is synced to the results Sheet, so the
@@ -732,12 +743,34 @@ const MX=(()=>{
  {id:'speech_endmark_outside',label:'Speech marks: end mark outside the closing mark',on:['punct.speech','speech.correct'],test:c=>/[,.]”[^”]*[?!]$/.test(c.given)||/”\s*[?!.]$/.test(c.given)&&/[?!.]”/.test(c.correct)?`The ? or ! that belongs to the spoken words goes inside the speech marks.`:null},
  {id:'speech_no_comma',label:'Speech marks: missing comma before the speech',on:['punct.speech','speech.correct'],test:c=>String(c.given).replace(/\s+/g,' ')===String(c.correct).replace(', “',' “').replace(/\s+/g,' ')&&/, “/.test(c.correct)?`Put a comma after "said" (or "asked") before the speech marks open.`:null},
  {id:'speech_capital',label:'Speech marks: wrong capital letter',on:['punct.speech','speech.correct'],test:c=>low(c.given)===low(c.correct)&&c.given!==c.correct?`After the closing speech mark, words like "whispered" or "asked" stay lower case. The spoken words start with a capital.`:null},
+ {id:'speech_stop_not_comma',label:'Speech marks: full stop instead of a comma before “said”',on:['punct.speech','punct.speechgap'],test:c=>{const g=String(c.given),k=String(c.correct);return (/\.” [a-z]/.test(g)&&/,” [a-z]/.test(k))||(g==='.'&&k===',')?'When “said …” comes after the spoken words, the sentence is not finished yet: end the speech with a comma, not a full stop.':null;}},
  {id:'cap_proper_noun',label:'Capitals: missed a name, place, day or I',on:['punct.cap'],test:c=>`Names of people, places, days and months, and the word I, always start with a capital. Here it's “${c.correct}”.`},
  /* ---------- English: grammar and spelling ---------- */
  {id:'adverb_as_verb',label:'Picked a verb when asked for an adverb',on:['wordclass.adv'],test:c=>/ly$/.test(low(c.correct))&&!/ly$/.test(low(c.given))?`An adverb tells HOW something is done, and many end in -ly: “${c.correct}”. “${c.given}” is the action.`:null},
+ {id:'compare_spelling',label:'Comparative/superlative spelling (y → i, double, more/most)',on:['wordclass.comp','wordclass.super'],test:c=>{const g=low(c.given),k=low(c.correct);const m=c.prompt.match(/[“"](\w+)[”"]/);const b=m?low(m[1]):'';if(!b)return null;
+   if(/^(more|most) /.test(k))return /(er|est)$/.test(g)||g===b?`Long words use more and most: ${c.correct}, not ${c.given}.`:null;
+   if(/y$/.test(b)&&k.startsWith(b.slice(0,-1)+'i'))return /y(er|est)$/.test(g)||/^(more|most) /.test(g)?`Words ending in consonant + y change y to i: ${b} → ${c.correct}.`:null;
+   if(k.startsWith(b+b.slice(-1)))return g.startsWith(b)&&!g.startsWith(b+b.slice(-1))?`Short vowel + one consonant: double the last letter: ${b} → ${c.correct}.`:null;return null;}},
  {id:'irregular_compare',label:'Irregular comparative/superlative made with -er/-est',on:['wordclass.comp','wordclass.super'],test:c=>{const g=low(c.given),k=low(c.correct);const m=c.prompt.match(/[“"](\w+)[”"]/);const base=m?low(m[1]):'';
-   return (g===base||/(er|est)$/.test(g)||k==='less'&&g==='least'||k==='least'&&g==='less')&&!/^more |^most /.test(k)&&!k.startsWith(base)?`Some words change completely: good → better → best, bad → worse → worst, little → less → least.`:null;}},
+   return (g===base||/(er|est)$/.test(g)||k==='less'&&g==='least'||k==='least'&&g==='less')&&!/^more |^most /.test(k)&&!k.startsWith(base)&&!(/y$/.test(base)&&k.startsWith(base.slice(0,-1)+'i'))?`Some words change completely: good → better → best, bad → worse → worst, little → less → least.`:null;}},
+ {id:'plural_f_ves',label:'Plural of an f/fe word',on:['plurals.fves'],test:c=>{const g=low(c.given),k=low(c.correct);return /ves$/.test(k)&&/(f|fe)s$/.test(g)?`Many words ending in f or fe change to -ves: ${c.correct}.`:/fs$/.test(k)&&/ves$/.test(g)?`Not every f word changes: this one just adds -s (${c.correct}).`:null;}},
+ {id:'plural_y_ies',label:'Plural of a y word',on:['plurals.yies'],test:c=>{const g=low(c.given),k=low(c.correct);return /ies$/.test(k)&&/ys$/.test(g)?`Consonant + y: change y to i and add -es (${c.correct}).`:/[aeiou]ys$/.test(k)&&/ies$/.test(g)?`Vowel + y just adds -s (${c.correct}).`:null;}},
  {id:'irregular_plural',label:'Irregular plural made with -s',on:['plurals.'],test:c=>/s$/.test(low(c.given))&&!/s$/.test(low(c.correct))?`Some words change instead of adding -s: mouse → mice, person → people, child → children.`:null},
+ {id:'plural_possessive',label:'Apostrophe in the wrong place for a plural owner',on:['contract.ownpl','contract.own'],test:c=>{const g=String(c.given),k=String(c.correct);
+   if(/s’ /.test(k)&&/’s /.test(g))return `More than one owner: write the plural first (it already ends in s), then just add ’ after it: ${k}.`;
+   if(/’s /.test(k)&&/s’ /.test(g))return /^the (children|men|women|people|mice)/.test(k)?`“${k.split(' ')[1].replace('’s','')}” is already plural but does not end in s, so add ’s: ${k}.`:`One owner: add ’s to the owner: ${k}.`;
+   if(/’/.test(k)&&!/’/.test(g))return `Belonging needs an apostrophe: ${k}.`;return null;}},
+ {id:'its_apostrophe',label:'its / it’s mixed up',on:['contract.its'],test:c=>{const g=low(c.given),k=low(c.correct);if(k==='its'&&/’|'/.test(g))return 'Belonging “its” has no apostrophe, just like his and hers. it’s always means it is or it has.';if(/^it[’']s$/.test(k))return 'Here the gap means “it is” (or “it has”), so it needs the apostrophe: it’s.';return null;}},
+ {id:'apostrophe_plain_plural',label:'Apostrophe in a plain plural',on:['contract.fix'],test:c=>/[’']/.test(String(c.given))&&!/[’']/.test(String(c.correct))||/s[’'] /.test(String(c.given))&&!/children|men /.test(String(c.given))?`A plain plural (more than one) never takes an apostrophe. Apostrophes are only for belonging or missing letters.`:null},
+ {id:'could_of',label:'“of” instead of ’ve (have)',on:['contract.short'],test:c=>/’ve$/.test(c.correct)&&/of$/.test(low(c.given))?`It sounds like “of”, but it is short for have: ${c.correct}.`:null},
+ {id:'ly_spelling',label:'Adding -ly: y → i or -le → -ly',on:['wordclass.advmake'],test:c=>{const m=c.prompt.match(/from <b>(\w+)<\/b>/)||c.prompt.match(/from (\w+):/);const b=m?low(m[1]):'';const k=low(c.correct);if(!b)return null;
+   if(/y$/.test(b)&&/ily$/.test(k))return `Consonant + y: change y to i, then add -ly: ${b} → ${c.correct}.`;if(/le$/.test(b))return `Words ending in -le drop the e and add y: ${b} → ${c.correct}.`;if(/ful$/.test(b))return `-ful + ly = -fully: ${c.correct}.`;return null;}},
+ {id:'suffix_rule',label:'Spelling rule missed when adding a suffix',on:['affix.build'],test:c=>{const m=c.prompt.match(/<b>(\w+)<\/b> \+ <b>(\w+)<\/b>/)||c.prompt.match(/(\w+) \+ (\w+) =/);if(!m)return null;const b=low(m[1]),s=low(m[2]),g=low(c.given);
+   if(/[^aeiou]y$/.test(b)&&g.startsWith(b))return `Consonant + y: change the y to i before ${s}: ${c.correct}.`;if(/e$/.test(b)&&/^[aeiouy]/.test(s)&&g.startsWith(b))return `Drop the e before an ending that starts with a vowel: ${c.correct}.`;
+   if(low(c.correct).startsWith(b+b.slice(-1))&&!g.startsWith(b+b.slice(-1)))return `Short vowel + one consonant: double the last letter: ${c.correct}.`;if(s==='ful'&&/full$/.test(g))return `The suffix -ful has only one l: ${c.correct}.`;return null;}},
+ {id:'not_prefix',label:'Wrong “not” prefix',on:['affix.neg'],test:c=>{const k=low(c.correct);const p=(k.match(/^(un|dis|im|in|il|ir)/)||[])[1];return p==='im'?`im- comes before words starting with p or m: ${c.correct}.`:p==='il'?`il- comes before words starting with l: ${c.correct}.`:p==='ir'?`ir- comes before words starting with r: ${c.correct}.`:p?`The “not” word is ${c.correct}. Say both: only one is a real word.`:null;}},
+ {id:'split_speech_capital',label:'Split speech: second part started with a capital',on:['punct.split'],test:c=>low(c.given)===low(c.correct)&&c.given!==c.correct?'It is one spoken sentence split in two, so the second part keeps a small letter.':/\. “/.test(c.given)?'Use a comma after the speaker, not a full stop: the sentence is not finished.':null},
+ {id:'new_para_idea',label:'New paragraph: missed the change of idea',on:['comp.newpara'],test:c=>`A new paragraph starts where the idea, time or place changes: ${c.correct}.`},
  {id:'double_letter',label:'Doubling rule (-ing/-ed) misapplied',on:['phonics.','past.','sight.'],test:c=>{const g=low(c.given),k=low(c.correct);if(!/(ing|ed)$/.test(k))return null;
    if(/(.)\1\1/.test(g))return `Only double once: ${k}.`;
    if(g.length===k.length+1&&/(.)\1/.test(g)&&!/(.)\1/.test(k))return `No doubling here: ${k}.`;if(g.length+1===k.length&&/(.)\1/.test(k))return `Short vowel + one consonant: double it before -ing/-ed: ${k}.`;return null;}},
@@ -1382,6 +1415,285 @@ const ENE=(function(){
 const TOPICS_ENE=Object.values(ENE);
 const CFG_ENE={player:'ethan',name:'Ethan',theme:'ethan',year:'upper Year 3 → early Year 4',warm:'quick',
   path:['phonics','sight','wordclass','punct','compound','plurals','past','synant','conj','affix','contract','comp'],start:'phonics',games:{},moreLabel:'More help',notchMax:2};
+
+/* ===== Ethan's English, Year 3 → Year 4 (NSW English K–10 Syllabus 2022, Stage 2), engine levels 4–9 (Dec 2026) =====
+   Reached through the level-up notch (3 lessons in a row at +2 with under 5% errors). Levels 4–6 = Year 3 (Stage 2 early),
+   7–9 = Year 4. Below level 4 every topic is exactly as before. Content: speech marks with punctuation (incl. split speech),
+   apostrophes (singular and plural owners, its/it’s, harder contractions), adverbs (how/when/where, making -ly words),
+   irregular plurals, irregular and long comparatives, prefixes and suffixes (meanings, not-prefixes, spelling when adding),
+   paragraphs (topic sentences, where a new paragraph starts, the sentence that does not belong), noun groups,
+   irregular past tense and Year 3–4 homophones. Topics without Year 3–4 content here stay at their level-3 questions. */
+(function(){
+  const {J,sent,M,uniq,spellE}=ENKIT;
+  const gapS='<span class="gap"></span>';
+  const L=(rows,l,i)=>{const hi=l>=7;const ok=rows.filter(r=>(r[i]||4)<=(hi?9:6));const pref=ok.filter(r=>(r[i]||4)>=(hi?7:4));return pick(pref.length&&chance(0.75)?pref:ok);};
+  const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+  const Q=(o,c,meta)=>M(Object.assign(o,c),meta);
+  const pad=(d,extra,n=3)=>uniq(d.concat(shuffle(extra.slice()))).slice(0,n);
+
+  /* ---------- speech marks ---------- */
+  /* [spoken words without end mark, kind (. ? !), speaker, verb, level] */
+  const SPK=[['We can play after lunch','.','Mia','said',4],['Can I help you','?','Sam','asked',4],['Look out','!','Dad','shouted',4],['It is raining again','.','Grandma','sighed',4],
+    ['Where are my shoes','?','Leo','asked',4],['That was amazing','!','Ava','cried',4],['The bus is late','.','Mr Chen','said',4],['Is it my turn yet','?','Noah','asked',4],
+    ['I found the missing key','.','Zara','announced',7],['Have you finished your homework','?','Mum','asked',7],['Stop right there','!','the coach','yelled',7],
+    ['The museum opens at nine','.','our teacher','explained',7],['Why is the river so high','?','Oscar','wondered',7],['We won the final','!','the captain','cheered',7]];
+  const lead=w=>/^(Mia|Sam|Dad|Grandma|Leo|Ava|Mr|Noah|Zara|Mum|Oscar|I)\b/.test(w)?w:w.charAt(0).toLowerCase()+w.slice(1);
+  function speechForms(r,after){const [w,k,who,v]=r;const W=cap(w);const inner=k==='.'?',':k;
+    if(after){const right=`“${W}${inner}” ${v} ${who}.`;
+      return {right,wrong:[`“${W}${k==='.'?'.':k}” ${cap(v)} ${who}.`,`“${W}”${inner} ${v} ${who}.`,`“${W}” ${v} ${who}${k==='.'?'.':k}`,`${W}${inner}” ${v} ${who}.`,`“${lead(w)}${inner}” ${v} ${who}.`].filter(x=>x!==right)};}
+    const right=`${cap(who)} ${v}, “${W}${k}”`;
+    return {right,wrong:[`${cap(who)} ${v} “${W}${k}”`,`${cap(who)} ${v}, “${W}”${k}`,`${cap(who)} ${v}, “${lead(w)}${k}”`,`${cap(who)} ${v}, ${W}${k}”`].filter(x=>x!==right)};}
+  /* split speech: [part 1, part 2, speaker, verb, level] */
+  const SPLIT=[['When we get home','you can have a snack','Mum','said',7],['If it stops raining','we will go to the park','Dad','said',7],['After lunch','we are going to the library','Ms Rossi','explained',7],
+    ['Before you leave','please pack up your desk','the teacher','said',7],['When the bell rings','line up at the door','Mr Patel','said',7],['If you look closely','you can see a tiny frog','Grandpa','whispered',7]];
+  const punct={subs:l=>l>=7?['speech','speechgap','split','speechq']:['speech','speechgap','speechq','list'],
+    gen(H,l,sub){
+      if(sub==='speech'){const r=L(SPK,l,4),after=chance(0.55),f=speechForms(r,after);
+        return Q({sub,prompt:'Which sentence uses <b>speech marks</b> and punctuation correctly?',vis:'',hint:'Speech marks go around the exact words. The punctuation of the spoken words stays inside the closing mark.',
+          hint2:after?'When the speaker comes after, a telling sentence ends with a comma inside the marks, and “said” has no capital.':'When the speaker comes first, put a comma after “said”, then open the speech marks with a capital letter.',
+          explain:J([`<b>${f.right}</b>`,after?'The comma, question mark or exclamation mark goes inside the closing speech mark. “said/asked” starts with a small letter.':'A comma comes before the speech, the spoken words start with a capital, and the end mark goes inside the closing speech mark.']),
+          why:after?'Punctuation goes inside the closing speech mark, and the word after it has no capital.':'Comma before the speech, capital to start, end mark inside the closing mark.'},opts(f.right,shuffle(f.wrong),{cls:'sent'}),{type:'speech'});}
+      if(sub==='speechgap'){const r=L(SPK,l,4);const [w,k,who,v]=r;const W=cap(w),a=k==='.'?',':k;
+        return Q({sub,prompt:'Which mark goes in the gap?',vis:sent(`“${W}${gapS}” ${v} ${who}.`),hint:'Is the spoken part telling, asking or exclaiming?',
+          hint2:'A telling sentence that is followed by “said …” ends with a comma, not a full stop.',explain:J([k==='.'?'The spoken words tell something, and the sentence keeps going (“'+v+' '+who+'”), so use a comma.':k==='?'?'The spoken words ask something, so use a question mark.':'The spoken words show a strong feeling, so use an exclamation mark.',`<b>“${W}${a}” ${v} ${who}.</b>`]),
+          why:k==='.'?'A telling quote followed by “said …” ends with a comma inside the marks.':k==='?'?'A question inside speech marks keeps its question mark.':'An exclamation inside speech marks keeps its exclamation mark.'},fixedOpts([',','.','?','!'],[',','.','?','!'].indexOf(a),'txt'),{type:'speechgap'});}
+      if(sub==='split'){const [a,b,who,v]=pick(SPLIT);const right=`“${a},” ${v} ${who}, “${b}.”`;
+        const wr=[`“${a},” ${v} ${who}, “${cap(b)}.”`,`“${a},” ${v} ${who}. “${b}.”`,`“${a}” ${v} ${who} “${b}.”`,`“${a},” ${v} ${who}, ${b}.”`];
+        return Q({sub,prompt:'This is one spoken sentence, split in two. Which is punctuated correctly?',vis:'',hint:'It is still one sentence, so the second part does not start with a capital.',
+          hint2:'Use a comma before the first closing mark, and another comma after the speaker.',explain:J([`<b>${right}</b>`,'One spoken sentence split by the speaker: comma, closing mark, speaker, comma, then open the marks again with a small letter.']),
+          why:'Split speech: commas on both sides of the speaker, and the second part starts with a small letter.'},opts(right,wr,{cls:'sent'}),{type:'split'});}
+      if(sub==='speechq'){const r=L(SPK,l,4),f=speechForms(r,chance(0.5));const [w]=r;const d=uniq([`${r[2]} ${r[3]}`,cap(w).split(' ').slice(0,2).join(' '),`${r[3]} ${r[2]}`,f.right.replace(/[“”]/g,'').split(' ').slice(-2).join(' ')]).filter(x=>x!==cap(w));
+        return Q({sub,prompt:'Which words are actually <b>spoken</b>?',vis:sent(f.right),hint:'Look between the opening “ and closing ” marks.',hint2:'The speaker’s name and “said/asked” are not spoken.',
+          explain:J([`Spoken words: <b>${cap(w)}</b>`]),why:'Only the words inside the speech marks are spoken.'},opts(cap(w),d,{cls:'txt'}),{type:'speechq'});}
+      return null;}};
+
+  /* ---------- apostrophes ---------- */
+  /* [owner (singular), owner plural, thing, level] */
+  const OWN=[['dog','dogs','bowls',4],['girl','girls','bikes',4],['teacher','teachers','desks',4],['bird','birds','nests',4],['player','players','boots',4],['cat','cats','toys',4],
+    ['class','classes','books',7],['horse','horses','saddles',7],['bus','buses','wheels',7]];
+  const IRR_OWN=[['child','children','toys'],['man','men','hats'],['woman','women','bags'],['person','people','votes'],['mouse','mice','tails']];
+  const CT4=[['will not','won’t',['willn’t','wo’nt','will’nt'],4],['would not','wouldn’t',['would’nt','wouldnt’','wo’uldnt'],4],['should have','should’ve',['should’of','shouldv’e','should’ave'],7],
+    ['could have','could’ve',['could of','could’of','coul’dve'],7],['they would','they’d',['the’yd','theyd’','they’ed'],7],['shall not','shan’t',['shalln’t','sha’nt','shall’nt'],7],['we are','we’re',['were','w’ere','we’ar'],4],['they are','they’re',['their','there','the’yre'],4],
+    ['who is','who’s',['whose','whos’','w’hos'],7],['I would','I’d',['Id’','I’wd','I’ud'],4]];
+  const ITS=[['The kangaroo carried ___ joey in ___ pouch.',['its','its'],'belonging to the kangaroo',7],['___ been a long day.',['It’s'],'it has',7],['The tree lost all ___ leaves.',['its'],'belonging to the tree',4],['I hope ___ sunny tomorrow.',['it’s'],'it is',4],
+    ['The team won ___ last game.',['its'],'belonging to the team',4],['___ my turn to feed the fish.',['It’s'],'it is',4],['The phone has a crack in ___ screen.',['its'],'belonging to the phone',7],['Mum says ___ time to go.',['it’s'],'it is',4]];
+  const FIX=[['The apples are on sale.','The apple’s are on sale.','The apples’ are on sale.','The apple’s is on sale.',7],['My sister’s room is tidy.','My sisters room is tidy.','My sisters’s room is tidy.','My sister’s’ room is tidy.',7],
+    ['The boys’ change room is open.','The boy’s’ change room is open.','The boys change’ room is open.','The boys’s change room is open.',7],['We bought two pizzas.','We bought two pizza’s.','We bought two pizzas’.','We bought two pizza’s’.',7],
+    ['The children’s choir sang.','The childrens’ choir sang.','The childrens choir sang.','The children’s’ choir sang.',7]];
+  const contract={subs:l=>l>=7?['own','ownpl','its','short','fix']:['own','ownpl','its','short'],
+    gen(H,l,sub){
+      if(sub==='own'||sub==='ownpl'){const pl=sub==='ownpl';let o,ow,thing,right,wr,clue;
+        if(pl&&l>=7&&chance(0.4)){[o,ow,thing]=pick(IRR_OWN);right=`the ${ow}’s ${thing}`;wr=[`the ${ow}s’ ${thing}`,`the ${ow}’ ${thing}`,`the ${ow}s ${thing}`];clue=`more than one ${o}: “${ow}” does not end in s, so add ’s`;}
+        else{const r=L(OWN,l,3);[o,ow,thing]=r;if(pl){right=`the ${ow}’ ${thing}`;wr=[`the ${o}’s ${thing}`,`the ${ow} ${thing}`,`the ${ow}’s ${thing}`];clue=`more than one ${o}: the plural already ends in s, so just add ’`;}
+          else{const t1=thing.replace(/s$/,'');right=`the ${o}’s ${t1}`;wr=[`the ${ow}’ ${t1}`,`the ${ow} ${t1}`,`the ${o}’ ${t1}`];thing=t1;clue=`one ${o}: add ’s`;}}
+        const who=pl?`the ${ow==='people'?'people':(ow)}`:`one ${o}`;
+        return Q({sub,prompt:`The ${thing} belong${pl||/s$/.test(thing)?'':'s'} to <b>${who}</b>. Which is right?`,vis:'',hint:'First decide: one owner, or more than one?',hint2:pl?'Write the plural owner first. If it ends in s, just add ’ after it.':'One owner: write the owner, then add ’s.',
+          explain:J([`<b>${right}</b>`,cap(clue)+'.']),why:`${cap(clue)}: ${right}.`},opts(right,wr,{cls:'txt'}),{type:sub});}
+      if(sub==='its'){const r=L(ITS,l,3);const [s,ans,clue]=r;const a=ans[0];const sen=s.replace(/___/g,gapS);const other=/^It/.test(a)?'Its':/^it/.test(a)?'its':'it’s';const right=a;
+        return Q({sub,prompt:`Which word fits ${ans.length>1?'both gaps':'the gap'}?`,vis:sent(sen),hint:'Try saying “it is” or “it has” in the gap. If that works, you need the apostrophe.',hint2:'Belonging words (his, her, its) never have an apostrophe.',
+          explain:J([`The gap means “${clue}”.`,`<b>${a}</b>`]),why:/belong/.test(clue)?'“its” shows belonging, with no apostrophe.':`“${a}” is short for “${clue}”.`},opts(right,uniq([other,/^I/.test(a)?'Its’':'its’',/^I/.test(a)?'Its’s':'its’s']),{cls:'txt'}),{type:'its'});}
+      if(sub==='fix'){const r=pick(FIX);const [right,...wr]=r.slice(0,4);
+        return Q({sub,prompt:'Which sentence uses apostrophes correctly?',vis:'',hint:'An apostrophe shows belonging or missing letters. A plain plural (more than one) has no apostrophe.',hint2:'Ask: does something belong to it? If not, no apostrophe.',
+          explain:J([`<b>${right}</b>`,'Plurals that are just “more than one” never take an apostrophe.']),why:'Apostrophes are only for belonging or missing letters, never for plain plurals.'},opts(right,wr,{cls:'sent'}),{type:'fix'});}
+      if(sub==='short'){const [lg,c,wr]=L(CT4,l,3);
+        return Q({sub,prompt:`Which is the short way to write <b>${lg}</b>?`,vis:'',hint:'The apostrophe goes where letters are taken out.',hint2:lg==='will not'?'This one is odd: “will not” changes to a new short word.':'Write both words, cross out the letters you drop, and put the apostrophe there.',
+          explain:J([`${lg} → <b>${c}</b>`,lg==='will not'?'“will not” is irregular: it becomes won’t.':/have$/.test(lg)?'“have” is shortened to ’ve (never “of”).':'The apostrophe sits where the letters were taken out.']),why:/have$/.test(lg)?`“${c}” = ${lg}: the ’ve is short for have, not “of”.`:`“${c}” is the short form of “${lg}”.`},opts(c,wr,{cls:'txt'}),{type:'short4'});}
+      return null;}};
+
+  /* ---------- adverbs, comparatives, noun groups ---------- */
+  /* sentence with {adverb}, type, level */
+  const ADV=[['The baby slept {peacefully} in her cot.','how',4],['We will go to the beach {tomorrow}.','when',4],['The puppy ran {outside} to play.','where',4],['Grandpa {often} reads the paper.','how often',4],
+    ['She {carefully} carried the eggs.','how',4],['{Yesterday} we visited the zoo.','when',4],['The kids played {upstairs}.','where',4],['He {never} eats mushrooms.','how often',4],
+    ['The storm {suddenly} stopped.','how',7],['{Soon} the bus will arrive.','when',7],['The cat hid {underneath} the house.','where',7],['We {sometimes} walk to school.','how often',7],
+    ['The choir sang {beautifully} at the concert.','how',7],['Leave your shoes {there}.','where',7],['The parcel arrived {early}.','when',7],['Mum {rarely} drinks coffee.','how often',7]];
+  const ADVMK=[['quick','quickly',['quickely','quickily','quicklly'],4],['happy','happily',['happyly','happly','happiely'],4],['loud','loudly',['loudely','loudily','loudlly'],4],['careful','carefully',['carefuly','carefullly','carefulley'],4],
+    ['gentle','gently',['gentlely','gentley','gentily'],7],['easy','easily',['easyly','easely','easly'],7],['angry','angrily',['angryly','angerly','angrly'],7],['simple','simply',['simplely','simpley','simplily'],7],
+    ['noisy','noisily',['noisyly','noisely','noisly'],7],['true','truly',['truely','truley','trulie'],7],['busy','busily',['busyly','busly','busiely'],7],['soft','softly',['softely','softily','softlly'],4]];
+  /* [base, comparative, superlative, level] — irregular or long */
+  const CMP4=[['good','better','best',4],['bad','worse','worst',4],['little','less','least',7],['many','more','most',4],['far','further','furthest',7],['much','more','most',7],
+    ['beautiful','more beautiful','most beautiful',4],['careful','more careful','most careful',4],['dangerous','more dangerous','most dangerous',7],['happy','happier','happiest',4],['busy','busier','busiest',4],
+    ['big','bigger','biggest',4],['thin','thinner','thinnest',7],['wet','wetter','wettest',7],['famous','more famous','most famous',7],['funny','funnier','funniest',4]];
+  const badCmp=(b,c,s,sup)=>{const er=b.replace(/y$/,'i'),own=sup?[b+'est',er+'est','most '+b,'more '+b,c]:[b+'er',er+'er','more '+b,'most '+b,s];return uniq(own).filter(x=>x!==(sup?s:c));};
+  /* noun groups: [sentence, noun group, main noun, level] */
+  const NG=[['The tiny brown mouse ran under the fridge.','The tiny brown mouse','mouse',4],['A big red bus stopped outside.','A big red bus','bus',4],['We found three shiny shells.','three shiny shells','shells',4],
+    ['My little sister lost her new hat.','My little sister','sister',4],['The old wooden boat sank.','The old wooden boat','boat',4],['Two hungry magpies watched us eat.','Two hungry magpies','magpies',4],
+    ['The tall gum tree near the creek fell down.','The tall gum tree near the creek','tree',7],['A clever black cat with white paws sat on the fence.','A clever black cat with white paws','cat',7],
+    ['The noisy children in the back row giggled.','The noisy children in the back row','children',7],['An enormous green dragon with golden wings landed.','An enormous green dragon with golden wings','dragon',7],
+    ['The rusty gate at the end of the lane creaked.','The rusty gate at the end of the lane','gate',7]];
+  const NGB=[['the dog','the scruffy dog','the scruffy dog with a muddy tail','dog'],['a house','a tiny house','a tiny house on the hill','house'],['the girl','the brave girl','the brave girl in the red raincoat','girl'],
+    ['a ship','a huge ship','a huge rusty ship in the harbour','ship'],['the lizard','the spiky lizard','the spiky lizard on the warm rock','lizard']];
+  const wordclass={subs:l=>l>=7?['adv','advtype','advmake','comp','super','ngroup','ngmain','ngbuild']:['adv','advtype','advmake','comp','super','ngroup'],
+    gen(H,l,sub){
+      if(sub==='adv'||sub==='advtype'){const [s,t]=L(ADV,l,2);const a=s.match(/\{(\w+)\}/)[1];const shown=s.replace(/\{(\w+)\}/,'$1');
+        if(sub==='adv'){const ws=uniq(shown.replace(/[.,]/g,'').split(' ').filter(w=>w.toLowerCase()!==a.toLowerCase()&&!/^(the|a|an|to|in|at|we|he|she|will|her)$/i.test(w)));
+          return Q({sub,prompt:'Which word is the <b>adverb</b>?',vis:sent(shown),hint:'An adverb tells more about the verb: how, when, where or how often.',hint2:'Find the verb first, then ask: how? when? where? how often?',
+            explain:J([`<b>${a}</b> tells us ${t} it happened.`,'So it is an adverb.']),why:`“${a}” is an adverb: it tells ${t}.`},opts(a,pad(shuffle(ws).slice(0,3),['jumped','happy','table','bright','garden'].filter(x=>x!==a)),{cls:'txt'}),{type:'adv'});}
+        const types=['how','when','where','how often'];
+        return Q({sub,prompt:`In this sentence, the adverb <b>${a}</b> tells us …`,vis:sent(shown.replace(a,`<u>${a}</u>`)),hint:'Ask how? when? where? how often? Which question does it answer?',hint2:'Time words (soon, yesterday) tell when. Place words (outside, there) tell where. often/never tell how often.',
+          explain:J([`“${a}” answers <b>${t}?</b>`]),why:`“${a}” tells ${t}.`},fixedOpts(types.map(x=>x+'?'),types.indexOf(t),'txt'),{type:'advtype'});}
+      if(sub==='advmake'){const [b,a,wr]=L(ADVMK,l,3);
+        return Q({sub,prompt:`Make an adverb from <b>${b}</b>: “She smiled ___.”`,vis:'',hint:'Most adverbs add -ly.',hint2:/y$/.test(b)?'If the word ends in y, change the y to i before -ly.':/le$/.test(b)?'If the word ends in -le, drop the e and add y.':/ful$/.test(b)?'-ful + ly = -fully (two l’s).':'Just add -ly.',
+          explain:J([`${b} → <b>${a}</b>`,/y$/.test(b)?'y changes to i, then add -ly.':/le$/.test(b)?'-le changes to -ly.':b==='true'?'true is a rule-breaker: drop the e → truly.':'Add -ly.']),why:`${b} + ly → ${a}.`},opts(a,wr,{cls:'txt'}),{type:'advmake'});}
+      if(sub==='comp'||sub==='super'){const [b,c,s]=L(CMP4,l,3);const sup=sub==='super',a=sup?s:c;
+        return Q({sub,prompt:sup?`Which is the <b>superlative</b> of “${b}”? (the most)`:`Which is the <b>comparative</b> of “${b}”? (more, comparing two)`,vis:sent(sup?`This is the ___ one of all.`:`This one is ___ than that one.`),
+          hint:/^more/.test(c)?'Long words use more/most instead of -er/-est.':/(good|bad|little|many|much|far)/.test(b)?'This word is a rule-breaker: it changes completely.':'Check the spelling rule: y → i, or double the last letter.',
+          hint2:'Say it in a sentence. Which one sounds right and is spelt right?',explain:J([`${b} → ${c} → ${s}`,`<b>${a}</b>`]),why:`${b}, ${c}, ${s}.`},opts(a,badCmp(b,c,s,sup),{cls:'txt'}),{type:sub+'4'});}
+      if(sub==='ngroup'||sub==='ngmain'){const [s,g,n]=L(NG,l,3);
+        if(sub==='ngroup'){const ws=s.replace(/\.$/,'').split(' '),gl=g.split(' ').length,start=s.indexOf(g)===0?0:ws.length-gl-0;
+          const first=s.indexOf(g)===0,rest=first?ws.slice(gl).join(' '):ws.slice(0,ws.length-gl).join(' ');
+          const d=uniq([first?ws.slice(gl-1,gl+1).join(' '):ws.slice(ws.length-gl-1,ws.length-gl+1).join(' '),g.split(' ').slice(0,-1).join(' '),rest]).filter(x=>x&&x!==g);
+          return Q({sub,prompt:'Which words make the <b>noun group</b>?',vis:sent(s),hint:'A noun group is a noun with the words that describe it.',hint2:`Find the main noun (“${n}”). Which words around it tell you more about it?`,
+            explain:J([`Main noun: <b>${n}</b>.`,`Noun group: <b>${g}</b>.`]),why:`“${g}” is all about the ${n}.`},opts(g,d,{cls:'txt'}),{type:'ngroup'});}
+        const sw=w=>w!==n&&!/^(of|with|in|on|at|near|the|a|an|my|two|three|end|to|we|her|us|our)$/i.test(w);const ws=pad(g.split(' ').filter(sw),s.replace(/[.]/g,'').split(' ').filter(sw));
+        return Q({sub,prompt:`What is the <b>main noun</b> in “${g}”?`,vis:'',hint:'The main noun is the thing the whole group is about.',hint2:'Take away the describing words. What thing is left?',
+          explain:J([`It is all about the <b>${n}</b>.`,'The other words describe it.']),why:`“${n}” is the main noun; the rest describes it.`},opts(n,ws,{cls:'txt'}),{type:'ngmain'});}
+      if(sub==='ngbuild'){const [a,b,c,n]=pick(NGB);
+        return Q({sub,prompt:`Which noun group tells us the <b>most</b> about the ${n}?`,vis:'',hint:'Look for describing words before AND after the noun.',hint2:'A phrase after the noun (with…, in…, on…) adds even more detail.',
+          explain:J([`<b>${c}</b>`,'It has an adjective before the noun and a phrase after it.']),why:'Adjectives before and a phrase after give the most detail.'},opts(c,[a,b,`${n} ${b.split(' ')[1]}`],{cls:'txt'}),{type:'ngbuild'});}
+      return null;}};
+
+  /* ---------- plurals ---------- */
+  const PL4=[['child','children',['childs','childrens','childes'],4],['mouse','mice',['mouses','mices','meese'],4],['tooth','teeth',['tooths','teeths','toothes'],4],['foot','feet',['foots','feets','footes'],4],
+    ['man','men',['mans','mens','manes'],4],['woman','women',['womans','womens','womanes'],4],['sheep','sheep',['sheeps','shoop','sheepes'],4],['fish','fish',['fishs','fishies','fishes'],4],
+    ['person','people',['persons','peoples','personnes'],7],['goose','geese',['gooses','geeses','goosen'],7],['ox','oxen',['oxes','oxs','oxens'],7],['deer','deer',['deers','dear','deeres'],7],['cactus','cacti',['cactuses','cactis','cactuss'],7]];
+  const PLF=[['leaf','leaves',['leafs','leafes','leavs'],4],['knife','knives',['knifes','knifs','knivs'],4],['wolf','wolves',['wolfs','wolfes','wolvs'],4],['shelf','shelves',['shelfs','shelfes','shelvs'],4],
+    ['half','halves',['halfs','halfes','halvs'],7],['calf','calves',['calfs','calfes','calvs'],7],['roof','roofs',['rooves','roofes','roofies'],7],['chef','chefs',['cheves','chefes','chevs'],7]];
+  const PLY=[['baby','babies',['babys','babyes','babis'],4],['party','parties',['partys','partyes','partis'],4],['toy','toys',['toies','toyes','tois'],4],['story','stories',['storys','storyes','storis'],4],
+    ['monkey','monkeys',['monkies','monkeyes','monkis'],7],['cherry','cherries',['cherrys','cherryes','cherris'],7],['key','keys',['kies','keyes','keies'],7],['city','cities',['citys','cityes','citis'],7]];
+  const PLO=[['potato','potatoes',['potatos','potatoe','potatoess'],4],['tomato','tomatoes',['tomatos','tomatoe','tomatoss'],4],['hero','heroes',['heros','heroe','heross'],7],['piano','pianos',['pianoes','pianoe','pianies'],7],
+    ['echo','echoes',['echos','echoe','echies'],7],['photo','photos',['photoes','photoe','photies'],4],['kangaroo','kangaroos',['kangarooes','kangaroo','kangaries'],4]];
+  const plurals={subs:l=>l>=7?['irr','fves','yies','oes','type']:['irr','fves','yies','type'],
+    gen(H,l,sub){const set={irr:PL4,fves:PLF,yies:PLY,oes:PLO,type:PL4}[sub];if(!set)return null;const [s,p,wr]=L(set,l,3);
+      const rule=sub==='irr'||sub==='type'?(s===p?`“${s}” stays the same for more than one.`:`“${s}” changes inside the word: ${p}.`):sub==='fves'?(/ves$/.test(p)?'Many words ending in f or fe change to -ves.':'Some f words just add -s.'):
+        sub==='yies'?(/ies$/.test(p)?'Consonant + y: change y to i and add -es.':'Vowel + y (ay, ey, oy): just add -s.'):(/oes$/.test(p)?'Some o words add -es.':'Some o words (music words, short words, “oo” words) just add -s.');
+      const base={sub,prompt:`More than one <b>${s}</b> → ?`,vis:'',hint:sub==='irr'||sub==='type'?'This is a rule-breaker plural. Say “one ' +s+', two …”':'Look at the last letters of the word.',hint2:sub==='fves'?'f/fe → ves is common, but not always (roofs, chefs).':sub==='yies'?'Is the letter before y a vowel (a, e, o, u) or a consonant?':sub==='oes'?'potato, tomato, hero and echo add -es.':'Think of the word you hear people say.',
+        explain:J([`one ${s} → two <b>${p}</b>`,rule]),why:rule};
+      if(sub==='type')return Q(Object.assign(base,{prompt:`Type the plural: one ${s}, two …`}),spellE(p),{type:'pltype'});
+      return Q(base,opts(p,wr,{cls:'txt'}),{type:sub});}};
+
+  /* ---------- prefixes and suffixes ---------- */
+  const PRE=[['re','rebuild','again',['not','before','under'],4],['un','unlock','not / the opposite',['again','too much','before'],4],['dis','disappear','not / the opposite',['again','under','after'],4],['pre','preview','before',['again','not','after'],4],
+    ['mis','misspell','wrongly',['again','before','under'],4],['sub','submarine','under',['again','above','not'],7],['inter','international','between',['under','not','again'],7],['super','supermarket','above / bigger',['under','not','before'],7],
+    ['tri','triangle','three',['two','four','many'],7],['bi','bicycle','two',['three','one','many'],7],['auto','autograph','self',['far','sound','writing'],7],['tele','telescope','far',['self','sound','small'],7]];
+  const SUF=[['less','fearless','without',['full of','more','one who'],4],['ful','hopeful','full of',['without','one who','not'],4],['er','teacher','a person who',['more','without','again'],4],['ness','kindness','the state of being',['without','one who','again'],4],
+    ['able','washable','able to be',['without','full of','again'],7],['ment','enjoyment','the act or result of',['without','more','able to be'],7],['ly','slowly','in that way',['full of','more','without'],4],['ist','artist','a person who does',['without','full of','in that way'],7]];
+  const NEG=[['possible','impossible',4],['happy','unhappy',4],['honest','dishonest',4],['legal','illegal',7],['regular','irregular',7],['visible','invisible',4],['polite','impolite',7],['agree','disagree',4],
+    ['correct','incorrect',4],['patient','impatient',7],['responsible','irresponsible',7],['logical','illogical',7],['fair','unfair',4],['appear','disappear',4],['kind','unkind',4],['mature','immature',7]];
+  const BLD=[['happy','ness','happiness',['happyness','happeness','happines'],4],['hope','ing','hoping',['hopeing','hopping','hopin'],4],['run','ing','running',['runing','runeing','runnig'],4],['beauty','ful','beautiful',['beautyful','beautifull','beautful'],4],
+    ['care','less','careless',['carless','carelless','carelees'],4],['enjoy','ment','enjoyment',['enjoiment','enjoyement','enjoyiment'],7],['carry','ed','carried',['carryed','caried','carreed'],7],['stop','ed','stopped',['stoped','stopt','stopeed'],4],
+    ['make','ing','making',['makeing','makking','makin'],4],['swim','er','swimmer',['swimer','swimmar','swimmeer'],4],['lazy','ness','laziness',['lazyness','lazness','lazeness'],7],['use','ful','useful',['usefull','usful','useeful'],4],
+    ['plenty','ful','plentiful',['plentyful','plentifull','plentful'],7],['big','est','biggest',['bigest','bigist','biggist'],4],['excite','ment','excitement',['excitment','exciteement','excitmant'],7],['travel','er','traveller',['travler','travellar','travaller'],7]];
+  const ROOT=[['sign','signature',['sing','sigh','sight'],7],['act','action',['actually','fact','attic'],7],['port','transport',['portion','sport','pork'],7],['graph','paragraph',['grape','giraffe','graft'],7],['press','pressure',['dress','price','priest'],7],
+    ['light','lightning',['tight','lit','might'],7],['heal','health',['heel','hello','heat'],7],['know','knowledge',['now','knot','knee'],7]];
+  const affix={subs:l=>l>=7?['pre','suf','neg','build','root']:['pre','suf','neg','build'],
+    gen(H,l,sub){
+      if(sub==='pre'||sub==='suf'){const set=sub==='pre'?PRE:SUF;const [p,w,m,wr]=L(set,l,4);const show=sub==='pre'?`${p}-`:`-${p}`;
+        return Q({sub,prompt:`In <b>${w}</b>, what does the ${sub==='pre'?'prefix':'suffix'} <b>${show}</b> mean?`,vis:'',hint:sub==='pre'?'A prefix goes at the start and changes the meaning.':'A suffix goes at the end and changes the meaning or the job of the word.',
+          hint2:`Think of other words with ${show}. What do they share?`,explain:J([`${show} means <b>${m}</b>.`,`${w}: ${sub==='pre'?m+' + '+w.slice(p.length):w.slice(0,w.length-p.length)+' + '+m}`]),why:`${show} means “${m}”.`},opts(m,wr,{cls:'txt'}),{type:sub});}
+      if(sub==='neg'){const [b,a]=L(NEG,l,2);const pre=a.slice(0,a.length-b.length);const d=['un','dis','im','in','il','ir'].filter(x=>x!==pre).map(x=>x+b).filter(x=>!['inpatient','income','invest','unit'].includes(x));
+        return Q({sub,prompt:`Which word means <b>not ${b}</b>?`,vis:'',hint:'Prefixes that mean “not”: un-, dis-, in-, im-, il-, ir-.',hint2:'im- often comes before p or m, il- before l, ir- before r.',
+          explain:J([`not ${b} → <b>${a}</b>`,pre==='im'?'im- before p or m.':pre==='il'?'il- before l.':pre==='ir'?'ir- before r.':`${pre}- is the prefix that goes with ${b}.`]),why:`The “not” word is ${a}.`},opts(a,shuffle(d).slice(0,3),{cls:'txt'}),{type:'neg'});}
+      if(sub==='build'){const [b,s,a,wr]=L(BLD,l,4);
+        return Q({sub,prompt:`<b>${b}</b> + <b>${s}</b> = ?`,vis:'',hint:'Check the spelling rule before you add the ending.',hint2:/y$/.test(b)&&!/ay|ey|oy$/.test(b)?'Consonant + y: change y to i.':/e$/.test(b)&&/^[aeiouy]/.test(s)?'Drop the e before an ending that starts with a vowel.':/[^aeiou][aeiou][^aeiouwy]$/.test(b)&&/^[aeiouy]/.test(s)?'Short vowel + one consonant: double it.':'Just add the ending (but -ful has only one l).',
+          explain:J([`${b} + ${s} → <b>${a}</b>`]),why:`${b} + ${s} is spelt ${a}.`},opts(a,uniq(wr),{cls:'txt'}),{type:'build'});}
+      if(sub==='root'){const [r,a,wr]=pick(ROOT);
+        return Q({sub,prompt:`Which word is in the same <b>word family</b> as “${r}”?`,vis:'',hint:'Word families share a base word AND a meaning.',hint2:'Some words look alike but mean something different.',
+          explain:J([`<b>${a}</b> comes from “${r}”.`]),why:`“${a}” is built on “${r}” and shares its meaning.`},opts(a,wr,{cls:'txt'}),{type:'root'});}
+      return null;}};
+
+  /* ---------- paragraphs (in Reading Detective) ---------- */
+  const PARA=[{t:'Koalas',a:['Koalas are fussy eaters.','They eat only the leaves of certain gum trees.','A koala can eat about a kilogram of leaves a day.'],b:['Koalas spend most of the day asleep.','They wedge themselves into the fork of a tree.','Sleeping saves energy, because gum leaves have little goodness.'],
+      d:['Koalas live in Australia.','Some trees are very tall.','Koalas have grey fur.'],odd:'My cousin has a pet rabbit.'},
+    {t:'The beach',a:['The beach was packed on Saturday.','Families had set up umbrellas all along the sand.','Every bit of shade was taken by ten o’clock.'],b:['Then a storm rolled in from the south.','The sky turned dark and the wind whipped the sand.','Everyone grabbed their things and ran for the cars.'],
+      d:['Sand is made of tiny rocks.','I like swimming.','The ocean is salty.'],odd:'Our school has a new library.'},
+    {t:'Volcanoes',a:['A volcano is an opening in the Earth’s crust.','Hot melted rock, called magma, rises up through it.','When magma reaches the surface it is called lava.'],b:['Some volcanoes erupt very often.','Others have been quiet for thousands of years.','Scientists watch them closely to warn people nearby.'],
+      d:['Mountains can be very high.','Rocks are hard.','Fire is hot.'],odd:'Penguins cannot fly.'},
+    {t:'Bike day',a:['Getting my first bike was the best day of the year.','It was bright blue with silver handlebars.','I rode it up and down our street until dark.'],b:['The next morning, I had a flat tyre.','Dad showed me how to find the hole and patch it.','Now I can fix a flat tyre all by myself.'],
+      d:['Bikes have two wheels.','Blue is a nice colour.','Some streets are long.'],odd:'Pancakes are made with flour and eggs.'},
+    {t:'Bees',a:['Honey bees live and work together in a hive.','The queen lays all the eggs.','Worker bees collect nectar and look after the young.'],b:['Bees are important for growing food.','As they visit flowers, they carry pollen from plant to plant.','Without them, many fruits would not grow.'],
+      d:['Bees are insects.','Honey is sweet.','Some bees sting.'],odd:'The train leaves at nine o’clock.'},
+    {t:'The library',a:['Our school library has had a makeover.','There are new bean bags and a reading tent.','The shelves are lower so little kids can reach the books.'],b:['The library also runs a lunchtime club.','Students can play chess, draw or read together.','It is so popular that you need to book a spot.'],
+      d:['Books have pages.','Our school is big.','Reading is fun.'],odd:'Sharks have many rows of teeth.'},
+    {t:'Rainforests',a:['Rainforests are home to more kinds of animals than anywhere else.','Frogs, birds and insects live in every layer.','Some animals there are found nowhere else on Earth.'],b:['Sadly, rainforests are being cut down.','The wood is sold and the land is used for farms.','When the trees go, the animals lose their homes.'],
+      d:['It rains a lot.','Trees are green.','Frogs can jump.'],odd:'My favourite sport is cricket.'}];
+  const NUMS=a=>a.map((s,i)=>`<b>${i+1}.</b> ${s}`).join(' ');
+  const comp={subs:l=>l>=7?['infer','vocab','topic','newpara','odd']:['infer','literal','topic','newpara','odd'],
+    gen(H,l,sub){const p=pick(PARA);
+      if(sub==='topic'){const right=p.a[0];
+        return Q({sub,prompt:'Which <b>topic sentence</b> fits best at the start of this paragraph?',vis:`<div class="passage"><p>${gapS} ${p.a.slice(1).join(' ')}</p></div>`,hint:'A topic sentence tells what the whole paragraph is about.',
+          hint2:'Read the other sentences. What big idea do they all share?',explain:J([`<b>${right}</b>`,'Every other sentence gives more detail about this idea.']),why:'The topic sentence sums up what every sentence in the paragraph is about.'},opts(right,p.d,{cls:'sent'}),{type:'topic'});}
+      if(sub==='newpara'){const n1=l>=7&&chance(0.5)?2:3;const all=p.a.slice(0,n1).concat(p.b);const ans=`Sentence ${n1+1}`;
+        return Q({sub,prompt:'This should be two paragraphs. Where should the <b>new paragraph</b> start?',vis:`<div class="passage"><b>${p.t}</b><p>${NUMS(all)}</p></div>`,hint:'A new paragraph starts when the writing moves to a new idea, time or place.',
+          hint2:`What is the first part about? Find the sentence where it changes to something else.`,explain:J([`Sentence ${n1+1}: “${p.b[0]}”`,'This is where the writing changes to a new idea.']),why:'Start a new paragraph when the idea, time or place changes.'},fixedOpts(['Sentence 2','Sentence 3','Sentence 4','Sentence 5'],n1-1,'txt'),{type:'newpara'});}
+      if(sub==='odd'){const at=1+Math.floor(RNG()*3);const s=p.a.slice();s.splice(at,0,p.odd);
+        return Q({sub,prompt:'Which sentence does <b>not belong</b> in this paragraph?',vis:`<div class="passage"><b>${p.t}</b><p>${s.join(' ')}</p></div>`,hint:'Every sentence in a paragraph should be about the same idea.',
+          hint2:'Read the first sentence. Which one is about something else?',explain:J([`“${p.odd}” is not about ${p.t.toLowerCase()}.`]),why:'Each sentence in a paragraph sticks to one idea.'},opts(p.odd,p.a,{cls:'sent'}),{type:'odd'});}
+      return null;}};
+
+  /* ---------- irregular past tense ---------- */
+  const PAST4=[['catch','caught',['catched','caughted','cought'],4],['bring','brought',['bringed','brang','braught'],4],['think','thought',['thinked','thunk','thougt'],4],['swim','swam',['swimmed','swum','swimed'],4],
+    ['write','wrote',['writed','wroted','writ'],4],['freeze','froze',['freezed','frozed','frozen'],7],['teach','taught',['teached','tought','taughted'],7],['begin','began',['beginned','begun','begined'],7],
+    ['dig','dug',['digged','dugged','dag'],4],['draw','drew',['drawed','drawn','drewed'],4],['build','built',['builded','builted','bilt'],7],['sleep','slept',['sleeped','slep','slepted'],4],['fight','fought',['fighted','fote','faught'],7],['hold','held',['holded','helded','hold'],7]];
+  const past={subs:l=>l>=7?['irr','irrtype','tense']:['irr','irrtype','pick'],
+    gen(H,l,sub){if(sub!=='irr'&&sub!=='irrtype')return null;const [v,p,wr]=L(PAST4,l,3);
+      const base={sub,prompt:`Today I <b>${v}</b>. Yesterday I …`,vis:'',hint:'This verb is a rule-breaker: it does not use -ed.',hint2:'Say “Yesterday I …” out loud. Which one sounds right?',explain:J([`${v} → <b>${p}</b>`,'Irregular verbs change in their own way.']),why:`The past tense of “${v}” is “${p}”, not ${wr[0]}.`};
+      if(sub==='irrtype')return Q(Object.assign(base,{prompt:`Type the past tense: today I ${v}, yesterday I …`}),spellE(p),{type:'pasttype'});
+      return Q(base,opts(p,wr,{cls:'txt'}),{type:'pastirr'});}};
+
+  /* ---------- Year 3–4 homophones (Tricky Words) ---------- */
+  const HOM=[['___ going to the park.','They’re',['There','Their'],'they are',4],['The kids left ___ bags here.','their',['there','they’re'],'belonging to them',4],['Put it over ___.','there',['their','they’re'],'a place',4],
+    ['___ are you going?','Where',['Wear','Were'],'which place',4],['What will you ___ to the party?','wear',['where','were'],'put on clothes',4],['We ___ late for school.','were',['where','wear'],'past of are',4],
+    ['I ate ___ much cake.','too',['to','two'],'more than enough',4],['I have ___ brothers.','two',['to','too'],'the number 2',4],['___ welcome to stay.','You’re',['Your','Yore'],'you are',4],
+    ['I don’t know ___ to go or stay.','whether',['weather','wether'],'if',7],['The ___ is hot today.','weather',['whether','wether'],'sun, rain and wind',7],['The ball flew ___ the window.','through',['threw','thru'],'in one side and out the other',7],
+    ['She ___ the ball to me.','threw',['through','thru'],'past of throw',7],['We walked ___ the shops.','past',['passed','parst'],'going by',7],['He ___ his test.','passed',['past','parsed'],'past of pass',7],
+    ['We are not ___ to run inside.','allowed',['aloud','alowed'],'let / permitted',7],['Read the poem ___.','aloud',['allowed','alowd'],'out loud',7],['Can I have a ___ of cake?','piece',['peace','peice'],'a part',7],['I ___ the answer!','knew',['new','gnu'],'past of know',4]];
+  const sight={subs:l=>['homo','homo','pick'],
+    gen(H,l,sub){if(sub!=='homo')return null;const [s,a,wr,clue]=L(HOM,l,4);
+      return Q({sub,prompt:'Which word fits the sentence?',vis:sent(s.replace('___',gapS)),hint:'These words sound the same but mean different things. Which meaning fits?',hint2:`The gap means “${clue}”.`,
+        explain:J([`The gap means “${clue}”.`,`<b>${a}</b>`]),why:`“${a}” means ${clue}.`},opts(a,wr,{cls:'txt'}),{type:'homo4'});}};
+
+  /* ---------- Year 3–4 spelling patterns (Sounds and Letters) ---------- */
+  const SOFT=[['city','c','s',4],['giant','g','j',4],['circle','c','s',4],['giraffe','g','j',4],['ice','c','s',4],['page','g','j',4],['cent','c','s',4],['gym','g','j',7],['bicycle','c','s',7],['energy','g','j',7],['fancy','c','s',7],['magic','g','j',7]];
+  const HARD=['cat','goat','cup','game','coin','gum','cake','garden'];
+  const CHS=[['school','k',['chair','cheese','chef'],4],['chef','sh',['chips','cheese','chorus'],7],['chorus','k',['chin','chop','machine'],7],['machine','sh',['chair','chemist','lunch'],7],['stomach','k',['beach','chest','chalet'],7],['chemist','k',['church','cheap','brochure'],7]];
+  const CHW={k:['echo','school','chorus','anchor','character'],sh:['parachute','brochure','chalet','moustache','chef']};
+  const OUGH=[['though','oh (like “go”)',7],['through','oo (like “zoo”)',7],['tough','uff (like “stuff”)',7],['cough','off (like “off”)',7],['bought','or (like “sport”)',7],['plough','ow (like “cow”)',7],['enough','uff (like “stuff”)',7],['thought','or (like “sport”)',7]];
+  const END2=[['We took a ___ of the sunset.','picture',['pictcher','picsure','pictur'],4],['The ___ played the violin.','musician',['musition','musicion','musishun'],7],['The ___ was full of trains.','station',['stasion','stashun','staytion'],4],
+    ['The lion is a ___ animal.','dangerous',['dangerus','dangerose','dangeros'],4],['The answer was very ___.','obvious',['obvius','obvios','obviose'],7],['Is the fox ___ in the dark?','visible',['visable','visibel','vizible'],7],
+    ['This chair is very ___.','comfortable',['comfortible','comfterble','comfortabel'],7],['We went on an ___ to the zoo.','excursion',['excurtion','excursian','excurshun'],7],['The ___ fixed our lights.','electrician',['electrition','electricion','electrishun'],7],
+    ['The plant needs ___ to grow.','moisture',['moischer','moistcher','moistur'],7],['We saw a ___ at the museum.','sculpture',['sculpcher','sculptur','sculpshur'],7],['Please pay ___.','attention',['attension','attenshun','atention'],4],
+    ['I have a ___ for you.','question',['quesion','queschun','questiun'],4],['The dog was ___ of the storm.','nervous',['nervus','nervose','nervos'],4]];
+  const GAPW=[['station','tion',4],['picture','ture',4],['famous','ous',4],['television','sion',4],['knife','kn',4],['write','wr',4],['nature','ture',4],['action','tion',4],['knock','kn',4],['wrist','wr',4],
+    ['furniture','ture',7],['mention','tion',7],['jealous','ous',7],['division','sion',7],['knowledge','kn',7],['wrestle','wr',7],['adventure','ture',7],['enormous','ous',7]];
+  const phonics={subs:l=>l>=7?['soft','chsound','ough','ending','gap']:['soft','chsound','ending','gap','pattern'],
+    gen(H,l,sub){
+      if(sub==='soft'){const [w,ltr,snd]=L(SOFT,l,3);if(chance(0.5)){const d=shuffle(HARD.filter(x=>x.includes(ltr))).slice(0,3).concat(HARD.filter(x=>!x.includes(ltr)).slice(0,1));
+          return Q({sub,prompt:`Which word has a <b>soft ${ltr}</b> (sounds like “${snd}”)?`,vis:'',hint:`c and g are usually soft before e, i or y.`,hint2:`Look at the letter after the ${ltr}. Is it e, i or y?`,explain:J([`<b>${w}</b>: the ${ltr} is followed by ${w[w.indexOf(ltr)+1]}, so it says “${snd}”.`]),why:`In “${w}”, ${ltr} before ${w[w.indexOf(ltr)+1]} is soft.`},opts(w,d,{cls:'txt'}),{type:'soft'});}
+        return Q({sub,prompt:`In <b>${w}</b>, the letter <b>${ltr}</b> sounds like …`,vis:'',hint:'Say the word out loud and listen.',hint2:'Soft c sounds like s; soft g sounds like j. They are soft before e, i or y.',
+          explain:J([`${w}: the ${ltr} says “${snd}”.`,`It comes before ${w[w.indexOf(ltr)+1]}, so it is soft.`]),why:`${ltr} before e, i or y is usually soft (“${snd}”).`},fixedOpts(ltr==='c'?['s','k','ch','sh']:['j','g (as in goat)','y','sh'],0,'txt'),{type:'soft'});}
+      if(sub==='chsound'){const [w,snd,d]=L(CHS,l,3);const other=pick(CHW[snd].filter(x=>x!==w));
+        return Q({sub,prompt:`Which word has the same <b>ch</b> sound as “${w}”?`,vis:'',hint:'ch can sound like “ch” (chip), “k” (school) or “sh” (chef).',hint2:`Say “${w}” out loud. What sound does ch make?`,
+          explain:J([`In “${w}”, ch says “${snd}”.`,`<b>${other}</b> has the same “${snd}” sound.`]),why:`“${w}” and “${other}” both use ch for “${snd}”.`},opts(other,d,{cls:'txt'}),{type:'chsound'});}
+      if(sub==='ough'){const [w,snd]=pick(OUGH);const d=uniq(OUGH.map(x=>x[1]).filter(x=>x!==snd));
+        return Q({sub,prompt:`How does <b>ough</b> sound in “${w}”?`,vis:'',hint:'ough is tricky: it can make lots of different sounds.',hint2:'Say the whole word out loud, then listen to the end.',explain:J([`${w}: ough says <b>${snd}</b>.`]),why:`In “${w}”, ough says ${snd}.`},opts(snd,shuffle(d).slice(0,3),{cls:'txt'}),{type:'ough'});}
+      if(sub==='ending'){const [s,a,wr]=L(END2,l,3);
+        return Q({sub,prompt:'Which spelling is correct?',vis:sent(s.replace('___',gapS)),hint:'Picture the word in a book. Which ending looks right?',hint2:/cian$/.test(a)?'People’s jobs that end in “shun” often use -cian.':/ture$/.test(a)?'The “cher” sound at the end is often spelt -ture.':/ous$/.test(a)?'The “us” ending of a describing word is usually -ous.':/ible$|able$/.test(a)?'-able is more common; -ible when the base is not a whole word.':'Most “shun” endings are -tion.',
+          explain:J([`<b>${a}</b>`]),why:`“${a}” is the correct spelling.`},opts(a,wr,{cls:'txt'}),{type:'ending'});}
+      if(sub==='gap'){const [w,part]=L(GAPW,l,2);const at=part==='kn'||part==='wr'?0:w.lastIndexOf(part);
+        return Q({sub,prompt:'Type the missing letters.',vis:ENKIT.tiles(w,at,part.length)+`<div class="small">word: ${w.length} letters</div>`,hint:part==='kn'||part==='wr'?'The first letter is silent.':'Think of the ending you see in lots of words.',hint2:{tion:'“shun” at the end: t-i-o-n.',sion:'“zhun” at the end: s-i-o-n.',ture:'“cher” at the end: t-u-r-e.',ous:'“us” at the end of a describing word: o-u-s.',kn:'A silent letter before n.',wr:'A silent letter before r.'}[part],
+          explain:J([`<b>${w}</b>`,`The missing part is ${part}.`]),why:`“${w}” is spelt with ${part}.`},spellE(part),{type:'gap',w});}
+      return null;}};
+
+  const Y4={phonics,punct,contract,wordclass,plurals,affix,comp,past,sight};
+  /* a sub saved from earlier lessons (fix-ups, reviews) is kept if it still exists, else moved to its Year 3–4 cousin */
+  const MAP={phonics:{digraph:'gap',vowel:'soft',spell:'gap',pattern:l=>l>=7?'ending':'pattern'},punct:{end:'speechgap',cap:'speech',correct:'speech',list:l=>l>=7?'speech':'list'},contract:{long:'short',gone:'short'},wordclass:{noun:'ngroup',verb:'adv',adj:'ngroup',desc:'advmake'},
+    plurals:{pick:'irr'},affix:{mean:'pre',part:'suf'},comp:{literal:l=>l>=7?'infer':'literal'},past:{pick:l=>l>=7?'irr':'pick',type:'irrtype'},sight:{fill:'homo'}};
+  TOPICS_ENE.forEach(t=>{const y=Y4[t.id];if(!y)return;const g0=t.gen,s0=t.subs;t.maxL=9;
+    t.subs=l=>l>=4?y.subs(l):s0(l);
+    t.gen=function(H,l,sub){if(l>=4){let r=null;const ys=y.subs(l),m=(MAP[t.id]||{})[sub];if(sub&&!ys.includes(sub)&&m)sub=typeof m==='function'?m(l):m;if(sub&&!ys.includes(sub))sub=pick(ys);
+        try{r=y.gen.call(this,H,l,sub);}catch(e){r=null;}if(r){r.sub=r.sub||sub;return r;}const ss=s0(3);return g0.call(this,H,3,ss.includes(sub)?sub:pick(ss));}
+      return g0.call(this,H,l,sub);};});
+})();
 
 const BUILTIN=TOPICS_ENE,CFG=CFG_ENE;
 /* ===== Daily Lesson engine (shared by both children) ===== */
