@@ -1551,12 +1551,25 @@ function skillUpdate(k,ok,hint,mis,d){if(!k)return;if(!S.skillsSeeded)skillSeed(
   const s=S.skills[k]||(S.skills[k]={p:0.5,n:0,c:0,last:null,cd:[],mis:{},m:0});s.n++;
   if(ok){s.c++;s.p+=(hint?0.1:0.25)*(1-s.p);if(d&&s.cd.indexOf(d)<0){s.cd.push(d);if(s.cd.length>3)s.cd.shift();}}
   else{s.p*=0.6;s.lw=d;if(mis)s.mis[mis]=(s.mis[mis]||0)+1;}
-  s.p=Math.round(s.p*1000)/1000;s.last=d;s.m=(s.p>=0.85&&s.n>=5&&s.cd.length>=2)?1:0;}
+  s.p=Math.round(s.p*1000)/1000;s.last=d;s.m=(s.p>=0.85&&s.n>=5&&s.cd.length>=2)?1:0;srsUpdate(s,ok,d);}
+/* ---------- spaced review (Dec 2026) ----------
+   A skill joins the schedule the day it is first mastered. It comes back after 1, 3, 7, 14, then every 28 days: a right
+   first try on or after its due day moves it to the next gap. A wrong first try (any day) resets it to 1 day and marks it for
+   the next lesson's quick check. Fix-up and practice answers never touch it (they never reach skillUpdate). */
+const SRS_GAPS=[1,3,7,14,28];
+function srsUpdate(s,ok,d){if(!d)return;
+  if(s.sr){if(s.sr.chk&&s.sr.chk<d)delete s.sr.chk;
+    if(!ok)s.sr={b:0,due:addDays(d,SRS_GAPS[0]),chk:d};
+    else if(d>=s.sr.due){const b=Math.min(SRS_GAPS.length-1,(s.sr.b||0)+1);s.sr={b,due:addDays(d,SRS_GAPS[b])};}}
+  else if(s.m)s.sr={b:0,due:addDays(d,SRS_GAPS[0])};}
+function srsDue(date){skillSeed();return Object.keys(S.skills||{}).filter(k=>{const s=S.skills[k];return s.sr&&s.sr.due<=date&&canAsk(k);})
+  .sort((a,b)=>S.skills[a].sr.due<S.skills[b].sr.due?-1:S.skills[a].sr.due>S.skills[b].sr.due?1:(a<b?-1:1));}
+function srsMissed(date){skillSeed();return Object.keys(S.skills||{}).filter(k=>{const s=S.skills[k];return s.sr&&s.sr.chk&&s.sr.chk<date&&canAsk(k);}).sort();}
 function skillSeed(){if(S.skillsSeeded)return;S.skillsSeeded=1;if(!S.skills||typeof S.skills!=='object')S.skills={};
   try{(S.log||[]).forEach(e=>{if(e&&e.t&&TOPICS[e.t])skillUpdate(skillKey(e.t,e.s),!!e.ok,false,null,e.d);});
     Object.keys(S.rev||{}).forEach(d=>(S.rev[d]||[]).forEach(e=>{if(!e||!e.it||!e.q||e.mis!==undefined)return;const k=skillKey(e.it.t,e.q.sub||e.it.sub);
       const mx=mistakeOf(k,e.q,textOf(e.a),textOf(e.c));e.mis=mx?{id:mx.id,label:mx.label,note:mx.note}:null;const s=S.skills[k];if(mx&&s)s.mis[mx.id]=(s.mis[mx.id]||0)+1;}));}catch(e){}}
-function skillSnap(R){const o={};try{(R.res||[]).forEach(r=>{const k=skillKey(r.t,r.s),s=S.skills&&S.skills[k];if(s&&!o[k])o[k]=[s.p,s.n,s.c,s.m];});}catch(e){}return o;}
+function skillSnap(R){const o={};try{(R.res||[]).forEach(r=>{const k=skillKey(r.t,r.s),s=S.skills&&S.skills[k];if(s&&!o[k])o[k]=[s.p,s.n,s.c,s.m].concat(s.sr?[s.sr.b,s.sr.due]:[]);});}catch(e){}return o;}
 function skillInfoK(k){try{return typeof skillInfo==='function'?skillInfo(PAGEKEY(),TOPICS[k.split('.')[0]],k):{k,label:k,nsw:''};}catch(e){return {k,label:k,nsw:''};}}
 /* skills this page can ask, weakest first: low mastery, recent misconceptions, recent misses */
 function canAsk(k){const [t,s]=k.split('.');const top=TOPICS[t];if(!top)return false;if(!s)return !top.subs;try{return top.subs?top.subs(3).concat(top.subs(top.maxL||3)).includes(s):false;}catch(e){return false;}}
@@ -1593,6 +1606,7 @@ function tutorPlan(plan,date,variant){
   /* check picks: weakest skills from different topics, today's school/path skill, and (Alexia maths) one a level up */
   const picks=[],seenT=new Set();
   const addK=(k,up)=>{if(!k||picks.some(p=>p.k===k))return;picks.push({k,up:up||0});seenT.add(k.split('.')[0]);};
+  srsMissed(date).forEach(k=>{if(picks.length<N-1)addK(k);}); /* spaced review: yesterday's misses come back in the quick check */
   weak.forEach(k=>{if(picks.length<2&&!seenT.has(k.split('.')[0]))addK(k);});
   const ft=[...focus].find(t=>TOPICS[t])||cur;if(ft)addK(skillKey(ft,anySub(ft,itemLvl(ft,0,date))));
   if(N>=4){const strong=Object.keys(S.skills||{}).filter(k=>canAsk(k)&&S.skills[k].p>=0.8&&!TOPICS[k.split('.')[0]].warm).sort();if(strong.length)addK(pick(strong),1);}
@@ -1608,9 +1622,15 @@ function tutorPlan(plan,date,variant){
   const teachItems=[{sec:'teach',t:tt,sub:ts||null,lvl:tl,kind:'example',teach:1,qi:items.length}].concat(gs.map(i=>({sec:'teach',t:tt,sub:ts||null,lvl:tl,guided:true,teach:1,tg:1,qi:i,o:orig(i)})));
   if(teachFocus)teachItems.forEach(x=>x.tf=1);
   /* every item keeps its plan position as its question seed (qi), so the questions it did not replace are the same as with the tutor off */
-  items.forEach((it,i)=>{it.qi=i;});const rest=items.filter((it,i)=>!used.has(i));
+  /* spaced review: due skills replace 2–3 non-school questions in place (on Friday–Sunday review lessons, up to 8, review slots first) */
+  const rv=isReviewDay(date),inChk=new Set(checkItems.map(x=>skillKey(x.t,x.sub))),due=srsDue(date).filter(k=>!inChk.has(k)&&!focus.has(k.split('.')[0])),srsAt={};
+  const nS=Math.min(due.length,rv?8:3);
+  if(nS){const ord=rv?[['review'],['mix'],['challenge','tough'],['fix']]:[['mix','review'],['challenge','tough'],['fix']];let di=0;
+    for(const secs of ord){for(let i=items.length-1;i>=0&&di<nS;i--){const it=items[i];if(used.has(i)||srsAt[i]||!free(it)||isF(it)||it.guided||!secs.includes(it.sec))continue;
+      srsAt[i]=conv(i,due[di++],0,{sec:it.sec,sr:1,qi:i,o:orig(i)});}if(di>=nS)break;}}
+  items.forEach((it,i)=>{it.qi=i;});const rest=items.map((it,i)=>used.has(i)?null:(srsAt[i]||it)).filter(Boolean);
   plan.items=checkItems.concat(teachItems,rest);
-  plan.tutor={n:N,teachPlanned:tk,teachFocus:teachFocus||null};
+  plan.tutor={n:N,teachPlanned:tk,teachFocus:teachFocus||null,srs:Object.keys(srsAt).length};
   RNG=RNG0;}catch(e){window.DAILY_ERRORS.push('tutorPlan '+e);}
   return plan;}
 /* decide what to teach once the check is over: a skill missed in the check (weakest first), else the planned skill unless the
@@ -1730,7 +1750,7 @@ function makeQ(it,date,variant,idx,sigs){const top=TOPICS[it.t]||TOPICS[CFG.warm
 function buildAll(run){const src=run.all||run.items,sigs=new Set(),byQi={};
   /* tutor check/teach items are made last; the item a slot replaced is still generated in its place (and thrown away),
      so every other question is exactly what it would be with the tutor off */
-  const tu=it=>it.chk||it.teach?1:0,L=src.map((it,i)=>[it.qi!=null?it.qi:i,it]).sort((a,b)=>a[0]-b[0]);
+  const tu=it=>it.chk||it.teach||it.sr?1:0,L=src.map((it,i)=>[it.qi!=null?it.qi:i,it]).sort((a,b)=>a[0]-b[0]);
   L.forEach(([qi,it])=>{if(!tu(it))byQi[qi]=makeQ(it,run.date,run.variant,qi,sigs);else if(it.o)try{makeQ(it.o,run.date,run.variant,qi,sigs);}catch(e){}});
   L.forEach(([qi,it])=>{if(tu(it))byQi[qi]=makeQ(it,run.date,run.variant,qi,sigs);});
   return run.items.map((it,i)=>byQi[it.qi!=null?it.qi:i]);}
@@ -1893,7 +1913,7 @@ function next(resume,noRedo){
   if(RUN.rd==null&&RUN.items[RUN.i]&&RUN.items[RUN.i].teach&&!RUN.teachSet)resolveTeach(RUN);
   const rk=RUN.rd!=null?RUN.rq[RUN.rd]:null,it=rk?RUN.items[rk.of]:RUN.items[RUN.i];
   q=Object.assign({},rk?redoQ(rk):QS[RUN.i],{it,done:false,usedHint:false,f:{},redo:rk});
-  const pr=pendingRedos().length;const sn0=rk&&RUN.i>=RUN.items.length?['🔧','Fix-up round']:(SECN[it.sec]||['','']),sn=RUN.practice?[sn0[0],sn0[1]+' · extra practice']:sn0;const tname=TOPICS[it.t]?TOPICS[it.t].title:'';
+  const pr=pendingRedos().length;const sn0=rk&&RUN.i>=RUN.items.length?['🔧','Fix-up round']:(it.sr&&TUTOR.on?[(SECN[it.sec]||['',''])[0],(SECN[it.sec]||['',''])[1]+' · 🔁 Back for review']:(SECN[it.sec]||['',''])),sn=RUN.practice?[sn0[0],sn0[1]+' · extra practice']:sn0;const tname=TOPICS[it.t]?TOPICS[it.t].title:'';
   $('#secName').innerHTML=`${sn[0]} ${sn[1]} <span class="tag">${TOPICS[it.t]?TOPICS[it.t].icon:''} ${esc(tname)}</span>${rk?` <span class="tag redo" id="redoBadge">🔧 Fix-up · try ${rk.tries+1}${rk.tries>=2?' · new numbers':''} · ${pr} to fix</span>`:''}${!rk&&(it.sec==='challenge'||it.up)?' <span class="tag new">⚡ harder</span>':''}`;
   $('#hintBox').classList.add('hidden');$('#feedback').classList.add('hidden');$('#controls').classList.remove('hidden');$('#hintBtn').disabled=false;
   progUI();topbar();
@@ -1933,7 +1953,7 @@ function answer(ok){if(!q||q.done)return;q.done=true;const it=q.it,rk=q.redo;RUN
   const rec={t:it.t,s:q.sub,sec:it.sec,ok,h:q.usedHint,qi:it.qi,l:it.lvl,g:it.guided?1:0,ms};
   if(!ok){try{rec.a=textOf(givenHTML(q)).slice(0,120);rec.c=textOf(q.kind==='choice'?q.choices[q.answer]:q.layout.replace(/\[\[(\w+)\]\]/g,(m,id)=>q.answer[id]||'')).slice(0,120);}catch(e){}}
   if(!ok&&rec.c!=null){const mx=mistakeOf(skillKey(it.t,q.sub),q,rec.a,rec.c);if(mx){rec.m=mx.id;q.mx=mx;}}
-  if(it.chk)rec.chk=1;if(it.tg)rec.tg=1;
+  if(it.chk)rec.chk=1;if(it.tg)rec.tg=1;if(it.sr)rec.sr=1;
   RUN.res.push(rec);
   if(!RUN.practice){const t=T(it.t);t.n++;if(ok)t.c++;t.last=TODAY;
   if(!S.skillsSeeded)skillSeed();S.log.push({d:TODAY,t:it.t,s:q.sub,ok});if(S.log.length>800)S.log=S.log.slice(-800);skillUpdate(skillKey(it.t,q.sub),ok,!!q.usedHint,rec.m,TODAY);}
@@ -2031,10 +2051,10 @@ function flushOutbox(reason){
 function resultItems(R){try{const fx={};(R.rq||[]).forEach(k=>{const it=R.items&&R.items[k.of];if(it)fx[it.qi]=k.ok?k.tries:-k.tries;});
   return (R.res||[]).filter(r=>r&&r.t).map(r=>{const o={k:r.t+'.'+(r.s||''),l:r.l!=null?r.l:null,s:r.sec||'',ok:r.ok?1:0,h:r.h?1:0,g:r.g?1:0,ms:r.ms||0};
     if(!r.ok){if(r.a!=null)o.a=r.a;if(r.c!=null)o.c=r.c;if(fx[r.qi]!=null)o.fx=fx[r.qi];}
-    if(r.m)o.m=r.m;if(r.tg)o.tg=1;if(r.chk)o.chk=1;return o;});}catch(e){return [];}}
+    if(r.m)o.m=r.m;if(r.tg)o.tg=1;if(r.chk)o.chk=1;if(r.sr)o.sr=1;return o;});}catch(e){return [];}}
 function resultCtx(R){try{const lv={};(R.res||[]).forEach(r=>{if(r&&r.t&&S.topics[r.t])lv[r.t]=S.topics[r.t].lvl;});
   const ua=navigator.userAgent||'',br=/CriOS|Chrome/.test(ua)?'chrome':/FxiOS|Firefox/.test(ua)?'firefox':/Safari/.test(ua)?'safari':'other';
-  return {offset:offsetForDate(R.date||TODAY),notch:notchForDate(R.date||TODAY),lv,cur:curTopic(),focus:activeFocus(R.date||TODAY).map(f=>f.topicId),br,dev:/iPad|iPhone|Macintosh/.test(ua)?(/iPhone/.test(ua)?'iphone':'ipad-mac'):'other'};}catch(e){return {};}}
+  return {offset:offsetForDate(R.date||TODAY),notch:notchForDate(R.date||TODAY),srsDue:(()=>{try{return srsDue(R.date||TODAY).length;}catch(e){return null;}})(),lv,cur:curTopic(),focus:activeFocus(R.date||TODAY).map(f=>f.topicId),br,dev:/iPad|iPhone|Macintosh/.test(ua)?(/iPhone/.test(ua)?'iphone':'ipad-mac'):'other'};}catch(e){return {};}}
 function syncLessonResult(R,c,n){try{const url=resultsSyncUrl();if(!url||!R)return;
   const page=pageName();
   const by={};(R.res||[]).forEach(r=>{if(!r||!r.t)return;const o=by[r.t]||(by[r.t]={id:r.t,title:(TOPICS[r.t]&&TOPICS[r.t].title)||r.t,n:0,correct:0});o.n++;if(r.ok)o.correct++;});
@@ -2384,7 +2404,7 @@ setInterval(()=>{try{flushOutbox('timer');}catch(e){}},60000);
 window.DAILY={get S(){return S;},get q(){return q;},get RUN(){return RUN;},get QS(){return QS;},TOPICS,PATH,STORE,TODAY,planLesson,makeQ,buildAll,home,answer:ok=>answer(ok),
   correctFill(){if(!q||q.example)return;if(q.kind==='choice'){q.chosen=q.answer;answer(true);return;}q.fields.forEach(f=>q.f[f.id]=String(q.answer[f.id]));refresh();answer(gradeEntry());},
   wrongFill(){if(!q||q.example)return;if(q.kind==='choice'){q.chosen=(q.answer+1)%q.choices.length;answer(false);return;}q.fields.forEach(f=>q.f[f.id]='999');answer(gradeEntry());},
-  H,redoQ,pendingRedos,openReview,revList,revRecord,goSection,practiseSection,secProgress,setRNG:s=>{RNG=mulberry32(s);},gen:(id,l,sub)=>TOPICS[id].gen.call(TOPICS[id],H,l,sub),gradeEntry,same,activeFocus,weekFocus,syncLessonResult,resultsSyncUrl,flushOutbox,obRead,obRecover,OB_KEY,REC_SKIP,sydneyYmd,remindDate,showDadReminder,dadReminderHTML,needsBodyScanGate,bodyScanDoneFor,markBodyScanDone,bodyScanElapse,renderBodyScanGate,adaptState,clampOffset,offsetForDate,notchForDate,NOTCH_MAX,skillUpdate,rankWeak,tutorPlan,lessonPlan,resolveTeach,TUTOR,mistakeOf,skillKey,givenHTML,skillInfoK,freezeOffsetForDate,itemLvl,adaptDecide,rollingFrom,lessonAdaptStats,prepareAdapt,setAdaptRating,flushAdaptSync,buildAdaptPending,LESSON_MS,textOf,resultItems,resultCtx};
+  H,redoQ,pendingRedos,openReview,revList,revRecord,goSection,practiseSection,secProgress,setRNG:s=>{RNG=mulberry32(s);},gen:(id,l,sub)=>TOPICS[id].gen.call(TOPICS[id],H,l,sub),gradeEntry,same,activeFocus,weekFocus,syncLessonResult,resultsSyncUrl,flushOutbox,obRead,obRecover,OB_KEY,REC_SKIP,sydneyYmd,remindDate,showDadReminder,dadReminderHTML,needsBodyScanGate,bodyScanDoneFor,markBodyScanDone,bodyScanElapse,renderBodyScanGate,adaptState,clampOffset,offsetForDate,notchForDate,NOTCH_MAX,skillUpdate,rankWeak,tutorPlan,lessonPlan,resolveTeach,TUTOR,mistakeOf,skillKey,givenHTML,skillInfoK,srsDue,srsMissed,SRS_GAPS,canAsk,freezeOffsetForDate,itemLvl,adaptDecide,rollingFrom,lessonAdaptStats,prepareAdapt,setAdaptRating,flushAdaptSync,buildAdaptPending,LESSON_MS,textOf,resultItems,resultCtx};
 home();
 try{obRecover();}catch(e){}
 try{flushOutbox('load');}catch(e){}
