@@ -196,6 +196,15 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;padding:12px 1
 .opts.mabpics .opt .mabkey{display:none}
 .opts.mabpics .opt .mabwrap,.opts.mabpics .opt svg{max-width:100%}
 @media (max-width:560px){.opts.mabpics{grid-template-columns:1fr}}
+/* tutor (Dec 2026): mistake note, review line, worked example for one skill */
+.misnote{margin:8px 0;padding:10px 12px;border-radius:12px;background:#fff7e6;border:2px solid #f59e0b;font-weight:600;line-height:1.35}
+.rvwrong{margin-top:8px;padding:8px 10px;border-radius:10px;background:#fff7e6;border:1px solid #f59e0b}
+.teachex .teachskill{font-size:1.1rem;margin:0 0 8px}
+.teachex .exq{background:#f8fafc;border-radius:12px;padding:10px;margin:6px 0;overflow-x:auto}
+.teachex .exq .vis{max-width:100%;overflow-x:auto}
+.teachex .exans{font-size:1.15rem;margin:8px 0}
+.teachex .exhow{background:#eefbf3;border-radius:12px;padding:10px;margin:6px 0}
+.teachex .exwatch{background:#fff7e6;border:2px solid #f59e0b;border-radius:12px;padding:8px 10px;margin:8px 0;font-weight:600}
 
 </style>
 </head>
@@ -535,6 +544,180 @@ const plural=(n,w,p)=>`${n} ${n===1?w:(p||w+'s')}`;
 const steps=(...a)=>a.filter(Boolean).map((s,i)=>`<b>Step ${i+1}:</b> ${s}`).join('<br>');
 const fw=d=>({2:'halves',3:'thirds',4:'quarters',5:'fifths',6:'sixths',7:'sevenths',8:'eighths',9:'ninths',10:'tenths',11:'elevenths',12:'twelfths',15:'fifteenths',16:'sixteenths',18:'eighteenths',20:'twentieths',24:'twenty-fourths',100:'hundredths',1000:'thousandths'})[d]||d+'ths';
 
+/* ===== Skill map (Dec 2026): every question type (topic.sub) -> plain label + NSW K-10 syllabus outcome (2022) =====
+   Keyed by child|page. Each entry 'sub':'Label|OUTCOME'. A skill missing from the map falls back to its topic title and the
+   topic's own code (first outcome listed), so a new topic added later is still tagged. */
+const SKILL_MAP={
+'ethan|maths':{
+ quick:{add:'Addition facts to 20|MA1-CSQ-01',sub:'Subtraction facts to 20|MA1-CSQ-01',double:'Doubles|MA1-CSQ-01',bond:'Bonds to 10|MA1-CSQ-01',bond100:'Bonds to 100|MA1-CSQ-01'},
+ facts:{add:'Adding 2- and 3-digit numbers|MA2-AR-01',sub:'Subtracting 2- and 3-digit numbers|MA2-AR-01',missing:'Missing number in addition|MA2-AR-01',word:'Add/subtract word problems|MA1-CSQ-01'},
+ placeval:{mab:'Reading base-ten blocks (to thousands)|MA2-RN-01',value:'Value of a digit|MA2-RN-01',expand:'Expanded and renamed numbers|MA2-RN-01',more:'10/100/1000 more or less|MA2-RN-01',round:'Rounding to 10, 100 and 1000|MA2-RN-01'},
+ data:{tally:'Reading tally marks|MA1-DATA-01',col:'Reading column graphs|MA1-DATA-02',pict:'Reading picture graphs with a key|MA2-DATA-02'},
+ muldiv:{groups:'Equal groups|MA1-FG-01',array:'Arrays|MA1-FG-01',tables:'Times tables|MA2-MR-01',share:'Sharing equally|MA1-FG-01',missing:'Missing factor|MA2-MR-01',x1:'2-digit × 1-digit|MA2-MR-01',rem:'Division with remainders|MA2-MR-01'},
+ fractions:{name:'Naming a shaded fraction|MA1-GM-03',of:'Fraction of a collection|MA1-GM-03',equal:'Equal parts|MA1-GM-03',compare:'Comparing unit fractions|MA2-PF-01',equiv:'Equivalent fractions|MA2-PF-01',tenths:'Tenths and hundredths as decimals|MA2-PF-01'},
+ money:{count:'Counting coins and notes|MA1-RWN-02',change:'Giving change|MA2-AR-01',cost:'Totals of two prices|MA2-AR-01',total3:'Totals of three prices|MA2-AR-01'},
+ time:{read:'Reading an analog clock|MA1-NSM-02',later:'Time later (elapsed)|MA2-NSM-02',digital:'Matching analog and digital|MA1-NSM-02',duration:'Duration in minutes|MA2-NSM-02',ampm:'am and pm|MA2-NSM-02',to24:'24-hour time|MA2-NSM-02'},
+ measure:{ruler:'Measuring length with a ruler|MA1-GM-02',units:'Choosing units|MA1-GM-02',area:'Area by counting squares|MA1-2DS-02',mass:'Mass in kg and g|MA1-NSM-01',convert:'Converting m and cm|MA2-GM-02',perim:'Perimeter of a rectangle|MA2-GM-02',mm:'Converting cm and mm|MA2-GM-02',cap:'Capacity in L and mL|MA2-NSM-01'},
+ shapes:{'2d':'Naming 2D shapes|MA1-2DS-01','3d':'Faces of 3D objects|MA1-3DS-01',map:'Grid maps|MA1-GM-01',turn:'Turns and directions|MA2-GM-01',angle:'Right, acute and obtuse angles|MA2-GM-01'},
+ chance:{words:'Chance words|MA1-CHAN-01',more:'Most and least likely|MA1-CHAN-01',everyday:'Everyday chance|MA1-CHAN-01'},
+ sorting:{odd:'Odd one out|MA1-DATA-01',group:'Sorting into groups|MA1-DATA-01',how:'How things were sorted|MA1-DATA-01',roll:'Objects that roll|MA1-3DS-01',count:'Counting a sorted group|MA1-DATA-01',venn:'Venn diagrams|MA2-DATA-01',tworule:'Two-rule sorting|MA1-2DS-01'},
+ fev:{count:'Counting faces|MA1-3DS-01',which:'Object with given faces|MA1-3DS-01',name:'Naming 3D objects from clues|MA1-3DS-01',curved:'Flat and curved surfaces|MA1-3DS-01',shape:'Shapes of faces|MA1-3DS-01',compare:'Comparing faces, edges and vertices|MA2-3DS-01'}},
+'alexia|maths':{
+ quick:{times:'Times tables|MA3-MR-01',divide:'Division facts|MA3-MR-01',tens:'Multiplying/dividing by 10, 100, 1000|MA3-MR-01',fd:'Fraction-decimal facts|MA3-RN-02'},
+ eqfrac:{missing:'Missing number in equivalent fractions|MA2-PF-01',compare:'Comparing fractions|MA3-RQF-01',simplify:'Simplifying fractions|MA3-RQF-01'},
+ addfrac:{same:'Adding fractions (same denominator)|MA3-RQF-02',sub:'Subtracting fractions and mixed numbers|MA3-RQF-02',word:'Fraction word problems|MA3-RQF-02',related:'Adding related denominators|MA3-RQF-02'},
+ decline:{read:'Reading decimals on a number line|MA2-RN-02',compare:'Comparing decimals|MA2-RN-02',order:'Ordering decimals|MA2-RN-02'},
+ thou:{frac:'Thousandths as decimals|MA3-RN-02',digit:'Value of a decimal digit|MA3-RN-02',compare:'Comparing decimals to thousandths|MA3-RN-02',order:'Ordering decimals|MA3-RN-02',round:'Rounding decimals|MA3-RN-02'},
+ multdiv:{x21:'2-digit multiplication|MA3-MR-01',div:'Division with remainders|MA3-MR-01',factors:'Factors|MA3-MR-01',multiples:'Multiples and LCM|MA3-MR-01'},
+ fracqty:{of:'Fraction of an amount|MA3-RQF-01',toMixed:'Improper to mixed numbers|MA3-RQF-01',toImproper:'Mixed to improper fractions|MA3-RQF-01',compare:'Comparing mixed and improper|MA3-RQF-01'},
+ percent:{grid:'Percentage of a grid|MA3-RN-03',convert:'Percent-fraction equivalents|MA3-RN-03',of:'Percentage of an amount|MA3-RN-03',largest:'Comparing fractions, decimals and percents|MA3-RN-03'},
+ money:{total:'Adding money|MA3-AR-01',change:'Change with decimals|MA3-AR-01',times:'Multiplying money|MA3-RN-02',unit:'Unit price (dividing money)|MA3-RN-02',discount:'Discounts|MA3-RN-03'},
+ time24:{to24:'12-hour to 24-hour time|MA3-NSM-02',to12:'24-hour to 12-hour time|MA3-NSM-02',duration:'Durations across hours|MA3-NSM-02',timetable:'Reading timetables|MA3-NSM-02'},
+ areaper:{area:'Area of rectangles|MA3-2DS-02',perim:'Perimeter of rectangles|MA3-GM-02'},
+ angles:{type:'Types of angles|MA3-GM-03',measure:'Estimating angles|MA3-GM-03',straight:'Angles on a straight line|MA3-GM-03',point:'Angles at a point|MA3-GM-03'},
+ chance:{words:'Chance words|MA3-CHAN-01',prob:'Probability as a fraction/percent|MA3-CHAN-01',compare:'Comparing chances|MA3-CHAN-01',outcomes:'Counting outcomes|MA3-CHAN-01'},
+ data:{col:'Column graphs|MA3-DATA-02',line:'Line graphs|MA3-DATA-02',pie:'Pie charts|MA3-DATA-02'},
+ nets:{name:'Naming 3D objects|MA3-3DS-01',fev:'Faces, edges, vertices|MA3-3DS-01',net:'Nets|MA3-3DS-01',prop:'3D object properties|MA3-3DS-01'},
+ zeros:{d1:'1-digit × multiples of 10|MA2-MR-01',tt:'Tens × hundreds|MA3-MR-01',th:'Hundreds × thousands|MA3-MR-01',miss:'Missing factor with zeros|MA3-MR-01',word:'Zeros word problems|MA3-MR-01',zeros:'Counting zeros in a product|MA3-MR-01',tt5:'Products with 5 × even|MA3-MR-01',hh:'Hundreds × hundreds|MA3-MR-01',trap:'Zero traps (5 × even)|MA3-MR-01',th5:'Thousands × hundreds with 5s|MA3-MR-01'}},
+'ethan|english':{
+ quick:{rhyme:'Rhyming words|EN1-PHOKW-01',syll:'Counting syllables|EN1-PHOKW-01',abc:'ABC order|EN1-SPELL-01'},
+ phonics:{digraph:'Digraphs|EN1-PHOKW-01',vowel:'Vowel teams|EN1-PHOKW-01',spell:'Spelling vowel teams|EN1-SPELL-01',pattern:'Spelling patterns and silent letters|EN2-SPELL-01'},
+ sight:{pick:'Tricky words (pick)|EN1-SPELL-01',fill:'Tricky words (type)|EN1-SPELL-01',homo:'Common homophones|EN2-SPELL-01'},
+ wordclass:{noun:'Nouns|EN1-CWT-01',verb:'Verbs|EN1-CWT-01',adj:'Adjectives|EN1-CWT-01',desc:'Describing words|EN1-VOCAB-01',comp:'Comparatives|EN2-CWT-01',super:'Superlatives|EN2-CWT-01',adv:'Adverbs|EN2-CWT-01'},
+ punct:{end:'End marks|EN1-CWT-01',cap:'Capitals for names, places, days and I|EN1-CWT-01',correct:'Correct sentence punctuation|EN1-CWT-01',list:'Commas in lists|EN2-CWT-01',speech:'Speech marks|EN2-CWT-01'},
+ compound:{join:'Joining compound words|EN1-SPELL-01',which:'Spotting compound words|EN1-VOCAB-01',split:'Splitting compound words|EN1-SPELL-01'},
+ plurals:{pick:'Plurals -s/-es/irregular (pick)|EN1-SPELL-01',type:'Plurals (type)|EN2-SPELL-01'},
+ past:{pick:'Past tense -ed (pick)|EN1-SPELL-01',type:'Past tense (type)|EN2-SPELL-01',tense:'Past tense sentences|EN2-CWT-01'},
+ synant:{syn:'Synonyms|EN1-VOCAB-01',ant:'Antonyms|EN2-VOCAB-01'},
+ conj:{'':'Joining words (conjunctions)|EN2-CWT-01'},
+ affix:{mean:'Word meanings from prefixes/suffixes|EN1-VOCAB-01',part:'Meaning of a prefix/suffix|EN2-SPELL-01'},
+ contract:{short:'Writing contractions|EN1-CWT-01',long:'Expanding contractions|EN1-CWT-01',gone:'Letters an apostrophe replaces|EN2-CWT-01',own:'Possessive apostrophes|EN2-CWT-01',its:'its / it’s|EN2-CWT-01'},
+ comp:{literal:'Reading: finding facts|EN1-RECOM-01',infer:'Reading: inferring|EN2-RECOM-01',vocab:'Reading: word meaning in context|EN2-RECOM-01'},
+ worddetect:{noun:'Finding nouns|EN1-CWT-01',adj:'Finding adjectives|EN1-CWT-01',verb:'Finding verbs|EN1-CWT-01',desc:'Describing words|EN1-VOCAB-01',prep:'Prepositional phrases|EN2-CWT-01',prepfill:'Prepositions|EN2-CWT-01',sort:'Sorting word classes|EN1-CWT-01',alln:'All the nouns|EN1-CWT-01',group:'Groups of nouns|EN1-CWT-01',alla:'Finding adjectives|EN1-CWT-01',count:'Counting adjectives|EN1-CWT-01'}},
+'alexia|english':{
+ quick:{spell:'Spelling tricky words|EN2-SPELL-01',syn:'Synonyms|EN2-VOCAB-01',ant:'Antonyms|EN2-VOCAB-01'},
+ wordclass:{tagged:'Naming word classes|EN2-CWT-01',pick:'Picking a word class|EN2-CWT-01',which:'Word class in a sentence|EN2-CWT-01',modal:'Modal verbs|EN3-CWT-01',relative:'Relative clauses|EN3-CWT-01'},
+ sentences:{type:'Sentence types|EN2-CWT-01',needq:'Questions|EN2-CWT-01',compound:'Compound sentences|EN2-CWT-01',complex:'Complex sentences|EN3-CWT-01',link:'Linking words (cohesion)|EN3-CWT-01',voice:'Active and passive voice|EN3-CWT-01',clause:'Subordinate clauses|EN3-CWT-01'},
+ apostrophe:{contract:'Contractions|EN2-CWT-01',own:'Possessive apostrophes|EN2-SPELL-01',its:'its / it’s|EN2-SPELL-01',clause:'Commas around clauses|EN3-CWT-01'},
+ homophones:{fill:'Homophones in context|EN2-SPELL-01',pair:'Spotting homophones|EN2-VOCAB-01'},
+ affixes:{prefix:'Prefix meanings|EN2-SPELL-01',opp:'Opposite prefixes|EN2-SPELL-01',suffix:'Adding suffixes|EN3-SPELL-01',smean:'Suffix meanings|EN3-SPELL-01'},
+ speech:{correct:'Punctuating direct speech|EN2-CWT-01',gap:'Speech punctuation marks|EN2-CWT-01',spoken:'Identifying spoken words|EN3-CWT-01'},
+ figurative:{kind:'Simile or metaphor|EN2-UARL-01',meaning:'Meaning of figurative language|EN2-VOCAB-01',complete:'Completing similes|EN2-UARL-01',device:'Naming devices|EN3-UARL-01'},
+ comprehension:{literal:'Reading: literal|EN2-RECOM-01',infer:'Reading: inferring|EN3-RECOM-01',vocab:'Reading: vocabulary in context|EN2-RECOM-01',purpose:'Reading: author’s purpose|EN3-RECOM-01'},
+ wordspy:{anagram:'Anagrams|EN2-VOCAB-01',unscramble:'Unscrambling words|EN2-SPELL-01',palin:'Palindromes|EN2-UARL-01',palinmake:'Making palindromes|EN2-SPELL-01',pangram:'Pangrams|EN2-UARL-01',lipogram:'Lipograms|EN2-UARL-01',code:'Letter codes|EN2-UARL-01'}}};
+function skillInfo(page,topic,k){const t=topic||{},sub=String(k||'').split('.').slice(1).join('.');const id=String(k||'').split('.')[0];
+  const m=(SKILL_MAP[page]||{})[id]||{},e=m[sub];
+  if(e){const [label,nsw]=e.split('|');return {k,label,nsw,mapped:true};}
+  const first=String(t.code||'').split(/\s*(?:·|→)\s*/)[0]||'';return {k,label:(t.title||id)+(sub?' ('+sub+')':''),nsw:first,mapped:false};}
+
+/* ===== Mistake map (Dec 2026): a wrong answer that matches a known misconception gets a name and one short, specific line.
+   Rules read plain text (question, answer given, correct answer), the same text that is synced to the results Sheet, so the
+   weekly summary can classify Sheet rows the same way. Each rule: id, label, skills it applies to (topic.sub prefixes),
+   test(c) -> note string or null. c = {k, prompt, given, correct}. First matching rule wins. */
+const MX=(()=>{
+ const num=s=>{const m=String(s||'').replace(/[,\s]/g,'').match(/-?\d+(\.\d+)?/);return m?parseFloat(m[0]):NaN;};
+ const nums=s=>(String(s||'').replace(/(\d),(\d)/g,'$1$2').match(/\d+(\.\d+)?/g)||[]).map(Number);
+ const digits=s=>String(s||'').replace(/[^0-9]/g,'');
+ const low=s=>String(s||'').toLowerCase().trim();
+ const money=s=>{const t=String(s||'').trim();if(/^\$/.test(t)||/\d\.\d\d$/.test(t))return Math.round(num(t)*100);if(/c$/.test(t))return Math.round(num(t));return NaN;};
+ const $=c=>'$'+(c/100).toFixed(2);
+ const hm=s=>{const m=String(s||'').match(/(\d{1,2}):(\d{2})/);return m?[+m[1],+m[2]]:null;};
+ const frac=s=>{const m=String(s||'').match(/(\d+)\s*\/\s*(\d+)/);return m?[+m[1],+m[2]]:null;};
+ const gcd=(a,b)=>b?gcd(b,a%b):a;
+ const R=[
+ /* ---------- number facts ---------- */
+ {id:'op_swap_sub',label:'Added instead of subtracting',on:['quick.sub','facts.sub','facts.word'],test:c=>{const m=c.prompt.match(/(\d+)\s*[−-]\s*(\d+)/);if(!m)return null;const a=+m[1],b=+m[2];
+   return num(c.given)===a+b&&a+b!==a-b?`Look at the sign: it's take away (−). ${a} − ${b}, not ${a} + ${b}.`:null;}},
+ {id:'op_swap_add',label:'Subtracted instead of adding',on:['quick.add','facts.add'],test:c=>{const m=c.prompt.match(/(\d+)\s*\+\s*(\d+)/);if(!m)return null;const a=+m[1],b=+m[2];
+   return num(c.given)===Math.abs(a-b)&&a!==b?`Look at the sign: it's plus (+). ${a} + ${b} makes more than ${a}.`:null;}},
+ {id:'sub_smaller_from_larger',label:'Took the smaller digit from the larger (no regrouping)',on:['facts.sub','facts.word','money.change'],test:c=>{const m=c.prompt.match(/(\d{2,})\s*[−-]\s*(\d{2,})/);if(!m)return null;
+   const a=m[1],b=m[2].padStart(m[1].length,'0');if(b.length!==a.length)return null;const w=a.split('').map((d,i)=>Math.abs(+d-+b[i])).join('').replace(/^0+(?=\d)/,'');
+   return digits(c.given)===w&&+w!==+a-+m[2]?`When the top digit is smaller, trade a ten first. You can't just take the smaller digit from the bigger one.`:null;}},
+ {id:'double_off_one',label:'Doubling slip',on:['quick.double'],test:c=>{const a=num(c.prompt.replace(/^\D+/,''));return Math.abs(num(c.given)-2*a)===1?`Double ${a}: double the tens (${2*(a-a%10)}) plus double the ones (${2*(a%10)}).`:null;}},
+ {id:'fact_off_one',label:'Counting slip (off by one)',on:['quick.add','quick.sub','facts.add','facts.sub','quick.bond'],test:c=>Math.abs(num(c.given)-num(c.correct))===1?`So close. Count again carefully: the answer is one ${num(c.given)>num(c.correct)?'less':'more'}.`:null},
+ /* ---------- place value ---------- */
+ {id:'mab_missed_column',label:'Missed a place (column) when reading blocks or numbers',on:['placeval.mab','placeval.expand'],test:c=>{const g=digits(c.given),k=digits(c.correct);
+   return g&&g.length<k.length&&(k.startsWith(g)||k.endsWith(g))?`Count every kind of block: thousands, hundreds, tens and ones. ${k} has ${k.length} digits.`:null;}},
+ {id:'place_digit_slip',label:'One place value read wrong',on:['placeval.mab','placeval.expand','placeval.more'],test:c=>{const g=digits(c.given),k=digits(c.correct);if(!g||g.length!==k.length)return null;
+   const d=[...k].map((x,i)=>x!==g[i]?i:-1).filter(i=>i>=0);if(d.length!==1)return null;const names=['ones','tens','hundreds','thousands','ten thousands'];
+   return `Check the ${names[k.length-1-d[0]]||'digits'} again: it should be ${k[d[0]]}, not ${g[d[0]]}.`;}},
+ /* ---------- money ---------- */
+ {id:'money_no_point',label:'Left out the decimal point in dollars and cents',on:['money.'],test:c=>{const g=String(c.given),k=String(c.correct);
+   return /\./.test(k)&&!/\./.test(g)&&digits(g)===digits(k)?`Dollars and cents need a point: ${k}, not ${g}.`:null;}},
+ {id:'money_change_dollar',label:'Change out by a dollar (regrouping the dollars)',on:['money.change'],test:c=>{const g=money(c.given),k=money(c.correct);
+   return Math.abs(g-k)===100?`Count up from the price to the next dollar, then to the note. The dollars came out ${g>k?'one too many':'one short'}.`:null;}},
+ {id:'money_change_cent',label:'Change out by one cent',on:['money.change'],test:c=>{const g=money(c.given),k=money(c.correct);
+   return Math.abs(g-k)===1?`Count up from the price to the next whole dollar first: that step is easy to get one cent out.`:null;}},
+ /* ---------- decimals ---------- */
+ {id:'dec_placeholder_zero',label:'Missing or extra placeholder zero in a decimal',on:['thou.','money.','quick.fd','decline.read','percent.'],test:c=>{const g=String(c.given).replace(/[$\s]/g,''),k=String(c.correct).replace(/[$\s]/g,'');
+   if(!/\./.test(k)||g===k||!/\d/.test(g))return null;const sig=s=>s.replace(/[.0]/g,'');
+   return sig(g)===sig(k)&&parseFloat(g)!==parseFloat(k)?`Zeros hold empty places. ${k}: count the places after the point.`:null;}},
+ /* ---------- time ---------- */
+ {id:'clock_hour_next',label:'Read the hour hand as the next hour',on:['time.read','time.digital'],test:c=>{const g=hm(c.given),k=hm(c.correct);
+   return g&&k&&g[0]===(k[0]%12)+1?`The short hand hasn't reached ${g[0]} yet, so it is still ${k[0]} o'clock time: ${c.correct}.`:null;}},
+ {id:'time24_noon',label:'Added 12 to 12 pm',on:['time24.to24'],test:c=>/12:\d\d\s*pm/i.test(c.prompt)&&/^24:/.test(String(c.given).trim())?`12 pm is midday, which is already 12:00 in 24-hour time. Only add 12 for 1 pm to 11 pm.`:null},
+ {id:'time24_am_add',label:'Added 12 to a morning (am) time',on:['time24.to24'],test:c=>{const p=hm(c.prompt),g=hm(c.given);return /am/i.test(c.prompt)&&p&&g&&g[0]===p[0]+12?`am times stay the same in 24-hour time: ${c.correct}. Only pm times get 12 added.`:null;}},
+ {id:'time24_pm_no_add',label:'Forgot to add 12 to a pm time',on:['time24.to24'],test:c=>{const p=hm(c.prompt),g=hm(c.given);return /pm/i.test(c.prompt)&&p&&g&&p[0]!==12&&g[0]===p[0]?`pm times after midday get 12 added: ${p[0]} + 12 = ${p[0]+12}.`:null;}},
+ {id:'time24_ampm_swap',label:'Mixed up am and pm',on:['time24.to12'],test:c=>{const g=low(c.given),k=low(c.correct);return g.replace('am','pm')===k||g.replace('pm','am')===k?`Hours 00 to 11 are am; 12 to 23 are pm. ${c.correct}.`:null;}},
+ {id:'quarter_half',label:'Mixed up quarter and half hours',on:['time.later'],test:c=>/quarter|half/.test(low(c.given))&&/quarter|half/.test(low(c.correct))?`A quarter hour is 15 minutes; half an hour is 30 minutes. Count on in quarters on the clock.`:null},
+ /* ---------- measurement ---------- */
+ {id:'ruler_counted_marks',label:'Counted the marks, not the spaces, on a ruler',on:['measure.ruler'],test:c=>/start at 0/.test(c.prompt)&&num(c.given)===num(c.correct)+1?`Count the spaces between the marks, not the marks. Or: end number − start number = ${num(c.correct)} cm.`:null},
+ {id:'area_perim_swap',label:'Mixed up area and perimeter',on:['areaper.','measure.perim','measure.area'],test:c=>{const n=nums(c.prompt);if(n.length<2)return null;const [a,b]=n;const g=num(c.given);
+   if(/perimeter/i.test(c.prompt)&&!/other side/i.test(c.prompt)&&g===a*b)return `Perimeter is the distance around: add all four sides. Area is the squares inside.`;
+   if(/area/i.test(c.prompt)&&!/other side/i.test(c.prompt)&&g===2*(a+b))return `Area is the squares inside: length × width. Perimeter is the distance around.`;return null;}},
+ /* ---------- fractions and percentages ---------- */
+ {id:'simplify_not_fully',label:'Simplified, but not all the way',on:['eqfrac.simplify'],test:c=>{const g=frac(c.given),k=frac(c.correct);if(!g||!k)return null;
+   return g[0]*k[1]===g[1]*k[0]&&gcd(g[0],g[1])>1?`${g[0]}/${g[1]} is equal, but both numbers can still be divided by ${gcd(g[0],g[1])}. Keep going (or divide by the biggest number that goes into both).`:null;}},
+ {id:'pct_divided_by_pct',label:'Divided by the percentage number',on:['percent.of'],test:c=>{const m=c.prompt.match(/(\d+)%\s*of\s*(\d+)/);if(!m)return null;
+   return num(c.given)===+m[2]/+m[1]?`${m[1]}% means ${m[1]} out of every 100. Find 1% (÷ 100) or 10% first, then build up.`:null;}},
+ {id:'longer_decimal_bigger',label:'Thought more decimal digits means bigger',on:['decline.compare','thou.compare','decline.order','thou.order'],test:c=>{
+   const dp=x=>{const m=String(x).match(/\d*\.(\d+)/);return m?m[1].length:0;},pad=(x,n)=>{const s=String(x);const d=dp(s);return d>=n?s:(d?s:s+'.')+'0'.repeat(n-d);};
+   const say=(a,b)=>{const n=Math.max(dp(a),dp(b));return `More digits doesn't mean bigger. Line up the decimal points and fill the gaps with zeros: ${pad(a,n)} and ${pad(b,n)}. Then compare tenths first.`;};
+   const g=parseFloat(c.given),r=parseFloat(c.correct);
+   if(/smallest|largest/i.test(c.prompt)&&!isNaN(g)&&!isNaN(r)){const sm=/smallest/i.test(c.prompt);
+     if((sm&&dp(c.given)<dp(c.correct)&&g>r)||(!sm&&dp(c.given)>dp(c.correct)&&g<r))return say(c.given.trim(),c.correct.trim());return null;}
+   const ns=String(c.vis||'').match(/\d*\.\d+|\d+/g);const sg=String(c.given).match(/[<>=]/);if(!ns||ns.length!==2||!sg)return null;const [a,b]=ns;
+   if(dp(a)===dp(b))return null;const longA=dp(a)>dp(b);
+   return (sg[0]==='>'&&longA&&+a<+b)||(sg[0]==='<'&&!longA&&+b<+a)?say(a,b):null;}},
+ {id:'compare_forms',label:'Compared fractions, decimals and percentages without converting',on:['percent.largest','eqfrac.compare'],test:c=>c.given&&c.correct?`Change them all into the same form first (all decimals or all percentages), then compare.`:null},
+ {id:'improper_forgot_numerator',label:'Mixed to improper: forgot to add the numerator',on:['fracqty.toImproper'],test:c=>{const m=c.prompt.match(/(\d+)\s+(\d+)\/(\d+)/),g=frac(c.given);
+   return m&&g&&g[0]===+m[1]*+m[3]?`Wholes × ${m[3]} gives ${+m[1]*+m[3]}; then add the ${m[2]} extra parts: ${+m[1]*+m[3]+ +m[2]}/${m[3]}.`:null;}},
+ /* ---------- English: punctuation ---------- */
+ {id:'speech_no_opening',label:'Speech marks: missing the opening mark',on:['punct.speech','speech.correct'],test:c=>{const g=String(c.given),k=String(c.correct);return (k.match(/“/g)||[]).length>(g.match(/“/g)||[]).length&&(g.match(/”/g)||[]).length>0?`Speech marks come in pairs: one “ before the first spoken word and one ” after the last.`:null;}},
+ {id:'speech_endmark_outside',label:'Speech marks: end mark outside the closing mark',on:['punct.speech','speech.correct'],test:c=>/[,.]”[^”]*[?!]$/.test(c.given)||/”\s*[?!.]$/.test(c.given)&&/[?!.]”/.test(c.correct)?`The ? or ! that belongs to the spoken words goes inside the speech marks.`:null},
+ {id:'speech_no_comma',label:'Speech marks: missing comma before the speech',on:['punct.speech','speech.correct'],test:c=>String(c.given).replace(/\s+/g,' ')===String(c.correct).replace(', “',' “').replace(/\s+/g,' ')&&/, “/.test(c.correct)?`Put a comma after "said" (or "asked") before the speech marks open.`:null},
+ {id:'speech_capital',label:'Speech marks: wrong capital letter',on:['punct.speech','speech.correct'],test:c=>low(c.given)===low(c.correct)&&c.given!==c.correct?`After the closing speech mark, words like "whispered" or "asked" stay lower case. The spoken words start with a capital.`:null},
+ {id:'cap_proper_noun',label:'Capitals: missed a name, place, day or I',on:['punct.cap'],test:c=>`Names of people, places, days and months, and the word I, always start with a capital. Here it's “${c.correct}”.`},
+ /* ---------- English: grammar and spelling ---------- */
+ {id:'adverb_as_verb',label:'Picked a verb when asked for an adverb',on:['wordclass.adv'],test:c=>/ly$/.test(low(c.correct))&&!/ly$/.test(low(c.given))?`An adverb tells HOW something is done, and many end in -ly: “${c.correct}”. “${c.given}” is the action.`:null},
+ {id:'irregular_compare',label:'Irregular comparative/superlative made with -er/-est',on:['wordclass.comp','wordclass.super'],test:c=>{const g=low(c.given),k=low(c.correct);const m=c.prompt.match(/[“"](\w+)[”"]/);const base=m?low(m[1]):'';
+   return (g===base||/(er|est)$/.test(g)||k==='less'&&g==='least'||k==='least'&&g==='less')&&!/^more |^most /.test(k)&&!k.startsWith(base)?`Some words change completely: good → better → best, bad → worse → worst, little → less → least.`:null;}},
+ {id:'irregular_plural',label:'Irregular plural made with -s',on:['plurals.'],test:c=>/s$/.test(low(c.given))&&!/s$/.test(low(c.correct))?`Some words change instead of adding -s: mouse → mice, person → people, child → children.`:null},
+ {id:'double_letter',label:'Doubling rule (-ing/-ed) misapplied',on:['phonics.','past.','sight.'],test:c=>{const g=low(c.given),k=low(c.correct);if(!/(ing|ed)$/.test(k))return null;
+   if(/(.)\1\1/.test(g))return `Only double once: ${k}.`;
+   if(g.length===k.length+1&&/(.)\1/.test(g)&&!/(.)\1/.test(k))return `No doubling here: ${k}.`;if(g.length+1===k.length&&/(.)\1/.test(k))return `Short vowel + one consonant: double it before -ing/-ed: ${k}.`;return null;}},
+ {id:'compound_split',label:'Split a compound word in the wrong place',on:['compound.split','compound.join'],test:c=>`A compound word is two whole words: ${c.correct}.`},
+ {id:'syllable_overcount',label:'Counted letters or sounds instead of beats',on:['quick.syll'],test:c=>num(c.given)>num(c.correct)?`Clap it: each clap is one beat. ${c.prompt.match(/in (\w+)/)?c.prompt.match(/in (\w+)/)[1]:'This word'} has ${num(c.correct)}.`:null},
+ {id:'tion_sion',label:'-tion / -sion ending',on:['phonics.'],test:c=>/^(t|s)ion$/.test(low(c.given))&&/^(t|s)ion$/.test(low(c.correct))?(low(c.correct)==='tion'?'-tion is the most common ending (station, lotion, picture-word sounds "shun").':'-sion often follows l, n or s, or makes a "zhun" sound (television).'):null},
+ {id:'passive_picked_active',label:'Passive voice: picked an active sentence',on:['sentences.voice'],test:c=>/\b(was|were|is|are|been)\s+\w+(ed|en|t|wn|ng)\b/i.test(c.correct)&&!/\b(was|were|is|are|been)\s+\w+(ed|en|t|wn|ng)\b/i.test(c.given)?`Passive voice puts the thing done-to first and uses was/were + a done-word: “${c.correct}”.`:null},
+ {id:'homophone_noun_verb',label:'Noun/verb homophone (practice/practise, advice/advise, licence/license)',on:['homophones.','quick.spell'],test:c=>{const P={practice:'practise',advice:'advise',licence:'license',device:'devise'};const g=low(c.given),k=low(c.correct);
+   for(const [n,v] of Object.entries(P))if((g===n&&k===v)||(g===v&&k===n))return `${n} (with c) is the noun; ${v} (with s) is the verb. Here you need the ${k===n?'noun':'verb'}: ${k}.`;return null;}},
+ {id:'homophone_meaning',label:'Homophones mixed up',on:['homophones.','sight.homo'],test:c=>{const H={affect:'affect = to change something (a verb)',effect:'effect = the result (a noun)',stationary:'stationary = standing still (a for "parked")',stationery:'stationery = paper and pens (e for "envelopes")',complement:'complement = completes something',compliment:'compliment = says something nice (i for "I like it")',principal:'principal = the head of a school',principle:'principle = a rule or belief'};
+   const k=low(c.correct);return H[k]?`${H[k]}.`:null;}},
+ {id:'suffix_full',label:'-ful spelt -full',on:['affixes.suffix'],test:c=>/full$/.test(low(c.given))&&/ful$/.test(low(c.correct))?`The suffix -ful has only one l: ${c.correct}.`:null},
+ {id:'complex_phrase',label:'Complex sentence: chose a phrase without its own verb',on:['sentences.complex'],test:c=>`A complex sentence has a second clause with its own verb, often starting with because, although, when or if.`},
+ {id:'linking_meaning',label:'Linking word meaning',on:['sentences.link'],test:c=>{const M={therefore:'Therefore = so, because of that',meanwhile:'Meanwhile = at the same time',however:'However = but',consequently:'Consequently = as a result',furthermore:'Furthermore = and also',instead:'Instead = in place of that'};
+   const k=low(c.correct).replace(/[^a-z]/g,''),g=low(c.given).replace(/[^a-z]/g,'');return M[k]?`${M[k]}.${M[g]?' '+M[g]+'.':''}`:null;}}
+ ];
+ function classify(c){try{const k=String(c.k||'');for(const r of R){if(!r.on.some(p=>p.endsWith('.')?k.startsWith(p):k===p))continue;const n=r.test({k,prompt:String(c.prompt||''),given:String(c.given||''),correct:String(c.correct||''),vis:String(c.vis||'')});if(n)return {id:r.id,label:r.label,note:n};}}catch(e){}return null;}
+ return {RULES:R,classify,label:id=>{const r=R.find(x=>x.id===id);return r?r.label:id;}};
+})();
+
+/* Tutor features switch, one per child (Dec 2026). on:false shows the new visible parts for that child:
+   mistake notes + "What went wrong" in the review, and the quick check + worked example at the start of each lesson.
+   on:false makes that child's lessons look exactly as before. Result recording and skill tracking run either way. */
+const TUTOR_CONFIG={alexia:{on:false},ethan:{on:false}};
+
 /* ===== Alexia's topic modules (Stage 2 into Stage 3) =====
    Each module: {id,title,icon,code,blurb,subs(lvl)->[...],gen(H,lvl,sub)->question,example(H)->{html}}.
    lvl 0 = Year 4 level, 1 = harder Year 4, 2 = Year 5, 3 = Year 5 stretch. */
@@ -845,6 +1028,7 @@ const CFG_A={player:'alexia',name:'Alexia',theme:'alexia',year:'Year 4 → Year 
   sizes:{fSchool:12,fWarm:2,fNew:6,fMixF:6,fMixO:2,fMixONoCur:6,fFix:4,fCh:['f','f','f','f'],nWarm:6,nNew:8,nMix:12,nMixNoCur:8,nFix:6,nCh:4,rWarmSf:4,rWarm:6,rT:26,rO:8,rT2:24,rTough:6},
   games:{fractions:'eqfrac',addfractions:'addfrac',decimals:'decline'}};
 
+
 const BUILTIN=TOPICS_A,CFG=CFG_A;
 /* ===== Daily Lesson engine (shared by both children) ===== */
 const $=s=>document.querySelector(s);
@@ -869,6 +1053,15 @@ const parseD=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d,
 const addDays=(s,n)=>{const d=parseD(s);d.setDate(d.getDate()+n);return ymd(d);};
 const TODAY=(params.get('date')&&/^\d{4}-\d{2}-\d{2}$/.test(params.get('date')))?params.get('date'):ymd(new Date());
 const dow=s=>parseD(s).getDay(); /* 0 Sun .. 6 Sat */
+/* ---------- tutor switch (Dec 2026): one per child, in tutor-config.js. ON = mistake notes on screen + quick check and
+   worked example at the start of each lesson. OFF = lessons look exactly as before (recording still happens).
+   Testing overrides: ?tutor=on|off, or localStorage kidsHub.tutor.<child> = on|off. */
+const TUTOR=(()=>{let on=!!(typeof TUTOR_CONFIG!=='undefined'&&TUTOR_CONFIG[PLAYER]&&TUTOR_CONFIG[PLAYER].on);
+  try{const o=localStorage.getItem('kidsHub.tutor.'+PLAYER);if(o==='on')on=true;if(o==='off')on=false;}catch(e){}
+  const u=params.get('tutor');if(u==='on')on=true;if(u==='off')on=false;return {on};})();
+const PAGEKEY=()=>PLAYER+'|'+(STORE.indexOf('.english')>=0?'english':'maths');
+const skillKey=(t,s)=>t+'.'+(s||'');
+function mistakeOf(k,q,given,correct){try{return typeof MX!=='undefined'?MX.classify({k,prompt:textOf(q.prompt),given,correct,vis:q.vis?textOf(q.vis).slice(0,200):''}):null;}catch(e){return null;}}
 const monday=s=>addDays(s,-((dow(s)+6)%7));
 const WEEK=range(7).map(i=>addDays(monday(TODAY),i));
 const daysBetween=(a,b)=>Math.round((parseD(b)-parseD(a))/864e5);
@@ -913,11 +1106,20 @@ function interleave(list,n,wfn){const out=[];let last=null;for(let i=0;i<n;i++){
      rating stays. Today's already-generated lesson is unchanged; at most
      one step per day. */
 const ADAPT_WIN=4,ADAPT_UP=0.05,ADAPT_DOWN=0.15,ADAPT_NEW_DOWN=0.20,ADAPT_HARDER_MAX=0.12,ADAPT_EASIER_MIN=0.08,ADAPT_SLOW=1.5,ADAPT_CLAMP=2;
+/* ---------- base level ("notch", Dec 2026; only where CFG.notchMax > 0, i.e. Ethan) ----------
+   The ±2 offset can hold a strong child back once it sits at +2. After NOTCH_RUN official lessons in a row at the +2 cap,
+   each under 5% wrong, the base goes up one notch (NOTCH_LV levels) and the offset resets to 0: one step up overall, so the
+   once-a-day step rule and the 5–15% target still hold. Mirror rule: NOTCH_RUN lessons in a row at the −2 floor, each over the
+   error cap, take a notch back down. Levels above 3 are Year 3–4 stretch content (topics with maxL > 3); a topic without it
+   stays at its hardest existing level. */
+const NOTCH_LV=3,NOTCH_RUN=3,NOTCH_MAX=Math.max(0,(CFG&&CFG.notchMax)||0);
 function adaptState(){
   if(!S.adapt||typeof S.adapt!=='object')S.adapt={offset:0,lastStepDate:null,lastDelta:0,frozen:{},hist:[],pending:null};
   if(!S.adapt.frozen||typeof S.adapt.frozen!=='object')S.adapt.frozen={};
   if(!Array.isArray(S.adapt.hist))S.adapt.hist=[];
   if(S.adapt.offset==null)S.adapt.offset=0;
+  if(S.adapt.notch==null)S.adapt.notch=0;
+  if(!S.adapt.frozenN||typeof S.adapt.frozenN!=='object')S.adapt.frozenN={};
   return S.adapt;
 }
 function clampOffset(n){n=n||0;return Math.max(-ADAPT_CLAMP,Math.min(ADAPT_CLAMP,Math.round(n)));}
@@ -927,14 +1129,21 @@ function offsetForDate(date){
   if(A.lastStepDate===d)return clampOffset((A.offset||0)-(A.lastDelta||0));
   return clampOffset(A.offset||0);
 }
+function notchForDate(date){
+  const A=adaptState(),d=date||TODAY;if(!NOTCH_MAX)return 0;
+  if(Object.prototype.hasOwnProperty.call(A.frozenN,d))return A.frozenN[d]|0;
+  if(A.lastStepDate===d)return Math.max(0,(A.notch||0)-(A.lastNotchDelta||0));
+  return A.notch||0;
+}
 function freezeOffsetForDate(date){
   const A=adaptState(),d=date||TODAY;
+  if(NOTCH_MAX&&!Object.prototype.hasOwnProperty.call(A.frozenN,d))A.frozenN[d]=notchForDate(d);
   if(!Object.prototype.hasOwnProperty.call(A.frozen,d))A.frozen[d]=offsetForDate(d);
   return A.frozen[d];
 }
 function itemLvl(t,up,date){
-  const base=(T(t)&&T(t).lvl)||0;
-  return Math.max(0,Math.min(3,base+offsetForDate(date||TODAY)+(up||0)));
+  const base=(T(t)&&T(t).lvl)||0,nt=notchForDate(date||TODAY);
+  return Math.max(0,Math.min(3+NOTCH_LV*nt,base+offsetForDate(date||TODAY)+(up||0)+NOTCH_LV*nt));
 }
 function isNewTopicId(id,date){
   if(!id||!TOPICS[id]||TOPICS[id].warm)return false;
@@ -942,7 +1151,7 @@ function isNewTopicId(id,date){
   return prior<2;
 }
 function lessonAdaptStats(R,date){
-  const res=(R&&R.res||[]).filter(r=>r&&r.t);
+  const res=(R&&R.res||[]).filter(r=>r&&r.t&&!r.tg); /* guided questions right after a worked example do not count toward difficulty */
   const n=res.length,c=res.filter(r=>r.ok).length;
   let nFam=0,eFam=0,nNew=0,eNew=0;
   res.forEach(r=>{
@@ -997,17 +1206,24 @@ function buildAdaptPending(R,c,n,rating){
   const date=R.date||TODAY;
   const today=lessonAdaptStats(R,date);
   const A=adaptState();
-  const hist=A.hist.filter(h=>h.date!==date).concat([{date,errAdj:today.errAdj,timeRatio:today.timeRatio,nFam:today.nFam,eFam:today.eFam,nNew:today.nNew,eNew:today.eNew}]);
+  const ntToday=notchForDate(date);
+  const hist=A.hist.filter(h=>h.date!==date).concat([{date,errAdj:today.errAdj,timeRatio:today.timeRatio,nFam:today.nFam,eFam:today.eFam,nNew:today.nNew,eNew:today.eNew,off:dayBaseOffset(date),nt:ntToday}]);
   const roll=rollingFrom(hist,date);
   const downErr=(roll.nNew>roll.nFam)?roll.errNew:roll.err;
-  const dec=adaptDecide(roll.err,roll.time,rating,roll.downLim,downErr);
+  let dec=adaptDecide(roll.err,roll.time,rating,roll.downLim,downErr),newNotch=ntToday;
+  if(NOTCH_MAX){const last=hist.slice().sort((a,b)=>a.date<b.date?-1:1).slice(-NOTCH_RUN);
+    if(last.length===NOTCH_RUN&&ntToday<NOTCH_MAX&&last.every(h=>h.off===ADAPT_CLAMP&&(h.nt||0)===ntToday&&(h.errAdj||0)<ADAPT_UP)){
+      newNotch=ntToday+1;dec={step:1,decision:'up',notch:1,reason:`${NOTCH_RUN} lessons in a row at the top of the range with under 5% wrong, so the base level goes up a notch (offset back to 0).`};}
+    else if(last.length===NOTCH_RUN&&ntToday>0&&last.every(h=>h.off===-ADAPT_CLAMP&&(h.nt||0)===ntToday&&(h.errAdj||0)>roll.downLim)){
+      newNotch=ntToday-1;dec={step:-1,decision:'down',notch:-1,reason:`${NOTCH_RUN} lessons in a row at the bottom of the range with too many wrong, so the base level goes down a notch (offset back to 0).`};}}
   const already=A.lastStepDate===date&&!(A.pending&&A.pending.date===date&&!A.pending.committed);
   const base=dayBaseOffset(date);
   const step=already?0:dec.step;
-  const newOffset=already?clampOffset(A.offset||0):clampOffset(base+dec.step);
+  const newOffset=already?clampOffset(A.offset||0):dec.notch?0:clampOffset(base+dec.step);
+  if(already)newNotch=A.notch||0;
   const decision=already?(A.pending&&A.pending.date===date?dec.decision:(A.lastDecision||'same')):dec.decision;
   const reason=already?'This day already had its one difficulty step. A redo updates the record but does not step again.':dec.reason;
-  return {date,rating:rating||null,err:today.err,errAdj:today.errAdj,timeRatio:today.timeRatio,nFam:today.nFam,eFam:today.eFam,nNew:today.nNew,eNew:today.eNew,n:today.n,c:today.c,rollErr:roll.err,rollTime:roll.time,downLim:roll.downLim,step:already?0:dec.step,decision:already?'same':dec.decision,reason,baseOffset:base,newOffset,already,committed:false,R,c,n};
+  return {date,rating:rating||null,err:today.err,errAdj:today.errAdj,timeRatio:today.timeRatio,nFam:today.nFam,eFam:today.eFam,nNew:today.nNew,eNew:today.eNew,n:today.n,c:today.c,rollErr:roll.err,rollTime:roll.time,downLim:roll.downLim,step:already?0:dec.step,decision:already?'same':dec.decision,reason,baseOffset:base,newOffset,notchUsed:ntToday,newNotch,already,committed:false,R,c,n};
 }
 function prepareAdapt(R,c,n){
   if(!R||R.extra||R.practice)return null;
@@ -1032,12 +1248,13 @@ function setAdaptRating(rating){
 function commitAdaptPending(){
   const A=adaptState(),p=A.pending;
   if(!p)return null;
-  const entry={date:p.date,errAdj:p.errAdj,timeRatio:p.timeRatio,nFam:p.nFam,eFam:p.eFam,nNew:p.nNew,eNew:p.eNew,rating:p.rating,decision:p.decision};
+  const entry={date:p.date,errAdj:p.errAdj,timeRatio:p.timeRatio,nFam:p.nFam,eFam:p.eFam,nNew:p.nNew,eNew:p.eNew,rating:p.rating,decision:p.decision,off:p.baseOffset,nt:p.notchUsed||0};
   A.hist=A.hist.filter(h=>h.date!==p.date).concat([entry]).sort((a,b)=>a.date<b.date?-1:1);
   if(A.hist.length>12)A.hist=A.hist.slice(-12);
   if(!p.already&&A.lastStepDate!==p.date){
     A.lastDelta=p.newOffset-(A.offset||0);
     A.offset=p.newOffset;
+    if(NOTCH_MAX&&p.newNotch!=null){A.lastNotchDelta=p.newNotch-(A.notch||0);A.notch=p.newNotch;}
     A.lastStepDate=p.date;
     A.lastDecision=p.decision;
   }
@@ -1078,6 +1295,106 @@ function bindResultsLeave(){
   if(games)games.addEventListener('click',()=>flushAdaptSync());
 }
 
+/* ---------- per-skill mastery (Dec 2026, record-only: it does not change lesson difficulty) ----------
+   S.skills[topic.sub] = {p: mastery 0-1, n, c, last, cd: up to 3 recent days answered right, lw: last wrong day, mis: {id: count}, m: mastered 0/1}.
+   First tries only (Fix-up and section practice never count). Right without a hint: p += 0.25(1-p); right with a hint: p += 0.1(1-p);
+   wrong: p *= 0.6. Mastered = p >= 0.85, at least 5 tries, right on 2+ different days. Seeded once from the existing first-try log. */
+function skillUpdate(k,ok,hint,mis,d){if(!k)return;if(!S.skillsSeeded)skillSeed(); /* old saves: replay the log first, once */
+  if(!S.skills||typeof S.skills!=='object')S.skills={};
+  const s=S.skills[k]||(S.skills[k]={p:0.5,n:0,c:0,last:null,cd:[],mis:{},m:0});s.n++;
+  if(ok){s.c++;s.p+=(hint?0.1:0.25)*(1-s.p);if(d&&s.cd.indexOf(d)<0){s.cd.push(d);if(s.cd.length>3)s.cd.shift();}}
+  else{s.p*=0.6;s.lw=d;if(mis)s.mis[mis]=(s.mis[mis]||0)+1;}
+  s.p=Math.round(s.p*1000)/1000;s.last=d;s.m=(s.p>=0.85&&s.n>=5&&s.cd.length>=2)?1:0;}
+function skillSeed(){if(S.skillsSeeded)return;S.skillsSeeded=1;if(!S.skills||typeof S.skills!=='object')S.skills={};
+  try{(S.log||[]).forEach(e=>{if(e&&e.t&&TOPICS[e.t])skillUpdate(skillKey(e.t,e.s),!!e.ok,false,null,e.d);});
+    Object.keys(S.rev||{}).forEach(d=>(S.rev[d]||[]).forEach(e=>{if(!e||!e.it||!e.q||e.mis!==undefined)return;const k=skillKey(e.it.t,e.q.sub||e.it.sub);
+      const mx=mistakeOf(k,e.q,textOf(e.a),textOf(e.c));e.mis=mx?{id:mx.id,label:mx.label,note:mx.note}:null;const s=S.skills[k];if(mx&&s)s.mis[mx.id]=(s.mis[mx.id]||0)+1;}));}catch(e){}}
+function skillSnap(R){const o={};try{(R.res||[]).forEach(r=>{const k=skillKey(r.t,r.s),s=S.skills&&S.skills[k];if(s&&!o[k])o[k]=[s.p,s.n,s.c,s.m];});}catch(e){}return o;}
+function skillInfoK(k){try{return typeof skillInfo==='function'?skillInfo(PAGEKEY(),TOPICS[k.split('.')[0]],k):{k,label:k,nsw:''};}catch(e){return {k,label:k,nsw:''};}}
+/* skills this page can ask, weakest first: low mastery, recent misconceptions, recent misses */
+function canAsk(k){const [t,s]=k.split('.');const top=TOPICS[t];if(!top)return false;if(!s)return !top.subs;try{return top.subs?top.subs(3).concat(top.subs(top.maxL||3)).includes(s):false;}catch(e){return false;}}
+function rankWeak(date,onlyTopic){skillSeed();const out=[];
+  Object.keys(S.skills||{}).forEach(k=>{const s=S.skills[k];if(!canAsk(k))return;if(onlyTopic&&k.split('.')[0]!==onlyTopic)return;
+    const recent=s.lw&&daysBetween(s.lw,date)<=14;if(s.n<2&&!recent)return;if(s.m&&!recent)return;
+    const misN=Object.values(s.mis||{}).reduce((a,b)=>a+b,0);out.push({k,score:s.p-(recent?0.15:0)-Math.min(0.2,0.05*misN)});});
+  return out.sort((a,b)=>a.score-b.score||(a.k<b.k?-1:1)).map(x=>x.k);}
+function anySub(t,lvl){const top=TOPICS[t];if(!top||!top.subs)return '';try{const ss=top.subs(Math.min(lvl,top.maxL||3));return pick(ss);}catch(e){return '';}}
+/* ---------- lesson start: quick check, then a worked example + 2 guided questions on the weakest skill ----------
+   The check takes warm-up slots (then Fix-it, then mixed slots). The 2 guided questions take the place of 2 mixed/review/
+   challenge questions, so every lesson keeps its question count. Questions on the school topic are never given away to
+   another topic: a slot taken from the school topic stays on the school topic. */
+function lessonPlan(date,variant){return tutorPlan(planLesson(date,variant),date,variant);}
+function tutorPlan(plan,date,variant){
+  if(!TUTOR.on||!plan||!Array.isArray(plan.items)||plan.tutor)return plan;
+  try{const RNG0=RNG;RNG=mulberry32(hashStr(`${PLAYER}|${date}|tutor|${variant}`));
+  const items=plan.items,maths=PAGEKEY().endsWith('maths'),N=maths&&PLAYER==='alexia'?4:3;
+  const focus=new Set(activeFocus(date).map(f=>f.topicId).concat(isReviewDay(date)?weekFocus(date):[]));
+  const isF=it=>focus.has(it.t)||it.sec==='school';
+  const free=it=>it.kind!=='example'&&!it.chk&&!it.teach;
+  const order=[i=>items[i].sec==='warm',i=>items[i].sec==='fix'&&!isF(items[i]),i=>['mix','review'].includes(items[i].sec)&&!isF(items[i]),i=>['challenge','tough'].includes(items[i].sec)&&!isF(items[i]),i=>items[i].sec!=='new'];
+  const take=(n,used)=>{const out=[];for(const f of order){for(let i=items.length-1;i>=0&&out.length<n;i--){if(used.has(i)||!free(items[i])||!f(i))continue;out.push(i);used.add(i);}if(out.length>=n)break;}return out;};
+  const used=new Set(),chk=take(N,used).sort((a,b)=>a-b),gs=take(2,used);
+  /* keep the school-topic count exact: both guided slots come from school items or both from others */
+  if(gs.length===2&&isF(items[gs[0]])!==isF(items[gs[1]])){const keepF=gs.filter(i=>isF(items[i])),keepN=gs.filter(i=>!isF(items[i]));
+    const more=f=>items.findIndex((it,i)=>!used.has(i)&&free(it)&&it.sec!=='new'&&isF(it)===f);
+    let j=more(true);if(j>=0){used.delete(keepN[0]);used.add(j);gs.splice(0,2,keepF[0],j);}else{j=more(false);if(j>=0){used.delete(keepF[0]);used.add(j);gs.splice(0,2,keepN[0],j);}}}
+  const weak=rankWeak(date);const cur=curTopic();
+  /* plan-time teaching guess (the check can change it) */
+  const teachFocus=gs.some(i=>isF(items[i]))?[...focus][0]||items[gs[0]].t:null;
+  let tk=teachFocus?(rankWeak(date,teachFocus)[0]||skillKey(teachFocus,anySub(teachFocus,itemLvl(teachFocus,0,date)))):weak[0];
+  if(!tk){const pool=(doneTopics().concat(cur?[cur]:[])).filter(t=>TOPICS[t]&&!TOPICS[t].warm);const t=pool.length?pool.slice().sort((a,b)=>acc(a)-acc(b))[0]:(cur||CFG.warm);tk=skillKey(t,anySub(t,itemLvl(t,0,date)));}
+  /* check picks: weakest skills from different topics, today's school/path skill, and (Alexia maths) one a level up */
+  const picks=[],seenT=new Set();
+  const addK=(k,up)=>{if(!k||picks.some(p=>p.k===k))return;picks.push({k,up:up||0});seenT.add(k.split('.')[0]);};
+  weak.forEach(k=>{if(picks.length<2&&!seenT.has(k.split('.')[0]))addK(k);});
+  const ft=[...focus].find(t=>TOPICS[t])||cur;if(ft)addK(skillKey(ft,anySub(ft,itemLvl(ft,0,date))));
+  if(N>=4){const strong=Object.keys(S.skills||{}).filter(k=>canAsk(k)&&S.skills[k].p>=0.8&&!TOPICS[k.split('.')[0]].warm).sort();if(strong.length)addK(pick(strong),1);}
+  weak.forEach(k=>{if(picks.length<N)addK(k);});
+  const tp=Object.keys(TOPICS).filter(t=>(PATH.includes(t)&&status(t)!=='later')||t===CFG.warm);for(let g=0;g<30&&picks.length<N&&tp.length;g++){const t=wpick(tp,t=>1+3*(1-acc(t)));addK(skillKey(t,anySub(t,itemLvl(t,0,date))));}
+  while(picks.length<N)picks.push(picks[picks.length-1]||{k:tk,up:0});
+  const conv=(i,k,up,extra)=>{const [t,s]=k.split('.');return Object.assign({sec:extra.sec,t,lvl:itemLvl(t,up||0,date),sub:s||null},up?{up}:{},extra);};
+  /* the item a check/guided slot replaced (kept so its question seed is still used and the rest of the lesson is unchanged) */
+  const orig=i=>{const it=items[i];return {sec:it.sec,t:it.t,sub:it.sub||null,lvl:it.lvl,up:it.up||0,kind:it.kind||null};};
+  const nfPicks=picks.filter(p=>!focus.has(p.k.split('.')[0]));let nfi=0;
+  const checkItems=chk.map((i,j)=>{const keepT=isF(items[i])?items[i].t:null;let p=keepT?(picks[j]||picks[0]):(nfPicks[nfi++]||nfPicks[0]||picks[j]||picks[0]);if(keepT&&p.k.split('.')[0]!==keepT)p={k:rankWeak(date,keepT)[0]||skillKey(keepT,anySub(keepT,itemLvl(keepT,0,date))),up:0};return conv(i,p.k,p.up,{sec:'check',chk:1,qi:i,o:orig(i)});});
+  const [tt,ts]=tk.split('.');const tl=itemLvl(tt,0,date);
+  const teachItems=[{sec:'teach',t:tt,sub:ts||null,lvl:tl,kind:'example',teach:1,qi:items.length}].concat(gs.map(i=>({sec:'teach',t:tt,sub:ts||null,lvl:tl,guided:true,teach:1,tg:1,qi:i,o:orig(i)})));
+  if(teachFocus)teachItems.forEach(x=>x.tf=1);
+  /* every item keeps its plan position as its question seed (qi), so the questions it did not replace are the same as with the tutor off */
+  items.forEach((it,i)=>{it.qi=i;});const rest=items.filter((it,i)=>!used.has(i));
+  plan.items=checkItems.concat(teachItems,rest);
+  plan.tutor={n:N,teachPlanned:tk,teachFocus:teachFocus||null};
+  RNG=RNG0;}catch(e){window.DAILY_ERRORS.push('tutorPlan '+e);}
+  return plan;}
+/* decide what to teach once the check is over: a skill missed in the check (weakest first), else the planned skill unless the
+   check showed it is fine, else the next weakest skill not answered right in the check */
+function resolveTeach(R){try{const res=(R.res||[]).filter(r=>r.chk),right=new Set(res.filter(r=>r.ok).map(r=>skillKey(r.t,r.s)));
+  const wrong=res.filter(r=>!r.ok).map(r=>skillKey(r.t,r.s)).filter(canAsk);
+  const its=R.items.map((it,i)=>[it,i]).filter(([it])=>it.teach),answered=new Set((R.res||[]).map(r=>r.qi));
+  if(!its.length)return;const fT=its.some(([it])=>it.tf)?its[0][0].t:null;
+  const planned=skillKey(its[0][0].t,its[0][0].sub),sp=k=>(S.skills&&S.skills[k]?S.skills[k].p:0.5);
+  const focus=new Set(activeFocus(R.date||TODAY).map(f=>f.topicId));
+  const ok=k=>!fT||k.split('.')[0]===fT;
+  let k=wrong.filter(ok).sort((a,b)=>sp(a)-sp(b))[0],why='check';
+  if(!k&&!right.has(planned)){k=planned;why='plan';}
+  if(!k){k=rankWeak(R.date||TODAY).filter(x=>!right.has(x)&&ok(x))[0];why='weakest';}
+  if(!k){k=planned;why='plan';}
+  R.teachSet={k,why};const [t,s]=k.split('.');
+  its.forEach(([it,i])=>{if(answered.has(it.qi))return;it.t=t;it.sub=s||null;it.lvl=itemLvl(t,0,R.date||TODAY);try{QS[i]=makeQ(it,R.date,R.variant,it.qi,new Set());}catch(e){}});
+  save();}catch(e){window.DAILY_ERRORS.push('resolveTeach '+e);}}
+/* the worked example: a fresh question of that skill, shown with its answer, the method and (if seen) the usual slip */
+function teachExample(it,date){const k=skillKey(it.t,it.sub),info=skillInfoK(k),top=TOPICS[it.t];let q=null;
+  for(let a=0;a<6&&!q;a++){try{RNG=mulberry32(hashStr(`${PLAYER}|${date}|teachex|${k}|${a}`));const lv=Math.min(it.lvl,top.maxL||3);q=top.gen.call(top,H,lv,it.sub||(top.subs?pick(top.subs(lv)):null));}catch(e){q=null;}}
+  if(!q)return {example:true,teach:true,k,html:`<p>${esc(top&&top.blurb||'')}</p>`};
+  const ans=q.kind==='choice'?q.choices[q.answer]:q.layout.replace(/\[\[(\w+)\]\]/g,(m,id)=>`<b>${esc(q.answer[id]||'')}</b>`);
+  const s=S.skills&&S.skills[k],top1=s&&s.mis?Object.entries(s.mis).sort((a,b)=>b[1]-a[1])[0]:null;
+  const watch=top1&&typeof MX!=='undefined'?MX.label(top1[0]):'';
+  return {example:true,teach:true,k,html:`<div class="teachex"><p class="teachskill">Today's skill: <b>${esc(info.label)}</b></p>
+   <div class="exq"><div class="exprompt">${q.prompt}</div>${q.vis?`<div class="vis">${q.vis}</div>`:''}</div>
+   <div class="exans">✅ Answer: ${ans}</div>
+   <div class="exhow"><b>👣 How to do it</b>${revSteps(q.explain)}${q.hint?`<div class="small">💡 Tip: ${q.hint}</div>`:''}</div>
+   ${watch?`<div class="exwatch">⚠️ Watch out for this slip: ${esc(watch.charAt(0).toLowerCase()+watch.slice(1))}.</div>`:''}
+   <p class="small">Next: 2 guided questions on this, with a tip already showing.</p></div>`};}
 function planLesson(date,variant=0){
   RNG=mulberry32(hashStr(`${PLAYER}|${date}|plan|${variant}`));
   /* lesson sizes: the defaults are the original 25-30 question lesson (Ethan); CFG.sizes overrides them (Alexia: about 18) */
@@ -1155,16 +1472,21 @@ function WEEKOF(d){const m=monday(d);return range(7).map(i=>addDays(m,i));}
 /* ---------- question generation (deterministic per lesson + index) ---------- */
 window.DAILY_ERRORS=[];
 function makeQ(it,date,variant,idx,sigs){const top=TOPICS[it.t]||TOPICS[CFG.warm];
+  if(it.kind==='example'&&it.teach)return teachExample(it,date);
   if(it.kind==='example'){let ex;try{RNG=mulberry32(hashStr(`${PLAYER}|${date}|ex|${it.t}`));ex=top.example?top.example(H):null;}catch(e){window.DAILY_ERRORS.push(String(e));}
     return {example:true,html:ex&&ex.html?ex.html:`<p>${esc(top.blurb||'')}</p>`};}
   for(let a=0;a<10;a++){RNG=mulberry32(hashStr(`${PLAYER}|${date}|${variant}|${idx}|${a}`));
-    try{const subs=top.subs?top.subs(it.lvl):[null];let sub=it.sub;if(sub&&!subs.includes(sub)&&!(top.subs&&top.subs(3).includes(sub)))sub=null;sub=sub||pick(subs);
-      const q=top.gen.call(top,H,it.lvl,sub);q.sub=q.sub||sub||'';const sig=it.t+'|'+q.prompt+'|'+(top.dedupByText&&q.kind==='choice'&&q.choices?String(q.choices[q.answer]):JSON.stringify(q.answer))+'|'+(q.vis||'').length;
+    try{const LV=Math.min(it.lvl,top.maxL||3);const subs=top.subs?top.subs(LV):[null];let sub=it.sub;if(sub&&!subs.includes(sub)&&!(top.subs&&top.subs(Math.max(3,LV)).includes(sub)))sub=null;sub=sub||pick(subs);
+      const q=top.gen.call(top,H,LV,sub);q.sub=q.sub||sub||'';const sig=it.t+'|'+q.prompt+'|'+(top.dedupByText&&q.kind==='choice'&&q.choices?String(q.choices[q.answer]):JSON.stringify(q.answer))+'|'+(q.vis||'').length;
       if(sigs.has(sig)&&a<9)continue;sigs.add(sig);return q;}catch(e){window.DAILY_ERRORS.push(it.t+': '+e);}}
   RNG=mulberry32(idx+7);const q=TOPICS[CFG.warm].gen(H,1,pick(TOPICS[CFG.warm].subs(1)));q.sub=q.sub||'';return q;}
 /* Questions are generated in original plan order (it.qi), so reordering sections never changes a question. */
 function buildAll(run){const src=run.all||run.items,sigs=new Set(),byQi={};
-  src.map((it,i)=>[it.qi!=null?it.qi:i,it]).sort((a,b)=>a[0]-b[0]).forEach(([qi,it])=>{byQi[qi]=makeQ(it,run.date,run.variant,qi,sigs);});
+  /* tutor check/teach items are made last; the item a slot replaced is still generated in its place (and thrown away),
+     so every other question is exactly what it would be with the tutor off */
+  const tu=it=>it.chk||it.teach?1:0,L=src.map((it,i)=>[it.qi!=null?it.qi:i,it]).sort((a,b)=>a[0]-b[0]);
+  L.forEach(([qi,it])=>{if(!tu(it))byQi[qi]=makeQ(it,run.date,run.variant,qi,sigs);else if(it.o)try{makeQ(it.o,run.date,run.variant,qi,sigs);}catch(e){}});
+  L.forEach(([qi,it])=>{if(tu(it))byQi[qi]=makeQ(it,run.date,run.variant,qi,sigs);});
   return run.items.map((it,i)=>byQi[it.qi!=null?it.qi:i]);}
 function initRun(R){R.items.forEach((it,i)=>{if(it.qi==null)it.qi=i;});initRedo(R);return R;}
 /* ---------- Fix-up / mastery gate ----------
@@ -1211,7 +1533,7 @@ function spoken(el){const c=el.cloneNode(true);c.querySelectorAll('.say,svg').fo
   return c.textContent.replace(/\$(\d+)\.(\d\d)/g,(m,a,b)=>`${a} dollars ${+b} cents`).replace(/(\d+)\.(\d+)/g,(m,a,b)=>`${a} point ${b.split('').join(' ')}`)
     .replace(/×/g,' times ').replace(/÷/g,' divided by ').replace(/−/g,' minus ').replace(/cm²/g,' square centimetres').replace(/°C/g,' degrees').replace(/°/g,' degrees').replace(/\?/g,' what? ').replace(/\s+/g,' ').trim();}
 /* ---------- UI helpers ---------- */
-const SECN={school:['🏫','From school today'],warm:['⚡','Warm-up'],new:['🆕','New topic'],mix:['🔀','Mixed practice'],fix:['🔧','Fix-it'],challenge:['🏔️','Challenge finish'],review:['🔁','Week review'],tough:['💪','Toughest of the week']};
+const SECN={check:['🔍','Quick check'],teach:['🧑‍🏫','Learn it'],school:['🏫','From school today'],warm:['⚡','Warm-up'],new:['🆕','New topic'],mix:['🔀','Mixed practice'],fix:['🔧','Fix-it'],challenge:['🏔️','Challenge finish'],review:['🔁','Week review'],tough:['💪','Toughest of the week']};
 function show(id){['bodyScanGate','home','play','results','review'].forEach(s=>{const el=$('#'+s);if(el)el.classList.toggle('hidden',s!==id);});window.scrollTo(0,0);}
 const starsFor=p=>p>=0.95?3:p>=0.8?2:p>=0.6?1:0;
 function dayStreak(){let n=0,d=TODAY;if(!(S.days[d]&&S.days[d].done))d=addDays(d,-1);
@@ -1225,7 +1547,7 @@ function home(){flushAdaptSync();if(needsBodyScanGate()){renderBodyScanGate();re
   document.title=`${NAME}'s Daily Lesson`;$('#titleName').textContent=NAME;
   const review=isReviewDay(TODAY),done=S.days[TODAY]&&S.days[TODAY].done,inprog=S.run&&S.run.date===TODAY&&!S.run.finished;
   const tr=S.run&&S.run.date===TODAY?initRun(S.run):null;
-  const plan=inprog?S.run:planLesson(TODAY,0);const counts={};plan.items.forEach(it=>{if(it.kind!=='example')counts[it.sec]=(counts[it.sec]||0)+1;});
+  const plan=inprog?S.run:lessonPlan(TODAY,0);const counts={};plan.items.forEach(it=>{if(it.kind!=='example')counts[it.sec]=(counts[it.sec]||0)+1;});
   const nq=Object.values(counts).reduce((a,b)=>a+b,0);const cur=curTopic(),ct=cur?T(cur):null,af=activeFocus(TODAY);
   const sIt=plan.items.find(x=>x.sec==='school'),schoolTitle=af.length?(af[0].title||TOPICS[af[0].topicId].title):sIt&&TOPICS[sIt.t]?TOPICS[sIt.t].title:'From school';
   const kindLabel=review?(dow(TODAY)===5?'🏆 Week Review':'🏆 Week Review (catch-up)'):'🔀 Daily Mix';
@@ -1277,7 +1599,7 @@ function todaysRun(){return S.run&&S.run.date===TODAY?initRun(S.run):null;}
 function goSection(k){
   const done=S.days[TODAY]&&S.days[TODAY].done,cur=todaysRun(),inprog=cur&&!cur.finished;
   if(!inprog&&done)return practiseSection(k,null);
-  RUN=inprog?cur:(S.run=newRun(0,false,planLesson(TODAY,0)));
+  RUN=inprog?cur:(S.run=newRun(0,false,lessonPlan(TODAY,0)));
   const st=firstOpen(RUN),rest=RUN.items.slice(st),mine=rest.filter(it=>it.sec===k);
   if(!mine.some(it=>it.kind!=='example'))return practiseSection(k,RUN); /* section already finished: extra practice */
   /* move this section's unanswered items (worked example first, as planned) to the front of what is left */
@@ -1288,7 +1610,7 @@ function goSection(k){
 function practiseSection(k,src){
   let all,variant;
   if(src){all=src.items.slice().sort((a,b)=>a.qi-b.qi);variant=src.variant;} /* the same questions again */
-  else{S.pn=(S.pn||0)+1;variant=1000+S.pn;const p=planLesson(TODAY,variant);p.items.forEach((it,i)=>it.qi=i);all=p.items;} /* today is done: a fresh set */
+  else{S.pn=(S.pn||0)+1;variant=1000+S.pn;const p=lessonPlan(TODAY,variant);p.items.forEach((it,i)=>it.qi=i);all=p.items;} /* today is done: a fresh set */
   const items=all.filter(it=>it.sec===k).map(it=>Object.assign({},it,{tell:false}));
   if(!items.some(it=>it.kind!=='example'))return home();
   RUN={date:TODAY,variant,practice:k,kind:'practice',all,items,i:0,res:[],pts:0,streak:0,best:0,el:0,told:0,finished:false,rq:[],rd:null,asked:0,fixed:0,awaitNext:false};
@@ -1304,10 +1626,10 @@ function finishPractice(){clearInterval(tick);const R=RUN,n=R.res.length,c=R.res
 function startLesson(extra){
   if(needsBodyScanGate()){renderBodyScanGate();return;}
   if(!extra&&S.run&&S.run.date===TODAY&&!S.run.finished){freezeOffsetForDate(TODAY);RUN=initRun(S.run);syncRunCursor(RUN);}
-  else{freezeOffsetForDate(TODAY);const variant=extra?((S.days[TODAY]&&S.days[TODAY].extra)||0)+1:0;const p=planLesson(TODAY,variant);
+  else{freezeOffsetForDate(TODAY);const variant=extra?((S.days[TODAY]&&S.days[TODAY].extra)||0)+1:0;const p=lessonPlan(TODAY,variant);
     RUN=S.run=newRun(variant,extra,p);save();}
   QS=buildAll(RUN);show('play');startTimer();next(true);}
-function newRun(variant,extra,p){p.items.forEach((it,i)=>it.qi=i);return {date:TODAY,variant,extra:!!extra,kind:p.kind,items:p.items,i:0,res:[],pts:0,streak:0,best:0,el:0,told:0,finished:false,rq:[],rd:null,asked:0,fixed:0,awaitNext:false};}
+function newRun(variant,extra,p){const keep=!!p.tutor;p.items.forEach((it,i)=>{if(!keep||it.qi==null)it.qi=i;});return {date:TODAY,variant,extra:!!extra,kind:p.kind,items:p.items,i:0,res:[],pts:0,streak:0,best:0,el:0,told:0,finished:false,rq:[],rd:null,asked:0,fixed:0,awaitNext:false};}
 function startTimer(){clearInterval(tick);let lastT=Date.now(),k=0;tick=setInterval(()=>{const now=Date.now();if(!document.hidden&&RUN)RUN.el+=Math.min(5000,now-lastT);lastT=now;if(++k%5===0)save();timeUI();},1000);timeUI();}
 function timeUI(){if(!RUN)return;const left=Math.max(0,LESSON_MS-RUN.el),mm=Math.floor(left/60000),ss=Math.floor(left%60000/1000);
   $('#timeTxt').textContent=left?`⏱️ ${mm}:${pad(ss)}`:'⏱️ 0:00';const tb=$('#timeBar');tb.firstElementChild.style.width=Math.min(100,100*RUN.el/LESSON_MS)+'%';tb.classList.toggle('over',!left);
@@ -1322,6 +1644,7 @@ function next(resume,noRedo){
     const k=!mainLeft&&!noRedo?pickRedo():-1;
     if(k>=0)RUN.rd=k;else if(!mainLeft)return finish();}
   save();
+  if(RUN.rd==null&&RUN.items[RUN.i]&&RUN.items[RUN.i].teach&&!RUN.teachSet)resolveTeach(RUN);
   const rk=RUN.rd!=null?RUN.rq[RUN.rd]:null,it=rk?RUN.items[rk.of]:RUN.items[RUN.i];
   q=Object.assign({},rk?redoQ(rk):QS[RUN.i],{it,done:false,usedHint:false,f:{},redo:rk});
   const pr=pendingRedos().length;const sn0=rk&&RUN.i>=RUN.items.length?['🔧','Fix-up round']:(SECN[it.sec]||['','']),sn=RUN.practice?[sn0[0],sn0[1]+' · extra practice']:sn0;const tname=TOPICS[it.t]?TOPICS[it.t].title:'';
@@ -1356,16 +1679,18 @@ function answer(ok){if(!q||q.done)return;q.done=true;const it=q.it,rk=q.redo;RUN
   let pts=0,fbNote='';
   if(rk){/* Fix-up: never changes score, mastery or history; a fix earns a small bonus; miss → back of queue */
     if(ok){rk.ok=true;RUN.fixed++;pts=REDO_PTS;RUN.pts+=pts;S.points+=pts;sfx('good');}
-    else{rk.tries++;backOfQueue(rk);const left=pendingRedos().length;fbNote=`<div class="redonote">🔁 Not yet — back of the Fix-up queue. <b>${left} to fix</b>.</div>`;sfx('bad');}
+    else{rk.tries++;backOfQueue(rk);try{const g=textOf(givenHTML(q)),c0=textOf(q.kind==='choice'?q.choices[q.answer]:q.layout.replace(/\[\[(\w+)\]\]/g,(m,id)=>q.answer[id]||''));q.mx=mistakeOf(skillKey(it.t,q.sub),q,g,c0);}catch(e){}const left=pendingRedos().length;fbNote=`<div class="redonote">🔁 Not yet — back of the Fix-up queue. <b>${left} to fix</b>.</div>`;sfx('bad');}
   }else{RUN.doneIdx=RUN.i;
   if(ok){RUN.streak++;RUN.best=Math.max(RUN.best,RUN.streak);pts=q.usedHint?5:10;if(RUN.streak>=3)pts+=5;RUN.pts+=pts;S.points+=pts;sfx('good');}else{RUN.streak=0;sfx('bad');}
   /* detailed record (Dec 2026): level, guided, active time on the question (hidden time not counted), and the answer given when wrong */
   const ms=q.t0?Math.max(0,Math.min(Date.now()-q.t0,(RUN.el||0)-(q.el0||0)+1000,600000)):0;
   const rec={t:it.t,s:q.sub,sec:it.sec,ok,h:q.usedHint,qi:it.qi,l:it.lvl,g:it.guided?1:0,ms};
   if(!ok){try{rec.a=textOf(givenHTML(q)).slice(0,120);rec.c=textOf(q.kind==='choice'?q.choices[q.answer]:q.layout.replace(/\[\[(\w+)\]\]/g,(m,id)=>q.answer[id]||'')).slice(0,120);}catch(e){}}
+  if(!ok&&rec.c!=null){const mx=mistakeOf(skillKey(it.t,q.sub),q,rec.a,rec.c);if(mx){rec.m=mx.id;q.mx=mx;}}
+  if(it.chk)rec.chk=1;if(it.tg)rec.tg=1;
   RUN.res.push(rec);
   if(!RUN.practice){const t=T(it.t);t.n++;if(ok)t.c++;t.last=TODAY;
-  S.log.push({d:TODAY,t:it.t,s:q.sub,ok});if(S.log.length>800)S.log=S.log.slice(-800);}
+  if(!S.skillsSeeded)skillSeed();S.log.push({d:TODAY,t:it.t,s:q.sub,ok});if(S.log.length>800)S.log=S.log.slice(-800);skillUpdate(skillKey(it.t,q.sub),ok,!!q.usedHint,rec.m,TODAY);}
   if(!ok){const k={of:RUN.i,tries:1,ok:false,out:false};backOfQueue(k);RUN.rq.push(k);const left=pendingRedos().length;fbNote=`<div class="redonote">🔁 We'll put this at the end and fix it then. <b>${left} to fix</b>.</div>`;}
   }
   save();
@@ -1378,7 +1703,7 @@ function answer(ok){if(!q||q.done)return;q.done=true;const it=q.it,rk=q.redo;RUN
   const mainDone=rk?RUN.i>=RUN.items.length:RUN.i>=RUN.items.length-1,pend=pendingRedos().length;
   const nextLbl=mainDone?(pend?(rk&&RUN.i>=RUN.items.length?'🔧 Next to fix ➜':'🔧 Fix-up round ➜'):'See my results ⭐'):'Next question ➜';
   fb.innerHTML=(ok?(rk?`<div class="fbtitle">🔧 Fixed it!</div><div>+${pts} points</div>`:`<div class="fbtitle">🎉 ${PRAISE[RUN.res.length%PRAISE.length]}</div><div>+${pts} points${RUN.streak>=3?` · 🔥 ${RUN.streak} in a row!`:''}</div>`):`<div class="fbtitle">🤔 Not quite. Let's look together.</div>${q.kind==='choice'?'':`<div>The answer is ${correct}.</div>`}`)+fbNote+
-    `<div class="expl">${q.explain||''}</div>`+(it.tell&&!rk?`<div class="tellbox" id="tellBox">🗣️ <b>Tell a grown-up how you solved it!</b><div class="small">How did you know? Could you do it another way?</div><button class="btn ghost small" id="toldBtn" style="margin-top:6px">✅ I told a grown-up (+5)</button></div>`:'')+
+    (!ok&&q.mx&&TUTOR.on?`<div class="misnote" id="misNote">💡 ${esc(q.mx.note)}</div>`:'')+`<div class="expl">${q.explain||''}</div>`+(it.tell&&!rk?`<div class="tellbox" id="tellBox">🗣️ <b>Tell a grown-up how you solved it!</b><div class="small">How did you know? Could you do it another way?</div><button class="btn ghost small" id="toldBtn" style="margin-top:6px">✅ I told a grown-up (+5)</button></div>`:'')+
     `<button class="btn" id="nextBtn">${nextLbl}</button>`;
   $('#controls').classList.add('hidden');$('#hintBox').classList.add('hidden');
   const tb=$('#toldBtn');if(tb)tb.onclick=()=>{RUN.told++;S.told++;RUN.pts+=5;S.points+=5;save();topbar();tb.disabled=true;tb.textContent='👍 Great explaining!';sfx('good');};
@@ -1419,7 +1744,7 @@ function obWrite(o){
   OB_MEM=o;
   try{localStorage.setItem(OB_KEY,JSON.stringify(o));OB_DIRTY=false;return true;}catch(e){OB_DIRTY=true;return false;}}
 function mistakesOf(date,variant,all){
-  return (S.rev&&S.rev[date]||[]).filter(e=>e&&(all||e.v===variant||e.v==null)).map(e=>({topic:(e.it&&TOPICS[e.it.t]&&TOPICS[e.it.t].title)||(e.it&&e.it.t)||'',question:textOf(e.q&&e.q.prompt),childAnswer:textOf(e.a),correctAnswer:textOf(e.c)}));}
+  return (S.rev&&S.rev[date]||[]).filter(e=>e&&(all||e.v===variant||e.v==null)).map(e=>Object.assign({topic:(e.it&&TOPICS[e.it.t]&&TOPICS[e.it.t].title)||(e.it&&e.it.t)||'',question:textOf(e.q&&e.q.prompt),childAnswer:textOf(e.a),correctAnswer:textOf(e.c)},e.mis?{mistake:e.mis.id}:{}));}
 function obFit(o){
   let b=JSON.stringify(o);if(b.length<=OB_MAX_CHARS)return b;
   if(Array.isArray(o.items)){o=Object.assign({},o,{items:o.items.map(x=>{const y=Object.assign({},x);if(y.a)y.a=String(y.a).slice(0,30);if(y.c)y.c=String(y.c).slice(0,30);return y;})});b=JSON.stringify(o);if(b.length<=OB_MAX_CHARS)return b;}
@@ -1460,19 +1785,19 @@ function flushOutbox(reason){
 function resultItems(R){try{const fx={};(R.rq||[]).forEach(k=>{const it=R.items&&R.items[k.of];if(it)fx[it.qi]=k.ok?k.tries:-k.tries;});
   return (R.res||[]).filter(r=>r&&r.t).map(r=>{const o={k:r.t+'.'+(r.s||''),l:r.l!=null?r.l:null,s:r.sec||'',ok:r.ok?1:0,h:r.h?1:0,g:r.g?1:0,ms:r.ms||0};
     if(!r.ok){if(r.a!=null)o.a=r.a;if(r.c!=null)o.c=r.c;if(fx[r.qi]!=null)o.fx=fx[r.qi];}
-    if(r.m)o.m=r.m;if(r.tg)o.tg=1;return o;});}catch(e){return [];}}
+    if(r.m)o.m=r.m;if(r.tg)o.tg=1;if(r.chk)o.chk=1;return o;});}catch(e){return [];}}
 function resultCtx(R){try{const lv={};(R.res||[]).forEach(r=>{if(r&&r.t&&S.topics[r.t])lv[r.t]=S.topics[r.t].lvl;});
   const ua=navigator.userAgent||'',br=/CriOS|Chrome/.test(ua)?'chrome':/FxiOS|Firefox/.test(ua)?'firefox':/Safari/.test(ua)?'safari':'other';
-  return {offset:offsetForDate(R.date||TODAY),lv,cur:curTopic(),focus:activeFocus(R.date||TODAY).map(f=>f.topicId),br,dev:/iPad|iPhone|Macintosh/.test(ua)?(/iPhone/.test(ua)?'iphone':'ipad-mac'):'other'};}catch(e){return {};}}
+  return {offset:offsetForDate(R.date||TODAY),notch:notchForDate(R.date||TODAY),lv,cur:curTopic(),focus:activeFocus(R.date||TODAY).map(f=>f.topicId),br,dev:/iPad|iPhone|Macintosh/.test(ua)?(/iPhone/.test(ua)?'iphone':'ipad-mac'):'other'};}catch(e){return {};}}
 function syncLessonResult(R,c,n){try{const url=resultsSyncUrl();if(!url||!R)return;
   const page=pageName();
   const by={};(R.res||[]).forEach(r=>{if(!r||!r.t)return;const o=by[r.t]||(by[r.t]={id:r.t,title:(TOPICS[r.t]&&TOPICS[r.t].title)||r.t,n:0,correct:0});o.n++;if(r.ok)o.correct++;});
   const mistakes=mistakesOf(R.date||TODAY,R.variant,false);
   const P=adaptState().pending;
-  const extra=(P&&(P.R===R||(P.date===(R.date||TODAY)&&P.n===n)))?{rating:P.rating||null,adaptDecision:P.decision,adaptOffset:P.newOffset,rollingErrorPct:Math.round((P.rollErr||0)*1000)/10,rollingTimeRatio:Math.round((P.rollTime||0)*100)/100,adaptReason:P.reason||''}:{};
+  const extra=(P&&(P.R===R||(P.date===(R.date||TODAY)&&P.n===n)))?{rating:P.rating||null,adaptDecision:P.decision,adaptOffset:P.newOffset,rollingErrorPct:Math.round((P.rollErr||0)*1000)/10,rollingTimeRatio:Math.round((P.rollTime||0)*100)/100,adaptReason:P.reason||'',adaptNotch:P.newNotch!=null?P.newNotch:0}:{};
   if(!R.sid)R.sid=PLAYER+'-'+page+'-'+(R.date||TODAY)+'-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   R.sseq=(R.sseq||0)+1;
-  const obj=Object.assign({child:PLAYER,page,path:PLAYER+'/'+(page==='english'?'english':'daily'),date:R.date||TODAY,score:c,total:n,firstTryAccuracy:n?Math.round(1000*c/n)/10:0,timeTakenSec:Math.round((R.el||0)/1000),kind:R.kind||'mix',extra:!!R.extra,topics:Object.values(by),mistakes,sentAt:new Date().toISOString()},extra,{items:resultItems(R),ctx:resultCtx(R)},{lessonId:R.sid,seq:R.sseq,v:3});
+  const obj=Object.assign({child:PLAYER,page,path:PLAYER+'/'+(page==='english'?'english':'daily'),date:R.date||TODAY,score:c,total:n,firstTryAccuracy:n?Math.round(1000*c/n)/10:0,timeTakenSec:Math.round((R.el||0)/1000),kind:R.kind||'mix',extra:!!R.extra,topics:Object.values(by),mistakes,sentAt:new Date().toISOString()},extra,{items:resultItems(R),ctx:resultCtx(R),skills:skillSnap(R),tutor:TUTOR.on?1:0},{lessonId:R.sid,seq:R.sseq,v:3});
   obEnqueue(obj,url);flushOutbox('now');
 }catch(e){}}
 /* One-time recovery: finished days that the old code may have lost (it marked a result "synced" even when WebKit cancelled the request).
@@ -1727,7 +2052,7 @@ function revPayload(q){const o={};['prompt','vis','kind','choices','answer','cls
   if(o.vis&&o.vis.length>40000)o.vis='';return JSON.parse(JSON.stringify(o));}
 function revPrune(){if(!S.rev)S.rev={};const lim=addDays(TODAY,-(REV_DAYS-1));Object.keys(S.rev).forEach(d=>{if(d<lim)delete S.rev[d];});}
 function revRecord(q,it,rk,ok,correct){try{revPrune();const L=S.rev[RUN.date]||(S.rev[RUN.date]=[]);const id=`${RUN.variant}|${it.qi}`;
-  if(!rk){if(!ok&&L.length<REV_MAX)L.push({id,v:RUN.variant,qi:it.qi,it:{t:it.t,lvl:it.lvl,sub:it.sub||null,sec:it.sec,up:it.up||0},kind:RUN.kind,q:revPayload(q),a:givenHTML(q),c:correct,tries:[],fixed:false,out:false});}
+  if(!rk){if(!ok&&L.length<REV_MAX)L.push({id,v:RUN.variant,qi:it.qi,it:{t:it.t,lvl:it.lvl,sub:it.sub||null,sec:it.sec,up:it.up||0},kind:RUN.kind,q:revPayload(q),a:givenHTML(q),c:correct,mis:q.mx?{id:q.mx.id,label:q.mx.label,note:q.mx.note}:null,tries:[],fixed:false,out:false});}
   else{const e=L.find(x=>x.id===id);if(!e)return;const nn=q.prompt!==e.q.prompt||JSON.stringify(q.answer)!==JSON.stringify(e.q.answer);
     e.tries.push({a:givenHTML(q),ok,c:correct,p:nn?q.prompt:null,x:nn?q.explain:null});if(ok)e.fixed=true;if(rk.out)e.out=true;}}catch(err){window.DAILY_ERRORS.push('rev '+err);}}
 /* a lesson saved before this feature: rebuild its questions (same seed) from the saved run; the answers given were not stored */
@@ -1752,7 +2077,7 @@ function revItem(e,n,N){const T0=TOPICS[e.it.t],sn=SECN[e.it.sec]||['',''],pend=
    <div class="prompt rvprompt"><span class="rvp">${e.q.prompt}</span><button class="say rvsay" aria-label="Read the question aloud">🔈</button></div>
    ${e.q.vis?`<div class="vis">${e.q.vis}</div>`:''}
    <div class="rvans"><div class="chip bad">❌ ${esc(NAME)}'s first answer: ${e.a!=null?e.a:'<i>not recorded (this lesson started before the review screen was added)</i>'}</div>${tries}
-    <div class="rvst">${st}</div><div class="chip ok">✅ Correct answer: ${e.c}</div></div>
+    <div class="rvst">${st}</div><div class="chip ok">✅ Correct answer: ${e.c}</div>${e.mis&&TUTOR.on?`<div class="rvwrong">🧐 <b>What went wrong:</b> ${esc(e.mis.note)}</div>`:''}</div>
    <div class="rvexp"><b>👣 Step by step</b>${revSteps(e.q.explain)}${e.q.hint?`<div class="small">💡 Tip: ${e.q.hint}</div>`:''}${e.q.hint2?`<div class="small">🔎 More help: ${e.q.hint2}</div>`:''}</div>
    <div class="rvtry"><button class="btn green" data-try="${n}">🔁 Try it again</button><button class="btn ghost" data-sayexp="${n}">🔈 Read the steps</button><div class="rvplay" id="rvplay${n}"></div></div></article>`;}
 function openReview(sel,from){RV={sel:sel||TODAY,mode:RV.mode||'list',i:0,from:from||'home'};renderReview();show('review');}
@@ -1813,7 +2138,7 @@ setInterval(()=>{try{flushOutbox('timer');}catch(e){}},60000);
 window.DAILY={get S(){return S;},get q(){return q;},get RUN(){return RUN;},get QS(){return QS;},TOPICS,PATH,STORE,TODAY,planLesson,makeQ,buildAll,home,answer:ok=>answer(ok),
   correctFill(){if(!q||q.example)return;if(q.kind==='choice'){q.chosen=q.answer;answer(true);return;}q.fields.forEach(f=>q.f[f.id]=String(q.answer[f.id]));refresh();answer(gradeEntry());},
   wrongFill(){if(!q||q.example)return;if(q.kind==='choice'){q.chosen=(q.answer+1)%q.choices.length;answer(false);return;}q.fields.forEach(f=>q.f[f.id]='999');answer(gradeEntry());},
-  H,redoQ,pendingRedos,openReview,revList,revRecord,goSection,practiseSection,secProgress,setRNG:s=>{RNG=mulberry32(s);},gen:(id,l,sub)=>TOPICS[id].gen.call(TOPICS[id],H,l,sub),gradeEntry,same,activeFocus,weekFocus,syncLessonResult,resultsSyncUrl,flushOutbox,obRead,obRecover,OB_KEY,REC_SKIP,sydneyYmd,remindDate,showDadReminder,dadReminderHTML,needsBodyScanGate,bodyScanDoneFor,markBodyScanDone,bodyScanElapse,renderBodyScanGate,adaptState,clampOffset,offsetForDate,freezeOffsetForDate,itemLvl,adaptDecide,rollingFrom,lessonAdaptStats,prepareAdapt,setAdaptRating,flushAdaptSync,buildAdaptPending,LESSON_MS,textOf,resultItems,resultCtx};
+  H,redoQ,pendingRedos,openReview,revList,revRecord,goSection,practiseSection,secProgress,setRNG:s=>{RNG=mulberry32(s);},gen:(id,l,sub)=>TOPICS[id].gen.call(TOPICS[id],H,l,sub),gradeEntry,same,activeFocus,weekFocus,syncLessonResult,resultsSyncUrl,flushOutbox,obRead,obRecover,OB_KEY,REC_SKIP,sydneyYmd,remindDate,showDadReminder,dadReminderHTML,needsBodyScanGate,bodyScanDoneFor,markBodyScanDone,bodyScanElapse,renderBodyScanGate,adaptState,clampOffset,offsetForDate,notchForDate,NOTCH_MAX,skillUpdate,rankWeak,tutorPlan,lessonPlan,resolveTeach,TUTOR,mistakeOf,skillKey,givenHTML,freezeOffsetForDate,itemLvl,adaptDecide,rollingFrom,lessonAdaptStats,prepareAdapt,setAdaptRating,flushAdaptSync,buildAdaptPending,LESSON_MS,textOf,resultItems,resultCtx};
 home();
 try{obRecover();}catch(e){}
 try{flushOutbox('load');}catch(e){}
