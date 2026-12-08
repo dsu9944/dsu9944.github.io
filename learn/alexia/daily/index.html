@@ -2334,6 +2334,75 @@ window.DAILY={get S(){return S;},get q(){return q;},get RUN(){return RUN;},get Q
   correctFill(){if(!q||q.example)return;if(q.kind==='choice'){q.chosen=q.answer;answer(true);return;}q.fields.forEach(f=>q.f[f.id]=String(q.answer[f.id]));refresh();answer(gradeEntry());},
   wrongFill(){if(!q||q.example)return;if(q.kind==='choice'){q.chosen=(q.answer+1)%q.choices.length;answer(false);return;}q.fields.forEach(f=>q.f[f.id]='999');answer(gradeEntry());},
   H,redoQ,pendingRedos,openReview,revList,revRecord,goSection,practiseSection,secProgress,setRNG:s=>{RNG=mulberry32(s);},gen:(id,l,sub)=>TOPICS[id].gen.call(TOPICS[id],H,l,sub),gradeEntry,same,activeFocus,weekFocus,syncLessonResult,resultsSyncUrl,flushOutbox,obRead,obRecover,OB_KEY,REC_SKIP,sydneyYmd,remindDate,showDadReminder,dadReminderHTML,needsBodyScanGate,bodyScanDoneFor,markBodyScanDone,bodyScanElapse,renderBodyScanGate,adaptState,clampOffset,offsetForDate,notchForDate,NOTCH_MAX,skillUpdate,rankWeak,tutorPlan,lessonPlan,resolveTeach,TUTOR,mistakeOf,skillKey,givenHTML,skillInfoK,srsDue,srsMissed,SRS_GAPS,canAsk,freezeOffsetForDate,itemLvl,adaptDecide,rollingFrom,lessonAdaptStats,prepareAdapt,setAdaptRating,flushAdaptSync,buildAdaptPending,LESSON_MS,textOf,resultItems,resultCtx};
+/* ---------- Holiday lesson length (Dec 2026 school holidays) ----------
+   Per-child lesson-length multiplier: Alexia = 2 (holiday lessons twice as long), Ethan = 1 (unchanged).
+   To go back to the normal length after the holidays (NSW returns late Jan / early Feb 2027), set alexia:1 here and rebuild.
+   How it works: every non-example question of the planned lesson (tutor quick check, guided "Learn it" questions,
+   spaced-review "Back for review" questions and "From school today" questions included) is asked twice, with a second,
+   different question on the same topic/skill (fresh question seed), placed after the first set of its section.
+   Worked examples are not repeated. The lesson timer and the "about N minutes" labels scale by the same multiplier.
+   This file is only added to Alexia's pages by the build scripts, so Ethan's pages stay byte-for-byte unchanged. */
+const LESSON_LENGTH={alexia:2,ethan:1};
+const LEN_MULT=Math.max(1,Math.round(+LESSON_LENGTH[PLAYER]||1));
+function holidayLengthen(plan){
+  if(!plan||!Array.isArray(plan.items)||LEN_MULT<=1||plan.lenMult===LEN_MULT)return plan;
+  const items=plan.items,used=new Set();
+  items.forEach((it,i)=>{if(it.lq==null)it.lq=it.qi!=null?it.qi:i;});
+  items.forEach(it=>used.add(it.lq));
+  let nx=10000;const alloc=()=>{while(used.has(nx))nx++;used.add(nx);return nx++;};
+  const out=[];let i=0;
+  while(i<items.length){
+    let j=i+1;while(j<items.length&&items[j].sec===items[i].sec)j++;
+    const chunk=items.slice(i,j);chunk.forEach(it=>out.push(it));
+    const qs=chunk.filter(it=>it.kind!=='example');
+    for(let k=1;k<LEN_MULT;k++)qs.forEach(it=>{const c=Object.assign({},it,{qi:alloc(),lx:k});c.lq=c.qi;delete c.tell; /* keep 1-2 "tell a grown-up" prompts per lesson */if(it.o)c.o=Object.assign({},it.o);out.push(c);});
+    i=j;}
+  plan.items=out;plan.lenMult=LEN_MULT;return plan;}
+if(LEN_MULT>1){
+  const _newRun=newRun;
+  /* keep every item's question seed (lq) even when newRun/practiseSection renumber qi by position: originals keep the seed they
+     had in the normal-length lesson, copies keep their own 10000+ seed. */
+  const keepSeeds=items=>{if(!Array.isArray(items))return;items.forEach(it=>{if(it&&typeof it==='object'&&it.lq==null)it.lq=it.qi;});};
+  newRun=function(variant,extra,p){const R=_newRun(variant,extra,p);if(p&&p.lenMult)R.lenMult=p.lenMult;if(R&&R.items&&R.items.some(it=>it.lx))keepSeeds(R.items);return R;};
+  const _initRun=initRun;initRun=function(R){if(R&&R.items&&R.items.some(it=>it.lx))keepSeeds(R.items);return _initRun(R);};
+  /* build the normal-length questions exactly as before (originals only), then make the copies afterwards, so the copies'
+     duplicate checks never change an original question. */
+  const _buildAll=buildAll;
+  buildAll=function(run){
+    const src=run.all||run.items;
+    if(!Array.isArray(src)||!src.some(it=>it.lx))return _buildAll(run);
+    const seed=it=>it.lq!=null?it.lq:it.qi;
+    const origs=src.filter(it=>!it.lx),copies=src.filter(it=>it.lx);
+    const oItems=origs.map(it=>Object.assign({},it,{qi:seed(it)}));
+    const oQ=_buildAll(Object.assign({},run,{items:oItems,all:run.all?oItems:undefined}));
+    const byQi={};origs.forEach((it,k)=>byQi[seed(it)]=oQ[k]);
+    const sigs=new Set();const addSig=(it,qq)=>{if(!qq||qq.example)return;const top=TOPICS[it.t]||TOPICS[CFG.warm];
+      sigs.add(it.t+'|'+qq.prompt+'|'+(top.dedupByText&&qq.kind==='choice'&&qq.choices?String(qq.choices[qq.answer]):JSON.stringify(qq.answer))+'|'+(qq.vis||'').length);};
+    origs.forEach((it,k)=>{addSig(it,oQ[k]);if(it.o&&(it.chk||it.teach||it.sr)){try{addSig(it.o,makeQ(Object.assign({},it.o),run.date,run.variant,seed(it),new Set()));}catch(e){}}});
+    const tu=it=>it.chk||it.teach||it.sr?1:0,L=copies.map(it=>[seed(it),it]).sort((a,b)=>a[0]-b[0]);
+    L.forEach(([qi,it])=>{if(!tu(it))byQi[qi]=makeQ(it,run.date,run.variant,qi,sigs);else if(it.o)try{makeQ(it.o,run.date,run.variant,qi,new Set(sigs));}catch(e){}});
+    L.forEach(([qi,it])=>{if(tu(it))byQi[qi]=makeQ(it,run.date,run.variant,qi,sigs);});
+    return run.items.map((it,i)=>{const k=seed(it);return byQi[k!=null?k:i];});};
+
+  const _planLesson=planLesson,_lessonPlan=lessonPlan,_lessonAdaptStats=lessonAdaptStats,_home=home;
+  /* lessonPlan = tutorPlan(planLesson()). Wrapping the outer lessonPlan lengthens after the tutor has placed its
+     quick check, worked example and spaced review, so those scale too. The inner planLesson binding stays original. */
+  lessonPlan=function(date,variant){return holidayLengthen(_lessonPlan(date,variant));};
+  const planLessonLong=function(date,variant){return holidayLengthen(_planLesson(date,variant));};
+  /* the adaptive "very slow" check compares with the longer lesson time */
+  lessonAdaptStats=function(R,date){const st=_lessonAdaptStats(R,date);if(st&&typeof st.timeRatio==='number')st.timeRatio=st.timeRatio/LEN_MULT;return st;};
+  const LESSON_MS_LEN=LESSON_MS*LEN_MULT,LESSON_MIN=Math.round(LESSON_MS/60000),LESSON_MIN_LEN=Math.round(LESSON_MS_LEN/60000);
+  timeUI=function(){if(!RUN)return;const left=Math.max(0,LESSON_MS_LEN-RUN.el),mm=Math.floor(left/60000),ss=Math.floor(left%60000/1000);
+    $('#timeTxt').textContent=left?`⏱️ ${mm}:${pad(ss)}`:'⏱️ 0:00';const tb=$('#timeBar');tb.firstElementChild.style.width=Math.min(100,100*RUN.el/LESSON_MS_LEN)+'%';tb.classList.toggle('over',!left);
+    $('#timesUp').classList.toggle('hidden',!!left);};
+  const fixLabels=()=>{try{const tu=$('#timesUp');if(tu)tu.textContent=tu.textContent.replace(`${LESSON_MIN} minutes are up`,`${LESSON_MIN_LEN} minutes are up`);
+    document.querySelectorAll('#homeBody .tag').forEach(t=>{if(t.textContent.indexOf(`about ${LESSON_MIN} minutes`)>=0)t.textContent=t.textContent.replace(`about ${LESSON_MIN} minutes`,`about ${LESSON_MIN_LEN} minutes`);});}catch(e){}};
+  /* a lesson saved earlier today but not started yet (no answers) is rebuilt at the new length */
+  const upgradeSaved=()=>{try{const R=S.run;if(R&&R.date===TODAY&&!R.finished&&!R.practice&&(!R.res||!R.res.length)&&!R.i&&R.doneIdx==null&&R.lenMult!==LEN_MULT){S.run=null;save();}}catch(e){}};
+  home=function(){upgradeSaved();const r=_home.apply(this,arguments);fixLabels();return r;};
+  if(window.DAILY){window.DAILY.buildAll=buildAll;window.DAILY.planLesson=planLessonLong;window.DAILY.lessonPlan=lessonPlan;window.DAILY.lessonAdaptStats=lessonAdaptStats;window.DAILY.LESSON_LEN_MULT=LEN_MULT;window.DAILY.LESSON_LENGTH=LESSON_LENGTH;window.DAILY.LESSON_MS_LEN=LESSON_MS_LEN;}
+}
+
 home();
 try{obRecover();}catch(e){}
 try{flushOutbox('load');}catch(e){}
