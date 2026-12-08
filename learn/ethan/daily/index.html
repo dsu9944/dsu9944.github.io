@@ -721,6 +721,14 @@ function skillInfo(page,topic,k){const t=topic||{},sub=String(k||'').split('.').
  add('affixes',{root:'Greek and Latin roots|EN3-SPELL-01',sfxclass:'Suffixes that change word class|EN3-SPELL-01',buildw:'Building words from their meaning|EN3-VOCAB-01',assim:'not-prefixes in-/im-/il-/ir-|EN3-SPELL-01'});
  add('comprehension',{pronref:'Cohesion: what a pronoun refers to|EN3-RECOM-01',connect:'Cohesion: text connectives|EN3-CWT-01',chain:'Cohesion: avoiding repetition (word chains)|EN3-CWT-01',order:'Cohesion: sentence order|EN3-CWT-01'});
 })();
+/* Alexia's maths, Year 5 → early Year 6 for the topics that stopped at level 3 (levels 4–9, Dec 2026): NSW Stage 3 outcomes */
+(function(){const M=SKILL_MAP['alexia|maths'];const add=(t,o)=>{M[t]=Object.assign(M[t]||{},o);};
+ add('decline',{read3:'Reading decimals to thousandths on a number line|MA3-RN-02',between:'Decimals between two decimals|MA3-RN-02',place:'Place value of decimals|MA3-RN-02',neg:'Negative numbers (temperature and comparing)|MA3-NSM-01'});
+ add('money',{best:'Best buy (unit price)|MA3-RN-02',budget:'Money problems (totals and change)|MA3-AR-01',split:'Sharing money and unit costs|MA3-RN-02',profit:'Profit and loss|MA3-AR-01'});
+ add('chance',{expect:'Expected outcomes|MA3-CHAN-01',compl:'Complementary events|MA3-CHAN-01',scale:'The chance scale (0 to 1)|MA3-CHAN-01',outcomes2:'Counting outcomes (two stages)|MA3-CHAN-01',twodice:'Two dice: sums and outcomes|MA3-CHAN-01'});
+ add('data',{dot:'Dot plots (mode, range, count)|MA3-DATA-01',twoway:'Two-way tables|MA3-DATA-01',piepct:'Pie chart percentages|MA3-DATA-02',mean:'Mean (average)|MA3-DATA-01'});
+ add('nets',{fevn:'Faces, edges, vertices of prisms and pyramids|MA3-3DS-01',cross:'Cross-sections of prisms|MA3-3DS-01',namen:'Naming prisms and pyramids|MA3-3DS-01',euler:'Euler’s rule (F + V − E = 2)|MA3-3DS-01'});
+})();
 
 /* ===== Mistake map (Dec 2026): a wrong answer that matches a known misconception gets a name and one short, specific line.
    Rules read plain text (question, answer given, correct answer), the same text that is synced to the results Sheet, so the
@@ -783,6 +791,19 @@ const MX=(()=>{
    return g[0]*k[1]===g[1]*k[0]&&gcd(g[0],g[1])>1?`${g[0]}/${g[1]} is equal, but both numbers can still be divided by ${gcd(g[0],g[1])}. Keep going (or divide by the biggest number that goes into both).`:null;}},
  {id:'pct_divided_by_pct',label:'Divided by the percentage number',on:['percent.of'],test:c=>{const m=c.prompt.match(/(\d+)%\s*of\s*(\d+)/);if(!m)return null;
    return num(c.given)===+m[2]/+m[1]?`${m[1]}% means ${m[1]} out of every 100. Find 1% (÷ 100) or 10% first, then build up.`:null;}},
+ {id:'decimal_place_digit',label:'Gave the digit, not its value',on:['decline.place'],test:c=>{const m=String(c.prompt).replace(/<[^>]+>/g,' ').match(/value of the\s+(\d)\s+in/i);if(!m)return null;
+   return String(c.given).trim()===m[1]&&String(c.correct).trim()!==m[1]?`That is the digit itself. Its value depends on the place: tenths, hundredths or thousandths after the point.`:null;}},
+ {id:'negative_drop_up',label:'Went up the number line when the temperature dropped',on:['decline.neg'],test:c=>{
+   const sn=s=>parseFloat(String(s||'').replace(/[−–]/g,'-').match(/-?\d+(\.\d+)?/)?.[0]);const m=String(c.prompt).replace(/<[^>]+>/g,'').replace(/[−–]/g,'-').match(/is (-?\d+)°C at sunset.*drops by (\d+)/);if(!m)return null;
+   return sn(c.given)===+m[1]+ +m[2]?`Drops means going down, to the left on the number line. Start at ${m[1].replace('-','−')} and count ${m[2]} steps down.`:null;}},
+ {id:'best_buy_total',label:'Compared total prices, not the price for one',on:['money.best'],test:c=>{
+   const m=String(c.prompt).replace(/<[^>]+>/g,'').replace(/\s+/g,' ').match(/Pack A: (\d+) \S+ for \$([\d.]+)\D+Pack B: (\d+) \S+ for \$([\d.]+)/);if(!m)return null;const A_=+m[2],B_=+m[4];if(A_===B_)return null;
+   const cheaperTotal=A_<B_?'pack a':'pack b';return low(c.given)===cheaperTotal?`The packs have different numbers of items. Divide each price by the number of items to get the price for one, then compare.`:null;}},
+ {id:'complement_same_event',label:'Gave the chance of the event, not of NOT the event',on:['chance.compl'],test:c=>{
+   const g=frac(c.given),r=frac(c.correct);if(!g||!r||g[1]!==r[1]||g[0]+r[0]!==r[1])return null;return `NOT means all the other marbles. Count the ones that are not that colour: ${r[0]} out of ${r[1]}.`;}},
+ {id:'mean_sum_only',label:'Added the scores but did not divide',on:['data.mean'],test:c=>{
+   const m=String(c.prompt).replace(/<[^>]+>/g,'').match(/scored ([\d, ]+) goals in (\d+)/);if(!m)return null;const v=m[1].split(',').map(x=>+x.trim()),s=v.reduce((a,b)=>a+b,0);
+   return num(c.given)===s&&s!==num(c.correct)?`${s} is the total. The mean shares the total equally: ${s} ÷ ${m[2]}.`:null;}},
  {id:'longer_decimal_bigger',label:'Thought more decimal digits means bigger',on:['decline.compare','thou.compare','decline.order','thou.order'],test:c=>{
    const dp=x=>{const m=String(x).match(/\d*\.(\d+)/);return m?m[1].length:0;},pad=(x,n)=>{const s=String(x);const d=dp(s);return d>=n?s:(d?s:s+'.')+'0'.repeat(n-d);};
    const say=(a,b)=>{const n=Math.max(dp(a),dp(b));return `More digits doesn't mean bigger. Line up the decimal points and fill the gaps with zeros: ${pad(a,n)} and ${pad(b,n)}. Then compare tenths first.`;};
@@ -1904,7 +1925,17 @@ function textOf(h){try{const d=document.createElement('div');d.innerHTML=String(
   /* fractions are drawn as stacked spans: write them as n/d so the results read "8/20", not "820" (mixed numbers: "3 7/12") */
   d.querySelectorAll('.frac').forEach(f=>{const n=f.querySelector('.num'),dd=f.querySelector('.den');if(n&&dd)f.replaceWith(document.createTextNode(' '+n.textContent.trim()+'/'+dd.textContent.trim()+' '));});
   return (d.textContent||'').replace(/\s+/g,' ').trim();}catch(e){return String(h||'');}}
-function resultsSyncUrl(){if(Object.prototype.hasOwnProperty.call(window,'KIDS_HUB_RESULTS_SYNC_URL'))return window.KIDS_HUB_RESULTS_SYNC_URL||'';return (typeof RESULTS_SYNC_URL==='string'&&RESULTS_SYNC_URL)||'';}
+/* Test runs must not write to the Results Sheet (Dec 2026): automated browsers (Playwright/Selenium set navigator.webdriver),
+   headless browsers, and pages opened with ?test=1 / ?nosync=1 never sync to the Google Apps Script. A test that points the sync at
+   its own stand-in endpoint (window.KIDS_HUB_RESULTS_SYNC_URL = a non-Google URL) still syncs, so the sync tests keep working.
+   Real lessons (Safari/Chrome on the iPad or computer) are unaffected. */
+function isTestRun(){try{if(navigator.webdriver===true)return true;}catch(e){}
+  try{if(/HeadlessChrome|HeadlessChromium|PhantomJS/i.test(navigator.userAgent||''))return true;}catch(e){}
+  try{const q=new URLSearchParams(location.search);if(q.get('test')==='1'||q.get('nosync')==='1')return true;}catch(e){}
+  return false;}
+const isSheetUrl=u=>/^https:\/\/script\.google\.com\//i.test(String(u||''));
+function resultsSyncUrl(){const u=Object.prototype.hasOwnProperty.call(window,'KIDS_HUB_RESULTS_SYNC_URL')?(window.KIDS_HUB_RESULTS_SYNC_URL||''):((typeof RESULTS_SYNC_URL==='string'&&RESULTS_SYNC_URL)||'');
+  if(u&&isSheetUrl(u)&&isTestRun())return '';return u;}
 const OB_KEY='kidsHub.resultsOutbox',OB_MAX_AGE=21*864e5,OB_MAX_CHARS=48000,OB_MAX_ENTRIES=80;
 /* Lessons already in the results Sheet on 6 Dec 2026 (lesson dates, per child|page). One-time recovery from the browser's own
    saved days skips these and re-sends the other finished days since 25 Nov (flagged recovered:true). */
