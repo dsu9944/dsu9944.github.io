@@ -654,6 +654,14 @@ function skillInfo(page,topic,k){const t=topic||{},sub=String(k||'').split('.').
  add('affixes',{root:'Greek and Latin roots|EN3-SPELL-01',sfxclass:'Suffixes that change word class|EN3-SPELL-01',buildw:'Building words from their meaning|EN3-VOCAB-01',assim:'not-prefixes in-/im-/il-/ir-|EN3-SPELL-01'});
  add('comprehension',{pronref:'Cohesion: what a pronoun refers to|EN3-RECOM-01',connect:'Cohesion: text connectives|EN3-CWT-01',chain:'Cohesion: avoiding repetition (word chains)|EN3-CWT-01',order:'Cohesion: sentence order|EN3-CWT-01'});
 })();
+/* Alexia's maths, Year 5 → early Year 6 for the topics that stopped at level 3 (levels 4–9, Dec 2026): NSW Stage 3 outcomes */
+(function(){const M=SKILL_MAP['alexia|maths'];const add=(t,o)=>{M[t]=Object.assign(M[t]||{},o);};
+ add('decline',{read3:'Reading decimals to thousandths on a number line|MA3-RN-02',between:'Decimals between two decimals|MA3-RN-02',place:'Place value of decimals|MA3-RN-02',neg:'Negative numbers (temperature and comparing)|MA3-NSM-01'});
+ add('money',{best:'Best buy (unit price)|MA3-RN-02',budget:'Money problems (totals and change)|MA3-AR-01',split:'Sharing money and unit costs|MA3-RN-02',profit:'Profit and loss|MA3-AR-01'});
+ add('chance',{expect:'Expected outcomes|MA3-CHAN-01',compl:'Complementary events|MA3-CHAN-01',scale:'The chance scale (0 to 1)|MA3-CHAN-01',outcomes2:'Counting outcomes (two stages)|MA3-CHAN-01',twodice:'Two dice: sums and outcomes|MA3-CHAN-01'});
+ add('data',{dot:'Dot plots (mode, range, count)|MA3-DATA-01',twoway:'Two-way tables|MA3-DATA-01',piepct:'Pie chart percentages|MA3-DATA-02',mean:'Mean (average)|MA3-DATA-01'});
+ add('nets',{fevn:'Faces, edges, vertices of prisms and pyramids|MA3-3DS-01',cross:'Cross-sections of prisms|MA3-3DS-01',namen:'Naming prisms and pyramids|MA3-3DS-01',euler:'Euler’s rule (F + V − E = 2)|MA3-3DS-01'});
+})();
 
 /* ===== Mistake map (Dec 2026): a wrong answer that matches a known misconception gets a name and one short, specific line.
    Rules read plain text (question, answer given, correct answer), the same text that is synced to the results Sheet, so the
@@ -716,6 +724,19 @@ const MX=(()=>{
    return g[0]*k[1]===g[1]*k[0]&&gcd(g[0],g[1])>1?`${g[0]}/${g[1]} is equal, but both numbers can still be divided by ${gcd(g[0],g[1])}. Keep going (or divide by the biggest number that goes into both).`:null;}},
  {id:'pct_divided_by_pct',label:'Divided by the percentage number',on:['percent.of'],test:c=>{const m=c.prompt.match(/(\d+)%\s*of\s*(\d+)/);if(!m)return null;
    return num(c.given)===+m[2]/+m[1]?`${m[1]}% means ${m[1]} out of every 100. Find 1% (÷ 100) or 10% first, then build up.`:null;}},
+ {id:'decimal_place_digit',label:'Gave the digit, not its value',on:['decline.place'],test:c=>{const m=String(c.prompt).replace(/<[^>]+>/g,' ').match(/value of the\s+(\d)\s+in/i);if(!m)return null;
+   return String(c.given).trim()===m[1]&&String(c.correct).trim()!==m[1]?`That is the digit itself. Its value depends on the place: tenths, hundredths or thousandths after the point.`:null;}},
+ {id:'negative_drop_up',label:'Went up the number line when the temperature dropped',on:['decline.neg'],test:c=>{
+   const sn=s=>parseFloat(String(s||'').replace(/[−–]/g,'-').match(/-?\d+(\.\d+)?/)?.[0]);const m=String(c.prompt).replace(/<[^>]+>/g,'').replace(/[−–]/g,'-').match(/is (-?\d+)°C at sunset.*drops by (\d+)/);if(!m)return null;
+   return sn(c.given)===+m[1]+ +m[2]?`Drops means going down, to the left on the number line. Start at ${m[1].replace('-','−')} and count ${m[2]} steps down.`:null;}},
+ {id:'best_buy_total',label:'Compared total prices, not the price for one',on:['money.best'],test:c=>{
+   const m=String(c.prompt).replace(/<[^>]+>/g,'').replace(/\s+/g,' ').match(/Pack A: (\d+) \S+ for \$([\d.]+)\D+Pack B: (\d+) \S+ for \$([\d.]+)/);if(!m)return null;const A_=+m[2],B_=+m[4];if(A_===B_)return null;
+   const cheaperTotal=A_<B_?'pack a':'pack b';return low(c.given)===cheaperTotal?`The packs have different numbers of items. Divide each price by the number of items to get the price for one, then compare.`:null;}},
+ {id:'complement_same_event',label:'Gave the chance of the event, not of NOT the event',on:['chance.compl'],test:c=>{
+   const g=frac(c.given),r=frac(c.correct);if(!g||!r||g[1]!==r[1]||g[0]+r[0]!==r[1])return null;return `NOT means all the other marbles. Count the ones that are not that colour: ${r[0]} out of ${r[1]}.`;}},
+ {id:'mean_sum_only',label:'Added the scores but did not divide',on:['data.mean'],test:c=>{
+   const m=String(c.prompt).replace(/<[^>]+>/g,'').match(/scored ([\d, ]+) goals in (\d+)/);if(!m)return null;const v=m[1].split(',').map(x=>+x.trim()),s=v.reduce((a,b)=>a+b,0);
+   return num(c.given)===s&&s!==num(c.correct)?`${s} is the total. The mean shares the total equally: ${s} ÷ ${m[2]}.`:null;}},
  {id:'longer_decimal_bigger',label:'Thought more decimal digits means bigger',on:['decline.compare','thou.compare','decline.order','thou.order'],test:c=>{
    const dp=x=>{const m=String(x).match(/\d*\.(\d+)/);return m?m[1].length:0;},pad=(x,n)=>{const s=String(x);const d=dp(s);return d>=n?s:(d?s:s+'.')+'0'.repeat(n-d);};
    const say=(a,b)=>{const n=Math.max(dp(a),dp(b));return `More digits doesn't mean bigger. Line up the decimal points and fill the gaps with zeros: ${pad(a,n)} and ${pad(b,n)}. Then compare tenths first.`;};
@@ -1311,6 +1332,50 @@ const EN=(function(){
         ['infer','What does the writer mean by a “window of real company”?','A short time for talking and playing with people face to face',['A window in the office where phones are stored','A video chat with family at lunch','A computer window used for homework']],
         ['vocab','In this text, “loosened” means …','made less strict',['tied more tightly','forgotten completely','explained more clearly']],
         ['purpose','What is the main purpose of this text?','to persuade readers that phones should stay banned at lunch',['to tell a story about an argument at lunch','to instruct students how to message the office','to advertise a new school phone app']]]},
+    /* more reading texts (Dec 2026): reading comprehension is Alexia's main English focus, and with her doubled holiday
+       lessons the original 11 texts were repeated inside one lesson. These add ~60 new reading questions. */
+    {t:'The Missing Lunchbox',lv:1,x:'On Monday, Mia opened her school bag and gasped. Her purple lunchbox was gone. She remembered leaving it on the bench near the oval at lunchtime. After school, she hurried back to the bench and found a note taped to it: “We looked after your lunchbox. It is in the lost property box at the office. From the Year 6 monitors.” Mia smiled with relief.',
+     q:[['literal','Where did Mia remember leaving her lunchbox?','On the bench near the oval',['In the lost property box','In her school bag','On her desk in the classroom']],['literal','Who wrote the note?','The Year 6 monitors',['Mia’s teacher','The canteen lady','Mia’s mum']],
+        ['infer','Why did Mia smile with relief?','She knew where her lunchbox was and that it was safe.',['She had found some money.','School was cancelled for the day.','She did not have to eat her lunch.']],['vocab','In this story, “gasped” means …','took a sudden breath in surprise',['laughed loudly','whispered quietly','yawned because she was tired']]]},
+    {t:'The Busy Bees',lv:1,x:'Honey bees live together in a hive. Worker bees fly from flower to flower collecting nectar, a sweet liquid. Back at the hive, they turn the nectar into honey. Bees also carry pollen from one flower to another. This helps plants make seeds and fruit. Without bees, many of the fruits and vegetables we eat would be harder to grow.',
+     q:[['literal','What do worker bees collect from flowers?','Nectar',['Honey','Seeds','Water']],['infer','Why are bees important to the food we eat?','They carry pollen between flowers, which helps plants make seeds and fruit.',['They eat insects that damage plants.','They keep the flowers warm in winter.','They dig the soil around plants.']],
+        ['vocab','In this text, “nectar” is …','a sweet liquid found in flowers',['a type of bee sting','the wax walls of a hive','a kind of seed']],['purpose','What is the main purpose of this text?','to inform the reader about bees and why they matter',['to persuade the reader to keep bees','to tell a made-up story about a bee','to give instructions for making honey']]]},
+    {t:'The Kite Festival',lv:1,x:'Every spring, the town holds a kite festival on the hill above the beach. This year, Sam and his dad built a kite shaped like a dragon. The wind was gentle at first, and the dragon only hopped along the grass. Then a strong gust lifted it high above the crowd. Sam held the string tightly and cheered as its long tail twisted in the sky.',
+     q:[['literal','What shape was Sam’s kite?','A dragon',['A fish','A star','A bird']],['literal','Where is the kite festival held?','On the hill above the beach',['In the town hall','On the school oval','In the park by the river']],
+        ['infer','Why did the kite only hop along the grass at first?','The wind was too gentle to lift it.',['The kite was broken.','Sam let go of the string.','It started to rain.']],['vocab','In this story, a “gust” is …','a sudden strong burst of wind',['a long piece of string','a kind of cloud','a loud cheer from the crowd']]]},
+    {t:'Caring for a Pet Turtle',lv:1,x:'A pet turtle needs a large tank with clean water and a dry area where it can rest. Turtles are cold-blooded, so they need a lamp to keep them warm. They eat leafy greens, such as lettuce and dandelion leaves, and sometimes small pieces of fish. The tank water should be changed every week so the turtle stays healthy.',
+     q:[['literal','How often should the tank water be changed?','Every week',['Every day','Once a month','Once a year']],['infer','Why does a turtle need a lamp?','Turtles are cold-blooded and need the lamp to keep them warm.',['So the turtle can see at night.','To dry the leafy greens.','To stop the water from freezing solid.']],
+        ['vocab','In this text, “cold-blooded” means …','its body takes the temperature of its surroundings',['it likes to eat cold food','it lives only in cold water','it is unfriendly to people']],['purpose','What is the main purpose of this text?','to give advice on how to look after a pet turtle',['to tell a funny story about a turtle','to persuade readers to buy a lamp','to describe a race between turtles']]]},
+    {t:'The Rock Pool',lv:2,x:'At low tide, the rocks at the end of the beach become a maze of shallow pools. Priya crouched beside one and waited. Slowly, a tiny crab crept out from under a clump of seaweed, waving its claws. In the next pool, a starfish clung to the side of a rock, and silver fish darted between the stones. Priya knew she had to be gentle: these pools are home to the creatures that live in them.',
+     q:[['literal','What did the tiny crab come out from under?','A clump of seaweed',['A starfish','A stone','A shell']],['infer','Why does Priya think she has to be gentle?','The pools are the home of the creatures living there.',['She is worried about slipping on the rocks.','The tide is about to come in.','Her mum told her not to get wet.']],
+        ['vocab','In this story, “darted” means …','moved suddenly and quickly',['swam slowly in circles','hid without moving','jumped out of the water']],['infer','When can people see the rock pools?','At low tide, when the water has gone out.',['Only at night.','Only after heavy rain.','At high tide, when the waves cover the rocks.']]]},
+    {t:'The School Clean-Up',lv:2,x:'Last Friday, our school took part in Clean Up Australia Day. Each class was given gloves, bags and a section of the playground. My class found bottle tops, chip packets and even an old shoe near the fence. By the end of the morning, we had filled twelve bags of rubbish. Our principal thanked us and said that next year we would also plant trees along the oval.',
+     q:[['literal','How many bags of rubbish did the class fill?','Twelve',['Two','Twenty','Five']],['literal','What will the school do next year as well?','Plant trees along the oval',['Paint the fence','Hold a sausage sizzle','Buy new gloves']],
+        ['infer','Why did the school give each class gloves?','To keep their hands clean and safe while picking up rubbish.',['Because it was a cold morning.','To play a game of catch.','To wear in the school photo.']],['purpose','What is the main purpose of this text?','to report what happened at the school clean-up',['to persuade readers to buy gloves','to give a recipe for lunch','to tell a made-up story about a shoe']]]},
+    {t:'The Night Sky',lv:2,x:'On a clear night, far from city lights, you can see thousands of stars. Some stars look brighter than others because they are closer to Earth or because they are bigger. People long ago joined groups of stars into patterns called constellations and gave them names, such as the Southern Cross. In Australia, the Southern Cross can be seen all year round, and it is even shown on our flag.',
+     q:[['literal','What are groups of stars joined into patterns called?','Constellations',['Planets','Galaxies','Comets']],['literal','Which constellation is shown on the Australian flag?','The Southern Cross',['The Big Dipper','Orion','The Milky Way']],
+        ['infer','Why is it easier to see stars far from city lights?','City lights make the sky bright, so fainter stars are hard to see.',['Stars only shine in the countryside.','The air in cities is too cold for stars.','Stars move away from cities.']],['vocab','In this text, “constellations” are …','patterns made by groups of stars',['very bright single stars','the lights of big cities','pictures drawn on flags']]]},
+    {t:'The New Student',lv:2,x:'When Leo walked into his new classroom, everyone turned to look at him. He felt his face grow hot. At recess, he sat alone on a bench, turning a soccer ball over in his hands. Then a girl named Zoe walked over. “Do you want to play?” she asked. By the end of lunch, Leo had scored two goals and made three new friends.',
+     q:[['literal','What was Leo turning over in his hands?','A soccer ball',['A book','A lunchbox','A pencil']],['literal','Who asked Leo if he wanted to play?','Zoe',['His teacher','His brother','The principal']],
+        ['infer','Why did Leo’s face grow hot?','He felt embarrassed because everyone was looking at him.',['The classroom was very warm.','He had run all the way to school.','He was angry with Zoe.']],['infer','How did Leo probably feel by the end of lunch?','Happy and more welcome at his new school.',['Lonely and upset.','Bored and ready to go home.','Worried about his homework.']]]},
+    {t:'Should Homework Be Shorter?',lv:2,x:'Some students say that homework should be shorter. After a long day at school, they want time to play sport, see friends and rest. Others think homework is useful because it helps them practise what they learned in class. I believe homework should be short and meaningful, so students can practise without losing their free time.',
+     q:[['literal','What do some students want time for after school?','To play sport, see friends and rest',['To do more homework','To watch the news','To clean their classrooms']],['infer','What does the writer think about homework?','It should be short and meaningful.',['It should be banned completely.','It should be longer every day.','It should only be given on weekends.']],
+        ['vocab','In this text, “meaningful” means …','useful and worth doing',['very long','difficult to read','boring and pointless']],['purpose','What is the main purpose of this text?','to persuade readers that homework should be short and meaningful',['to explain how to do maths homework','to tell a story about a student','to advertise a homework website']]]},
+    {t:'The Great Barrier Reef',lv:3,x:'The Great Barrier Reef stretches more than 2,300 kilometres along the coast of Queensland. It is made up of thousands of smaller reefs and hundreds of islands. The reef is home to colourful corals, sea turtles, sharks and more than 1,500 kinds of fish. However, warmer ocean water can cause coral bleaching, when corals turn white and may die. Scientists and volunteers are working to protect the reef for the future.',
+     q:[['literal','How long is the Great Barrier Reef?','More than 2,300 kilometres',['More than 230 kilometres','More than 23,000 kilometres','More than 1,500 kilometres']],['infer','Why are scientists and volunteers working to protect the reef?','Because warmer water can cause coral bleaching, which can kill corals.',['Because the reef is getting too long.','Because there are too many islands.','Because tourists want to build houses there.']],
+        ['vocab','In this text, “bleaching” describes corals that …','turn white and may die',['grow much faster','change into bright colours','move to deeper water']],['purpose','What is the main purpose of this text?','to inform readers about the reef and the danger it faces',['to persuade readers to go fishing','to tell a made-up story about a turtle','to teach readers how to dive']]]},
+    {t:'The Camping Trip',lv:3,x:'Our family went camping at the national park during the holidays. We pitched our tent beside a creek, and Dad cooked sausages on the barbecue. That night, the wind grew stronger and rain drummed on the tent. I woke to find a puddle creeping towards my sleeping bag. Mum laughed and moved our bags to the dry side. In the morning, the sun came out, and we spotted a family of kangaroos grazing by the creek.',
+     q:[['literal','Where did the family pitch their tent?','Beside a creek',['On the beach','Next to a road','In a cave']],['infer','Why was there a puddle inside the tent?','Rain came in because of the strong wind and rain during the night.',['Someone spilled a drink.','The creek flooded the whole campsite.','Dad washed the tent.']],
+        ['vocab','In this story, “grazing” means …','feeding on grass',['running away quickly','sleeping in the sun','drinking from the creek']],['infer','How did Mum react to the puddle?','She stayed calm and cheerful and moved the bags to the dry side.',['She was angry and packed up to go home.','She cried and woke everyone up.','She blamed Dad for the rain.']]]},
+    {t:'Library Week',lv:3,x:'This week is Library Week at our school. Every lunchtime, the library runs a different activity: on Monday there was a poetry slam, on Tuesday a comic-drawing workshop, and on Wednesday a visit from a children’s author. Students who borrow five books during the week will go into the draw to win a book voucher. The librarian hopes the week will encourage more students to read for fun.',
+     q:[['literal','What happened on Tuesday?','A comic-drawing workshop',['A poetry slam','A visit from an author','A book sale']],['literal','What can students win by borrowing five books?','They go into the draw for a book voucher',['A new school bag','A free lunch','A trip to the city']],
+        ['infer','What does the librarian hope Library Week will do?','Encourage more students to read for fun.',['Make money for new computers.','Stop students from playing sport.','Teach students to draw comics.']],['purpose','What is the main purpose of this text?','to inform readers about the activities in Library Week',['to persuade readers that comics are better than books','to tell a made-up story about a librarian','to give rules for borrowing books']]]},
+    {t:'The Seed Experiment',lv:3,x:'In science, our class planted bean seeds in four cups. One cup was placed on a sunny windowsill and watered every day. Another was put in a dark cupboard and watered every day. The third was left in the sun but never watered, and the fourth was put in the cupboard without water. After two weeks, only the seeds in the sunny, watered cup had grown into strong green plants. We concluded that bean plants need both light and water to grow well.',
+     q:[['literal','How many cups did the class plant seeds in?','Four',['Two','Three','Six']],['literal','Which seeds grew into strong green plants?','The seeds in the sunny, watered cup',['The seeds in the dark cupboard','The seeds in the sun without water','The seeds in the cupboard without water']],
+        ['infer','What did the class conclude?','Bean plants need both light and water to grow well.',['Bean plants only need light.','Bean plants only need water.','Bean plants grow best in a cupboard.']],['vocab','In this text, “concluded” means …','decided after thinking about the results',['started at the beginning','guessed without checking','forgot what happened']]]},
+    {t:'Bicycles in the City',lv:3,x:'More people in our city are riding bicycles to work and school. Riding a bike is good exercise, it does not pollute the air, and it can be faster than driving in heavy traffic. However, some riders say there are not enough safe bike paths, so they worry about cars. The council is planning to build new bike paths along the river and near the railway station.',
+     q:[['literal','Where is the council planning to build new bike paths?','Along the river and near the railway station',['Around the football stadium','Through the shopping centre','On the beach']],['infer','Why do some riders worry about cars?','There are not enough safe bike paths.',['Bikes are slower than walking.','Cars are not allowed in the city.','The river floods the roads.']],
+        ['infer','Which reason does the text give for riding a bike instead of driving?','It does not pollute the air.',['It is cheaper to park.','It is easier to carry shopping.','It keeps you dry in the rain.']],['purpose','What is the main purpose of this text?','to inform readers about bike riding and the plans for bike paths',['to tell a story about a bike race','to persuade readers to buy a car','to give instructions for fixing a bike']]]},
   ];
   const comprehension={id:'comprehension',title:'Reading Comprehension',icon:'📖',dedupByText:true,code:'EN2-RECOM-01 → EN3-RECOM-01',
     blurb:'Reading stories and information texts: finding facts, making inferences, word meanings in context, and the author’s purpose.',
@@ -1365,7 +1430,7 @@ const CFG_EN={notchMax:2,player:'alexia',name:'Alexia',theme:'alexia',year:'Year
     ['When the bell rang, the students packed up and left.','When the bell rang, the students pack up and left.','When the bell rings, the students packed up and left.','When the bell rang, the students packed up and leave.',4],
     ['Next week, our class will visit the museum and see the dinosaur bones.','Next week, our class visited the museum and will see the dinosaur bones.','Next week, our class will visit the museum and saw the dinosaur bones.','Next week, our class visits the museum and saw the dinosaur bones.',7],
     ['The explorers had crossed the desert before the rains arrived.','The explorers have crossed the desert before the rains arrived.','The explorers had crossed the desert before the rains arrive.','The explorers crossing the desert before the rains arrived.',7],
-    ['While Dad cooked dinner, I set the table.','While Dad cooks dinner, I set the table yesterday.','While Dad cooked dinner, I sets the table.','While Dad cooked dinner, I am setting the table.',7]];
+    ['While Dad cooked dinner, I cleared the table and wrote my spellings.','While Dad cooked dinner, I clear the table and wrote my spellings.','While Dad cooked dinner, I cleared the table and write my spellings.','While Dad cooked dinner, I am clearing the table and writing my spellings.',7]];
   /* nominalisation: [verb/adjective, noun, wrong, level] */
   const NOM=[['decide','decision',['decidement','decidness','decition'],7],['explain','explanation',['explainment','explaination','explainness'],7],['arrive','arrival',['arrivement','arrivance','arrivation'],7],
     ['discover','discovery',['discoverment','discovertion','discoverance'],7],['kind','kindness',['kindment','kindity','kindtion'],7],['able','ability',['ablement','ableness','ablity'],7],['protect','protection',['protectment','protectness','protecsion'],7],
@@ -2239,7 +2304,17 @@ function textOf(h){try{const d=document.createElement('div');d.innerHTML=String(
   /* fractions are drawn as stacked spans: write them as n/d so the results read "8/20", not "820" (mixed numbers: "3 7/12") */
   d.querySelectorAll('.frac').forEach(f=>{const n=f.querySelector('.num'),dd=f.querySelector('.den');if(n&&dd)f.replaceWith(document.createTextNode(' '+n.textContent.trim()+'/'+dd.textContent.trim()+' '));});
   return (d.textContent||'').replace(/\s+/g,' ').trim();}catch(e){return String(h||'');}}
-function resultsSyncUrl(){if(Object.prototype.hasOwnProperty.call(window,'KIDS_HUB_RESULTS_SYNC_URL'))return window.KIDS_HUB_RESULTS_SYNC_URL||'';return (typeof RESULTS_SYNC_URL==='string'&&RESULTS_SYNC_URL)||'';}
+/* Test runs must not write to the Results Sheet (Dec 2026): automated browsers (Playwright/Selenium set navigator.webdriver),
+   headless browsers, and pages opened with ?test=1 / ?nosync=1 never sync to the Google Apps Script. A test that points the sync at
+   its own stand-in endpoint (window.KIDS_HUB_RESULTS_SYNC_URL = a non-Google URL) still syncs, so the sync tests keep working.
+   Real lessons (Safari/Chrome on the iPad or computer) are unaffected. */
+function isTestRun(){try{if(navigator.webdriver===true)return true;}catch(e){}
+  try{if(/HeadlessChrome|HeadlessChromium|PhantomJS/i.test(navigator.userAgent||''))return true;}catch(e){}
+  try{const q=new URLSearchParams(location.search);if(q.get('test')==='1'||q.get('nosync')==='1')return true;}catch(e){}
+  return false;}
+const isSheetUrl=u=>/^https:\/\/script\.google\.com\//i.test(String(u||''));
+function resultsSyncUrl(){const u=Object.prototype.hasOwnProperty.call(window,'KIDS_HUB_RESULTS_SYNC_URL')?(window.KIDS_HUB_RESULTS_SYNC_URL||''):((typeof RESULTS_SYNC_URL==='string'&&RESULTS_SYNC_URL)||'');
+  if(u&&isSheetUrl(u)&&isTestRun())return '';return u;}
 const OB_KEY='kidsHub.resultsOutbox',OB_MAX_AGE=21*864e5,OB_MAX_CHARS=48000,OB_MAX_ENTRIES=80;
 /* Lessons already in the results Sheet on 6 Dec 2026 (lesson dates, per child|page). One-time recovery from the browser's own
    saved days skips these and re-sends the other finished days since 25 Nov (flagged recovered:true). */
@@ -2656,6 +2731,189 @@ window.DAILY={get S(){return S;},get q(){return q;},get RUN(){return RUN;},get Q
   correctFill(){if(!q||q.example)return;if(q.kind==='choice'){q.chosen=q.answer;answer(true);return;}q.fields.forEach(f=>q.f[f.id]=String(q.answer[f.id]));refresh();answer(gradeEntry());},
   wrongFill(){if(!q||q.example)return;if(q.kind==='choice'){q.chosen=(q.answer+1)%q.choices.length;answer(false);return;}q.fields.forEach(f=>q.f[f.id]='999');answer(gradeEntry());},
   H,redoQ,pendingRedos,openReview,revList,revRecord,goSection,practiseSection,secProgress,setRNG:s=>{RNG=mulberry32(s);},gen:(id,l,sub)=>TOPICS[id].gen.call(TOPICS[id],H,l,sub),gradeEntry,same,activeFocus,weekFocus,syncLessonResult,resultsSyncUrl,flushOutbox,obRead,obRecover,OB_KEY,REC_SKIP,sydneyYmd,remindDate,showDadReminder,dadReminderHTML,needsBodyScanGate,bodyScanDoneFor,markBodyScanDone,bodyScanElapse,renderBodyScanGate,adaptState,clampOffset,offsetForDate,notchForDate,NOTCH_MAX,skillUpdate,rankWeak,tutorPlan,lessonPlan,resolveTeach,TUTOR,mistakeOf,skillKey,givenHTML,skillInfoK,srsDue,srsMissed,SRS_GAPS,canAsk,freezeOffsetForDate,itemLvl,adaptDecide,rollingFrom,lessonAdaptStats,prepareAdapt,setAdaptRating,flushAdaptSync,buildAdaptPending,LESSON_MS,textOf,resultItems,resultCtx};
+/* ---------- Alexia's focus, review and weak-skill hold (results review, 9 Dec 2026) ----------
+   Only added to Alexia's pages by the build scripts (Ethan's pages stay byte-for-byte unchanged).
+   ENGLISH (Alexia): reading comprehension becomes the main focus.
+     • The tutor's "Learn it" (worked example + guided questions) teaches reading comprehension whenever it would have
+       picked another topic, and comprehension is always one of the quick-check questions.
+     • "Sentence Types" only comes back through spaced review (items flagged sr): any other sentence-types question in the
+       lesson is swapped for reading comprehension (same section, same level, same question seed).
+     • Normal practice slots (new / mixed / fix-it / challenge / review) are topped up with reading comprehension until it
+       is the biggest topic of the lesson (at least a third of the scored questions), and no other topic has more.
+   MATHS (Alexia): her weak skills come back every lesson, each with a worked example straight before its first question:
+     simplifying fractions (eqfrac.simplify), 24-hour time and elapsed time (time24.to24 / time24.duration),
+     money totals and change (money.total / money.change), division with remainders (multdiv.div).
+     A skill already in the lesson (tutor, spaced review, mix…) is used where it is; otherwise one normal practice slot is
+     swapped for it. Question counts stay the same; only the worked examples (not scored) are added.
+   MATHS HOLD (Alexia, temporary, per weak skill): while a weak skill is not yet solid, its questions are made with the
+     difficulty offset capped at −1 (her offset on 9 Dec), so a step up of the lesson's offset does not make that skill harder.
+     Solid = right first try, without a hint, on WEAK_SOLID_DAYS (3) different lesson days from WEAK_HOLD_FROM (9 Dec 2026) on,
+     with no miss on or after the last of those days. Then the hold lifts for that skill by itself. Not a cap on levels. */
+(function(){
+const ENG=PAGEKEY()==='alexia|english',MATHS=PAGEKEY()==='alexia|maths';
+if(PLAYER!=='alexia'||(!ENG&&!MATHS))return;
+const isQ=it=>it&&it.kind!=='example';
+const scored=it=>isQ(it)&&!it.tg;
+/* ---------------- English ---------------- */
+const COMP='comprehension';
+function englishFocus(plan,date){
+  const items=plan.items;if(!Array.isArray(items))return plan;
+  const school=new Set(activeFocus(date).map(f=>f.topicId));
+  const teach=items.filter(it=>it.teach);
+  if(teach.length&&!teach.some(it=>it.tf)&&teach[0].t!==COMP&&!school.has(teach[0].t)){teachComp=skillKey(COMP,compSubFor(itemLvl(COMP,0,date),date,'teach'));teach.forEach(it=>{it.o=it.o||null;it.fc=1;it.fck=teachComp;it.t=COMP;it.sub=null;it.lvl=itemLvl(COMP,0,date);});}
+  const chk=items.filter(it=>it.chk);
+  if(chk.length&&!chk.some(it=>it.t===COMP)&&!school.size){
+    const c=chk.filter(it=>it.t!=='sentences').pop()||chk[chk.length-1];
+    if(c){c.t=COMP;c.sub=null;c.lvl=itemLvl(COMP,0,date);}}
+  const srsM=(()=>{try{return new Set(srsMissed(date));}catch(e){return new Set();}})();
+  items.forEach(it=>{if(!isQ(it)||it.t!=='sentences'||it.sr||school.has(it.t))return;
+    if(it.chk&&srsM.has(skillKey(it.t,it.sub)))return; /* spaced review: yesterday's sentence-types miss comes back in the quick check */
+    it.t=COMP;it.sub=null;});
+  /* top up comprehension in normal practice slots */
+  const pool=items.filter(scored);
+  const cnt=t=>pool.filter(it=>it.t===t).length;
+  const others=()=>{const m={};pool.forEach(it=>{if(it.t!==COMP&&TOPICS[it.t]&&!TOPICS[it.t].warm)m[it.t]=(m[it.t]||0)+1;});return m;};
+  const target=Math.ceil(pool.length/3);
+  const cand=items.map((it,i)=>[it,i]).filter(([it])=>scored(it)&&!it.chk&&!it.sr&&!it.guided&&it.t!==COMP&&TOPICS[it.t]&&!TOPICS[it.t].warm&&!['school','warm','teach'].includes(it.sec)&&!school.has(it.t));
+  const order={mix:0,review:0,new:1,fix:2,challenge:3,tough:3};
+  for(let guard=0;guard<40;guard++){
+    const m=others(),mx=Math.max(0,...Object.values(m));
+    if(cnt(COMP)>=target&&cnt(COMP)>mx)break;
+    /* take from the topic that has the most questions, latest slot first, preferring mix/review/new slots */
+    const big=Object.keys(m).sort((a,b)=>m[b]-m[a]||(a<b?-1:1))[0];
+    const pickFrom=cand.filter(([it])=>it.t===big).sort((a,b)=>(order[a[0].sec]||0)-(order[b[0].sec]||0)||b[1]-a[1]);
+    if(!pickFrom.length){const any=cand.filter(([it])=>it.t!==COMP);if(!any.length)break;pickFrom.push(any[any.length-1]);}
+    const [it]=pickFrom[pickFrom.length&&(order[pickFrom[0][0].sec]||0)===0?0:0];
+    it.t=COMP;it.sub=null;cand.splice(cand.findIndex(x=>x[0]===it),1);}
+  /* a comprehension item whose sub-skill does not exist at its level (e.g. "purpose" at level 0) cannot be generated, and the
+     engine then falls back to a warm-up spelling question: give it a reading sub-skill that exists at its level */
+  items.forEach(it=>{if(it.t!==COMP||it.kind==='example'&&!it.teach)return;const top=TOPICS[COMP];const LV=Math.min(it.lvl,top.maxL||3);
+    let subs=[];try{subs=top.subs(LV);}catch(e){}
+    if(it.sub&&subs.includes(it.sub))return;
+    const pref=['infer','literal','vocab','purpose'].filter(x=>subs.includes(x));const L=pref.length?pref:subs;
+    if(L.length)it.sub=L[Math.abs(hashStr(`${date}|comp|${it.qi!=null?it.qi:''}`))%L.length];});
+  plan.focusComp={n:cnt(COMP),of:pool.length};
+  return plan;}
+function compSubFor(lvl,date,salt){const top=TOPICS[COMP];const LV=Math.min(lvl,top.maxL||3);let subs=[];try{subs=top.subs(LV);}catch(e){}
+  const pref=['infer','literal','vocab','purpose'].filter(x=>subs.includes(x));const L=pref.length?pref:subs;
+  return L.length?L[Math.abs(hashStr(`${date}|comp|${salt}`))%L.length]:null;}
+let teachComp=null;
+/* after the quick check the tutor picks the skill to teach from the misses; on days where the planned Learn-it was moved to
+   reading comprehension (it.fc), keep it on reading comprehension unless the check singled out a school-focus skill */
+const _resolveTeach=resolveTeach;
+resolveTeach=function(R){const r=_resolveTeach.apply(this,arguments);
+  const fcIt=R&&R.items?R.items.find(it=>it.teach&&it.fc):null;const tc=teachComp||(fcIt&&fcIt.fck)||(fcIt?skillKey(COMP,compSubFor(itemLvl(COMP,0,R.date||TODAY),R.date||TODAY,'teach')):null);
+  try{if(ENG&&tc&&R&&R.teachSet&&fcIt){const school=new Set(activeFocus(R.date||TODAY).map(f=>f.topicId));
+    if(!school.has(String(R.teachSet.k).split('.')[0])&&String(R.teachSet.k).split('.')[0]!==COMP){const its=R.items.map((it,i)=>[it,i]).filter(([it])=>it.teach),answered=new Set((R.res||[]).map(r=>r.qi));
+      const [t,s]=tc.split('.');R.teachSet={k:tc,why:R.teachSet.why,was:R.teachSet.k};
+      its.forEach(([it,i])=>{if(answered.has(it.qi))return;it.t=t;it.sub=s||null;it.lvl=itemLvl(t,0,R.date||TODAY);});try{if(typeof QS!=='undefined'&&QS)QS=buildAll(R);}catch(e){}}}}catch(e){}
+  return r;};
+/* ---------------- Maths ---------------- */
+const WEAK_HOLD_FROM='2026-12-09',WEAK_SOLID_DAYS=3,WEAK_HOLD_OFFSET=-1;
+const WEAK=[{id:'simplify',t:'eqfrac',subs:['simplify','simp2']},
+  {id:'time24',t:'time24',subs:['to24','to12']},
+  {id:'elapsed',t:'time24',subs:['duration','dur24']},
+  {id:'money',t:'money',subs:['total','change']},
+  {id:'remainder',t:'multdiv',subs:['div']}];
+const weakOf=(t,s)=>WEAK.find(w=>w.t===t&&w.subs.includes(s||''))||null;
+function availSubs(t,lvl){const top=TOPICS[t];if(!top||!top.subs)return [];try{return top.subs(Math.min(lvl,top.maxL||3)).concat(top.subs(top.maxL||3));}catch(e){return [];}}
+function effLvl(it,date,w){const top=TOPICS[it.t];let lv=it.lvl;
+  if(MATHS&&w&&!weakSolid(w)){const off=offsetForDate(date||TODAY);if(off>WEAK_HOLD_OFFSET)lv=Math.max(0,lv-(off-WEAK_HOLD_OFFSET));}
+  return Math.min(lv,top.maxL||3);}
+/* sub-skills of topic t that really generate their own question type at level lvl (the generators quietly swap an unknown
+   sub for another one, e.g. base eqfrac has no "simplify" at level 0 and no Y5 "simp2" below level 5) */
+const SUBOK={};
+function subWorks(t,sub,lvl){const key=`${t}|${sub}|${lvl}`;if(key in SUBOK)return SUBOK[key];const top=TOPICS[t];let ok=false;const R0=RNG;
+  for(let a=0;a<4&&!ok;a++){try{RNG=mulberry32(hashStr(`subok|${key}|${a}`));const q=top.gen.call(top,H,lvl,sub);ok=!!q&&(q.sub||sub)===sub&&(t!=='multdiv'||sub!=='div'||/remainder/i.test(String(q.prompt||'')));}catch(e){}}
+  RNG=R0;return SUBOK[key]=ok;}
+function weakLevelOk(w,lvl){return w.subs.some(s=>subWorks(w.t,s,lvl));}
+function pickWeakSub(w,lvl,date){const ok=w.subs.filter(s=>subWorks(w.t,s,lvl));const L=ok.length?ok:w.subs;
+  return L[Math.abs(hashStr(`${date}|${w.id}`))%L.length];}
+function mathsReview(plan,date){
+  const items=plan.items;if(!Array.isArray(items))return plan;
+  const school=new Set(activeFocus(date).map(f=>f.topicId));
+  const used=new Set();items.forEach((it,i)=>used.add(it.qi!=null?it.qi:i));
+  let nx=30000;const alloc=()=>{while(used.has(nx))nx++;used.add(nx);return nx++;};
+  const out=[];const placed=[];
+  const claimed=new Set();
+  /* only normal practice slots: the quick check stays a check (no worked example before it) and the tutor's guided Learn-it
+     questions already follow their own worked example */
+  const practice=it=>scored(it)&&!it.chk&&!it.teach&&!it.guided&&!['check','teach','warm'].includes(it.sec)&&!(TOPICS[it.t]&&TOPICS[it.t].warm);
+  const findExisting=w=>{for(let i=0;i<items.length;i++){const it=items[i];if(!practice(it)||claimed.has(i)||it.t!==w.t)continue;
+    if(it.sub&&w.subs.includes(it.sub))return i;}
+    for(let i=0;i<items.length;i++){const it=items[i];if(!practice(it)||claimed.has(i)||it.t!==w.t)continue;if(!it.sub)return i;}return -1;};
+  const swapOrder={fix:0,review:0,mix:1,challenge:2,tough:2,new:3};
+  const findSwap=()=>{let best=-1,bs=99;for(let i=items.length-1;i>=0;i--){const it=items[i];
+    if(!scored(it)||claimed.has(i)||it.chk||it.sr||it.guided||it.teach||school.has(it.t)||it.sec==='school'||it.sec==='warm'||it.sec==='teach')continue;
+    if(TOPICS[it.t]&&TOPICS[it.t].warm)continue;if(weakOf(it.t,it.sub))continue;
+    const s=swapOrder[it.sec]!=null?swapOrder[it.sec]:5;if(s<bs){bs=s;best=i;}}return best;};
+  const slot={};const swapped=[];
+  WEAK.forEach(w=>{let i=findExisting(w);let sw=false;
+    if(i<0){i=findSwap();sw=true;}
+    if(i<0)return;claimed.add(i);slot[w.id]={i,sw};});
+  WEAK.forEach(w=>{const s=slot[w.id];if(!s)return;const it=items[s.i];
+    if(s.sw){it.o=it.o||null;it.t=w.t;it.up=0;it.lvl=itemLvl(w.t,0,date);}
+    it.wk=w.id;
+    /* the review question must really be this weak skill: keep its sub if that sub generates this skill at the slot's level, else
+       pick another sub of the skill that does, else (rare) use the nearest level where the skill exists */
+    const LV=effLvl(it,date,w);    if(!(it.sub&&w.subs.includes(it.sub)&&subWorks(it.t,it.sub,LV))){const ok=w.subs.filter(x=>subWorks(it.t,x,LV));
+      if(ok.length)it.sub=ok[Math.abs(hashStr(`${date}|${w.id}`))%ok.length];
+      else{const order=[];for(let d=1;d<=9;d++){if(LV+d<=9)order.push(LV+d);if(LV-d>=0)order.push(LV-d);}
+        outer:for(const L of order){for(const x of w.subs){if(subWorks(it.t,x,L)){it.sub=x;it.wkl=L;break outer;}}}}}
+    });
+  const exBefore={};WEAK.forEach(w=>{const s=slot[w.id];if(s)exBefore[s.i]=w;});
+  items.forEach((it,i)=>{const w=exBefore[i];
+    if(w){const qi=alloc();out.push({sec:it.sec,t:it.t,sub:it.sub,lvl:it.lvl,kind:'example',wx:1,wk:w.id,qi,lq:qi,wkl:it.wkl});placed.push(w.id);}
+    out.push(it);});
+  plan.items=out;plan.weakReview=placed;return plan;}
+/* worked example for a weak skill: a fresh question of that skill with its answer and method */
+function weakExample(it,date){const k=skillKey(it.t,it.sub),info=skillInfoK(k),top=TOPICS[it.t];let q=null;
+  for(let a=0;a<6&&!q;a++){try{RNG=mulberry32(hashStr(`${PLAYER}|${date}|weakex|${k}|${a}`));const lv=it.wkl!=null&&holdRunOk()?it.wkl:heldLvl(it,it.lvl,it.sub);q=top.gen.call(top,H,lv,it.sub);if(q&&(q.sub||it.sub)!==it.sub)q=null;}catch(e){q=null;}}
+  if(!q)return {example:true,html:`<p>${esc(top&&top.blurb||'')}</p>`};
+  const ans=q.kind==='choice'?q.choices[q.answer]:q.layout.replace(/\[\[(\w+)\]\]/g,(m,id)=>`<b>${esc(q.answer[id]||'')}</b>`);
+  const s=S.skills&&S.skills[k],top1=s&&s.mis?Object.entries(s.mis).sort((a,b)=>b[1]-a[1])[0]:null;
+  const watch=top1&&typeof MX!=='undefined'?MX.label(top1[0]):'';
+  return {example:true,wx:1,k,html:`<div class="teachex"><p class="teachskill">🔁 Back for review: <b>${esc(info.label)}</b></p>
+   <div class="exq"><div class="exprompt">${q.prompt}</div>${q.vis?`<div class="vis">${q.vis}</div>`:''}</div>
+   <div class="exans">✅ Answer: ${ans}</div>
+   <div class="exhow"><b>👣 How to do it</b>${revSteps(q.explain)}${q.hint?`<div class="small">💡 Tip: ${q.hint}</div>`:''}</div>
+   ${watch?`<div class="exwatch">⚠️ Watch out for this slip: ${esc(watch.charAt(0).toLowerCase()+watch.slice(1))}.</div>`:''}
+   <p class="small">Next: try one yourself.</p></div>`};}
+/* ---------------- weak-skill hold ---------------- */
+function weakSolid(w){try{const W=S.weakHold&&S.weakHold[w.id];if(!W)return false;const ds=(W.ok||[]).filter(d=>d>=WEAK_HOLD_FROM).sort();
+  if(ds.length<WEAK_SOLID_DAYS)return false;const last=ds[ds.length-1];return !(W.miss&&W.miss>=last);}catch(e){return false;}}
+/* record first-try results on weak skills: right without a hint counts that day; a miss resets */
+const _skillUpdate=skillUpdate;
+skillUpdate=function(k,ok,hint,mis,d){const r=_skillUpdate.apply(this,arguments);
+  try{if(MATHS&&d){const [t,s]=String(k).split('.');const w=weakOf(t,s);if(w){if(!S.weakHold||typeof S.weakHold!=='object')S.weakHold={};
+    const W=S.weakHold[w.id]||(S.weakHold[w.id]={ok:[],miss:null});
+    if(ok&&!hint){if(W.ok.indexOf(d)<0){W.ok.push(d);W.ok.sort();if(W.ok.length>6)W.ok=W.ok.slice(-6);}}
+    else if(!ok){if(!W.miss||d>W.miss)W.miss=d;}}}}catch(e){}
+  return r;};
+/* lessons started on an older build keep their saved questions: the hold only applies to lessons planned by this build */
+const holdRunOk=()=>{try{return !(typeof RUN!=='undefined'&&RUN&&Array.isArray(RUN.items))||!!RUN.afv;}catch(e){return true;}};
+function heldLvl(it,lvl,sub){if(!MATHS||!holdRunOk())return lvl;const w=weakOf(it.t,sub);if(!w||weakSolid(w))return lvl;
+  const off=offsetForDate(it.date||TODAY);if(off<=WEAK_HOLD_OFFSET)return lvl;
+  return Math.max(0,lvl-(off-WEAK_HOLD_OFFSET));}
+/* ---------------- wiring ---------------- */
+const _lessonPlan=lessonPlan;
+lessonPlan=function(date,variant){const p=_lessonPlan(date,variant);try{if(p&&!p.alexiaFocus){p.alexiaFocus=1;if(ENG)englishFocus(p,date);if(MATHS)mathsReview(p,date);}}catch(e){window.DAILY_ERRORS.push('alexiaFocus '+e);}return p;};
+const _makeQ=makeQ;
+makeQ=function(it,date,variant,idx,sigs){
+  if(it&&it.kind==='example'&&it.wx)return weakExample(it,date);
+  if(!MATHS||!it||it.kind==='example')return _makeQ(it,date,variant,idx,sigs);
+  if(it.wkl!=null&&it.wk&&holdRunOk()){const q=_makeQ(Object.assign({},it,{lvl:it.wkl}),date,variant,idx,sigs);return q;}
+  const w0=it.sub?weakOf(it.t,it.sub):null;
+  if(w0){const lv=heldLvl(Object.assign({date},it),it.lvl,it.sub);if(lv!==it.lvl){const q=_makeQ(Object.assign({},it,{lvl:lv}),date,variant,idx,sigs);if(q)q.held=1;return q;}}
+  const q=_makeQ(it,date,variant,idx,sigs);
+  if(q&&!it.sub&&q.sub){const w=weakOf(it.t,q.sub);if(w){const lv=heldLvl(Object.assign({date},it),it.lvl,q.sub);
+    if(lv!==it.lvl){const q2=_makeQ(Object.assign({},it,{lvl:lv,sub:q.sub}),date,variant,idx,sigs);if(q2){q2.held=1;return q2;}}}}
+  return q;};
+const _newRunAF=newRun;
+newRun=function(variant,extra,p){const R=_newRunAF(variant,extra,p);try{if(p&&p.alexiaFocus)R.afv=1;}catch(e){}return R;};
+if(window.DAILY){window.DAILY.newRun=newRun;window.DAILY.lessonPlan=lessonPlan;window.DAILY.makeQ=makeQ;window.DAILY.ALEXIA_WEAK=WEAK;window.DAILY.skillUpdate=skillUpdate;window.DAILY.weakSolid=weakSolid;}
+})();
+
 /* ---------- Holiday lesson length (Dec 2026 school holidays) ----------
    Per-child lesson-length multiplier: Alexia = 2 (holiday lessons twice as long), Ethan = 1 (unchanged).
    To go back to the normal length after the holidays (NSW returns late Jan / early Feb 2027), set alexia:1 here and rebuild.

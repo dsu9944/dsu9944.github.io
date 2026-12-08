@@ -628,6 +628,14 @@ function skillInfo(page,topic,k){const t=topic||{},sub=String(k||'').split('.').
  add('affixes',{root:'Greek and Latin roots|EN3-SPELL-01',sfxclass:'Suffixes that change word class|EN3-SPELL-01',buildw:'Building words from their meaning|EN3-VOCAB-01',assim:'not-prefixes in-/im-/il-/ir-|EN3-SPELL-01'});
  add('comprehension',{pronref:'Cohesion: what a pronoun refers to|EN3-RECOM-01',connect:'Cohesion: text connectives|EN3-CWT-01',chain:'Cohesion: avoiding repetition (word chains)|EN3-CWT-01',order:'Cohesion: sentence order|EN3-CWT-01'});
 })();
+/* Alexia's maths, Year 5 → early Year 6 for the topics that stopped at level 3 (levels 4–9, Dec 2026): NSW Stage 3 outcomes */
+(function(){const M=SKILL_MAP['alexia|maths'];const add=(t,o)=>{M[t]=Object.assign(M[t]||{},o);};
+ add('decline',{read3:'Reading decimals to thousandths on a number line|MA3-RN-02',between:'Decimals between two decimals|MA3-RN-02',place:'Place value of decimals|MA3-RN-02',neg:'Negative numbers (temperature and comparing)|MA3-NSM-01'});
+ add('money',{best:'Best buy (unit price)|MA3-RN-02',budget:'Money problems (totals and change)|MA3-AR-01',split:'Sharing money and unit costs|MA3-RN-02',profit:'Profit and loss|MA3-AR-01'});
+ add('chance',{expect:'Expected outcomes|MA3-CHAN-01',compl:'Complementary events|MA3-CHAN-01',scale:'The chance scale (0 to 1)|MA3-CHAN-01',outcomes2:'Counting outcomes (two stages)|MA3-CHAN-01',twodice:'Two dice: sums and outcomes|MA3-CHAN-01'});
+ add('data',{dot:'Dot plots (mode, range, count)|MA3-DATA-01',twoway:'Two-way tables|MA3-DATA-01',piepct:'Pie chart percentages|MA3-DATA-02',mean:'Mean (average)|MA3-DATA-01'});
+ add('nets',{fevn:'Faces, edges, vertices of prisms and pyramids|MA3-3DS-01',cross:'Cross-sections of prisms|MA3-3DS-01',namen:'Naming prisms and pyramids|MA3-3DS-01',euler:'Euler’s rule (F + V − E = 2)|MA3-3DS-01'});
+})();
 
 /* ===== Mistake map (Dec 2026): a wrong answer that matches a known misconception gets a name and one short, specific line.
    Rules read plain text (question, answer given, correct answer), the same text that is synced to the results Sheet, so the
@@ -690,6 +698,19 @@ const MX=(()=>{
    return g[0]*k[1]===g[1]*k[0]&&gcd(g[0],g[1])>1?`${g[0]}/${g[1]} is equal, but both numbers can still be divided by ${gcd(g[0],g[1])}. Keep going (or divide by the biggest number that goes into both).`:null;}},
  {id:'pct_divided_by_pct',label:'Divided by the percentage number',on:['percent.of'],test:c=>{const m=c.prompt.match(/(\d+)%\s*of\s*(\d+)/);if(!m)return null;
    return num(c.given)===+m[2]/+m[1]?`${m[1]}% means ${m[1]} out of every 100. Find 1% (÷ 100) or 10% first, then build up.`:null;}},
+ {id:'decimal_place_digit',label:'Gave the digit, not its value',on:['decline.place'],test:c=>{const m=String(c.prompt).replace(/<[^>]+>/g,' ').match(/value of the\s+(\d)\s+in/i);if(!m)return null;
+   return String(c.given).trim()===m[1]&&String(c.correct).trim()!==m[1]?`That is the digit itself. Its value depends on the place: tenths, hundredths or thousandths after the point.`:null;}},
+ {id:'negative_drop_up',label:'Went up the number line when the temperature dropped',on:['decline.neg'],test:c=>{
+   const sn=s=>parseFloat(String(s||'').replace(/[−–]/g,'-').match(/-?\d+(\.\d+)?/)?.[0]);const m=String(c.prompt).replace(/<[^>]+>/g,'').replace(/[−–]/g,'-').match(/is (-?\d+)°C at sunset.*drops by (\d+)/);if(!m)return null;
+   return sn(c.given)===+m[1]+ +m[2]?`Drops means going down, to the left on the number line. Start at ${m[1].replace('-','−')} and count ${m[2]} steps down.`:null;}},
+ {id:'best_buy_total',label:'Compared total prices, not the price for one',on:['money.best'],test:c=>{
+   const m=String(c.prompt).replace(/<[^>]+>/g,'').replace(/\s+/g,' ').match(/Pack A: (\d+) \S+ for \$([\d.]+)\D+Pack B: (\d+) \S+ for \$([\d.]+)/);if(!m)return null;const A_=+m[2],B_=+m[4];if(A_===B_)return null;
+   const cheaperTotal=A_<B_?'pack a':'pack b';return low(c.given)===cheaperTotal?`The packs have different numbers of items. Divide each price by the number of items to get the price for one, then compare.`:null;}},
+ {id:'complement_same_event',label:'Gave the chance of the event, not of NOT the event',on:['chance.compl'],test:c=>{
+   const g=frac(c.given),r=frac(c.correct);if(!g||!r||g[1]!==r[1]||g[0]+r[0]!==r[1])return null;return `NOT means all the other marbles. Count the ones that are not that colour: ${r[0]} out of ${r[1]}.`;}},
+ {id:'mean_sum_only',label:'Added the scores but did not divide',on:['data.mean'],test:c=>{
+   const m=String(c.prompt).replace(/<[^>]+>/g,'').match(/scored ([\d, ]+) goals in (\d+)/);if(!m)return null;const v=m[1].split(',').map(x=>+x.trim()),s=v.reduce((a,b)=>a+b,0);
+   return num(c.given)===s&&s!==num(c.correct)?`${s} is the total. The mean shares the total equally: ${s} ÷ ${m[2]}.`:null;}},
  {id:'longer_decimal_bigger',label:'Thought more decimal digits means bigger',on:['decline.compare','thou.compare','decline.order','thou.order'],test:c=>{
    const dp=x=>{const m=String(x).match(/\d*\.(\d+)/);return m?m[1].length:0;},pad=(x,n)=>{const s=String(x);const d=dp(s);return d>=n?s:(d?s:s+'.')+'0'.repeat(n-d);};
    const say=(a,b)=>{const n=Math.max(dp(a),dp(b));return `More digits doesn't mean bigger. Line up the decimal points and fill the gaps with zeros: ${pad(a,n)} and ${pad(b,n)}. Then compare tenths first.`;};
@@ -1200,6 +1221,108 @@ const CFG_A={player:'alexia',name:'Alexia',theme:'alexia',year:'Year 4 → Year 
    t.subs=l=>l>=4?y.subs(l):s0(l);
    t.gen=function(Hh,l,sub){if(l>=4){const ys=y.subs(l),m=(MAP[t.id]||{})[sub];if(sub&&!ys.includes(sub)&&m)sub=m;sub=sub||pick(ys);let r=null;
       for(let a=0;a<3&&!r;a++){try{r=y.gen.call(this,Hh,l,sub);}catch(e){r=null;}}
+      if(r){r.sub=r.sub||sub;return r;}const ss=s0(3);return g0.call(this,Hh,3,ss.includes(sub)?sub:pick(ss));}
+     return g0.call(this,Hh,l,sub);};});
+})();
+
+/* ===== Alexia: Year 5 stretch levels, part 2 (Dec 2026) — topics that stopped at level 3 =====
+   Decimals on a number line, Money, Chance, Data and 3D objects, levels 4–9 (4–6 Year 5, 7–9 late Year 5 / early Year 6; NSW Stage 3).
+   Levels 0–3 unchanged. Every question has hint + hint2 and a worked explain. Integer maths only. */
+(function(){
+ const hi=l=>l>=7;const an=k=>/^[aeiou]/i.test(k)?'an':'a',An=k=>/^[aeiou]/i.test(k)?'An':'A';
+ const neg=n=>n<0?'−'+(-n):String(n);
+ const dotPlot=(vals,lo,hi_,title)=>{const W=520,m=30,n=hi_-lo+1,dx=(W-2*m)/(n-1);const cnt={};vals.forEach(v=>cnt[v]=(cnt[v]||0)+1);const Hh=Math.max(190,100+Math.max(...Object.values(cnt))*24);
+   let s=`<svg class="dot" viewBox="0 0 ${W} ${Hh}" aria-label="dot plot"><text x="${W/2}" y="24" text-anchor="middle" font-size="22" font-weight="bold" fill="#374151">${title}</text><line x1="${m}" y1="${Hh-40}" x2="${W-m}" y2="${Hh-40}" stroke="#1f2937" stroke-width="3"/>`;
+   for(let v=lo;v<=hi_;v++){const x=m+(v-lo)*dx;s+=`<line x1="${x}" y1="${Hh-46}" x2="${x}" y2="${Hh-34}" stroke="#1f2937" stroke-width="2"/><text x="${x}" y="${Hh-10}" text-anchor="middle" font-size="22" font-weight="bold">${v}</text>`;
+     for(let k=0;k<(cnt[v]||0);k++)s+=`<circle cx="${x}" cy="${Hh-58-k*24}" r="10" fill="#7c3aed"/>`;}
+   return s+'</svg>';};
+ const table=(head,rows)=>`<table class="sum ttab"><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map((c,i)=>i?`<td>${c}</td>`:`<th>${c}</th>`).join('')}</tr>`).join('')}</table>`;
+ const X={
+ decline:{subs:l=>['read3','compare','order','between','place','neg'],
+  gen(H,l,sub){
+   if(sub==='read3'){const lo=rnd(10,399)*10,v=lo+rnd(1,9);const line={lo,hi:lo+10,step:1,lab:'ends',marks:[{v}]};const F3=x=>D3(x,3),ans=D3(v,3);
+    return Object.assign({sub,prompt:'What decimal is the orange dot on?',vis:dl({lines:[line],unit:1000,fmt:F3}),hint:steps(`From ${F3(lo)} to ${F3(lo+10)} there are 10 small jumps, so each is one thousandth.`,`Start at ${F3(lo)} and count the small jumps to the dot.`),
+     hint2:steps(`The first two decimal places stay the same as ${F3(lo)}.`,'The number of small jumps is the thousandths digit (the 3rd place after the point).'),explain:`The dot is on <b>${ans}</b>.`+dl({lines:[Object.assign({},line,{lab:'all',highlight:v})],unit:1000,fmt:F3})},decE(ans));}
+   if(sub==='compare'){let a,b;for(let i=0;i<20;i++){const w=rnd(0,9);a=w*1000+rnd(1,99)*10;b=w*1000+rnd(100,999);if(chance(0.5)){a=w*1000+rnd(1,9)*100;b=w*1000+Math.floor(a%1000/100)*100-rnd(1,99);if(b<w*1000)b+=150;}if(a!==b)break;}
+    const s=chance(0.5)?[a,b]:[b,a];const k=cmpK(s[0],s[1]);
+    return Object.assign({sub,prompt:'Which sign goes in the circle?',vis:`<div class="cmp">${DEC(D3(s[0]),'huge')}<span class="qm">?</span>${DEC(D3(s[1]),'huge')}</div>`,hint:steps(`Give both three decimal places: ${D3(s[0],3)} and ${D3(s[1],3)}.`,'Compare the ones, then tenths, then hundredths, then thousandths.'),
+     hint2:steps(`Think of them as thousandths: ${s[0]%1000} and ${s[1]%1000} thousandths (same whole number).`,'Which is more? More digits does not mean bigger!'),explain:`${D3(s[0],3)} ${SIGNS[k]} ${D3(s[1],3)}. Line up the places: more digits doesn't mean bigger.`},signOpts(k));}
+   if(sub==='order'){const w=rnd(0,5),vals=new Set();while(vals.size<4){const t=pick([rnd(1,9)*100,rnd(1,99)*10,rnd(1,999)]);vals.add(w*1000+t);}const V=[...vals],big=chance(0.5),ans=big?Math.max(...V):Math.min(...V);
+    return Object.assign({sub,prompt:`Which decimal is the <b>${big?'largest':'smallest'}</b>?`,hint:steps('Give them all three decimal places.','Compare tenths first, then hundredths, then thousandths.'),hint2:steps(`With three places: ${V.map(v=>D3(v,3)).join(', ')}.`,`Now compare them like whole numbers of thousandths.`),explain:`With three places: ${V.map(v=>D3(v,3)).join(', ')}. The ${big?'largest':'smallest'} is <b>${D3(ans,3)}</b>.`},opts(D3(ans,3),V.filter(v=>v!==ans).map(v=>D3(v,3))));}
+   if(sub==='between'){const a=rnd(100,899)*10,b=a+10,m=a+rnd(1,9);const d=[D3(a-rnd(1,9),3),D3(b+rnd(1,9),3),D3(a+100+rnd(1,9),3)];
+    return Object.assign({sub,prompt:`Which decimal is <b>between</b> ${D3(a,2)} and ${D3(b,2)}?`,vis:'',hint:steps(`Write both with three places: ${D3(a,3)} and ${D3(b,3)}.`,'Which choice is bigger than the first and smaller than the second?'),hint2:steps(`Every number from ${D3(a+1,3)} to ${D3(b-1,3)} is between them.`,'Check the hundredths digit first, then the thousandths.'),explain:`${D3(a,3)} &lt; <b>${D3(m,3)}</b> &lt; ${D3(b,3)}.`},opts(D3(m,3),d));}
+   if(sub==='place'){let v,p,dig;for(let g=0;g<60;g++){v=rnd(1001,9999);p=rnd(1,3);dig=Math.floor(v/10**(3-p))%10;if(dig&&String(v).split(String(dig)).length===2)break;}if(!dig||String(v).split(String(dig)).length!==2)return null; /* the digit must appear only once, or "the 3 in 8.433" is ambiguous */const names=['','tenths','hundredths','thousandths'];const val=dig*10**(3-p);
+    return Object.assign({sub,prompt:`What is the value of the <b>${dig}</b> in <b>${D3(v,3)}</b>?`,hint:steps('Name the places after the point: tenths, hundredths, thousandths.',`Which place is the ${dig} in?`),hint2:steps(`The ${dig} is ${p===1?'1st':p===2?'2nd':'3rd'} after the point: ${names[p]}.`,`So it is worth ${dig} ${names[p]}.`),explain:`The ${dig} is in the ${names[p]} place: <b>${D3(val)}</b>.`},opts(D3(val),[1,2,3].filter(x=>x!==p).map(x=>D3(dig*10**(3-x))).concat([String(dig)])));}
+   /* negative numbers (temperatures) */
+   if(chance(0.5)){const t=rnd(-6,8),dn=rnd(3,12),a=t-dn;
+    return Object.assign({sub:'neg',prompt:`It is ${neg(t)}°C at sunset. Overnight the temperature drops by ${dn} degrees. What is the temperature now?`,vis:dl({lines:[{lo:-20,hi:10,step:1,lab:'all',marks:[{v:t}]}],unit:5,fmt:neg}),hint:steps(`Start at ${neg(t)} on the number line.`,`Count ${dn} steps to the left (colder).`),hint2:steps(t>0?`${t} steps takes you down to 0.`:'You are already at or below zero.',t>0?`Then ${dn-t} more steps below zero.`:`Keep counting left: ${neg(t)} − ${dn}.`),explain:`${neg(t)} − ${dn} = <b>${neg(a)}°C</b>.`},opts(neg(a)+'°C',[neg(-a)+'°C',neg(a+1)+'°C',neg(a-1)+'°C',neg(t+dn)+'°C'],{cls:'txt'}));}
+   const A=rnd(-9,-1),B=rnd(-9,4);if(A===B)return null;const k=cmpK(A,B);
+   return Object.assign({sub:'neg',prompt:'Which sign goes in the circle?',vis:`<div class="cmp">${DEC(neg(A),'huge')}<span class="qm">?</span>${DEC(neg(B),'huge')}</div>`+dl({lines:[{lo:-10,hi:5,step:1,lab:'all'}],unit:5,fmt:neg}),hint:steps('On a number line, numbers get bigger to the right.','Find both numbers on the line.'),hint2:steps('A negative number is less than zero.','The further left (more below zero), the smaller: −7 is less than −2.'),explain:`${neg(A)} is ${k===0?'to the left of':'to the right of'} ${neg(B)}, so ${neg(A)} ${SIGNS[k]} ${neg(B)}.`},signOpts(k));}},
+ money:{subs:l=>hi(l)?['best','budget','profit','discount']:['best','budget','split','discount'],
+  gen(H,l,sub){const ITEMS=['a book','a hat','a puzzle','a ball','a kite','a torch','a drink bottle','a pencil case'];
+   if(sub==='best'){for(let t=0;t<30;t++){const u1=rnd(30,120)*5,u2=u1+pick([-15,-10,-5,5,10,15])*(hi(l)?1:2),n1=pick([2,3,4,5]),n2=pick([3,4,5,6,8].filter(x=>x!==n1));if(u2<=0||u1===u2)continue;
+     const k=u1<u2?0:1,P=[n1*u1,n2*u2];
+     return Object.assign({sub,prompt:`Which is the <b>better buy</b>? <span class="story">🥤 Pack A: ${n1} drinks for <b>${money(P[0])}</b>. Pack B: ${n2} drinks for <b>${money(P[1])}</b>.</span>`,hint:steps('Work out the price of ONE drink in each pack.','The cheaper price per drink is the better buy.'),
+      hint2:steps(`Pack A: ${money(P[0])} ÷ ${n1}.`,`Pack B: ${money(P[1])} ÷ ${n2}.`),explain:`Pack A: ${money(u1)} each. Pack B: ${money(u2)} each. <b>Pack ${'AB'[k]}</b> is the better buy.`},fixedOpts(['Pack A','Pack B'],k));}return null;}
+   if(sub==='budget'){const have=pick([2000,5000,10000]),n=rnd(2,hi(l)?5:3),its=shuffle(ITEMS.slice()).slice(0,n),ps=its.map(()=>rnd(105,Math.floor(have/n/1.2)));const tot=ps.reduce((a,b)=>a+b,0);
+    return Object.assign({sub,prompt:`<span class="story">👛 ${NAME} has <b>${money(have)}</b>. She buys ${its.map((x,i)=>`${x} for <b>${money(ps[i])}</b>`).join(', ')}. How much money does she have left?</span>`,hint:steps('First add up what she spends.',`Then take that from ${money(have)}.`),hint2:steps(`Total spent: ${ps.map(money).join(' + ')}.`,'Line up the decimal points when you subtract.'),explain:`Spent ${ps.map(money).join(' + ')} = ${money(tot)}. ${money(have)} − ${money(tot)} = <b>${money(have-tot)}</b>.`},decE(money(have-tot).slice(1),{pre:'$'}));}
+   if(sub==='split'){const n=rnd(3,6),each=rnd(450,1999),tot=n*each;
+    return Object.assign({sub,prompt:`<span class="story">🍕 ${n} friends share a bill of <b>${money(tot)}</b> equally. How much does each person pay?</span>`,hint:steps(`Divide ${money(tot)} by ${n}.`,`Work in cents: ${tot}c ÷ ${n}.`),hint2:steps(`Try ${n} × ${money(each-each%100)} = ${money(n*(each-each%100))}.`,`Share what is left (${money(tot-n*(each-each%100))}) between ${n} too.`),explain:`${tot}c ÷ ${n} = ${each}c = <b>${money(each)}</b>.`},decE(money(each).slice(1),{pre:'$'}));}
+   if(sub==='profit'){const n=rnd(10,40),cost=rnd(20,80)*5,sell=cost+rnd(4,20)*5,costT=rnd(8,30)*100;const prof=n*sell-costT;if(prof<=0)return null;
+    return Object.assign({sub,prompt:`<span class="story">🧁 The class spends <b>${money(costT)}</b> on ingredients and sells ${n} cupcakes for <b>${money(sell)}</b> each. How much profit do they make?</span>`,hint:steps('Profit = money from sales − money spent.',`Sales: ${n} × ${money(sell)}.`),hint2:steps(`${n} × ${sell}c = ${n*sell}c = ${money(n*sell)}.`,`${money(n*sell)} − ${money(costT)}.`),explain:`Sales ${money(n*sell)} − costs ${money(costT)} = <b>${money(prof)}</b> profit.`},decE(money(prof).slice(1),{pre:'$'}));}
+   const pc=hi(l)?pick([15,30,35,40,60,75]):pick([10,20,25,30,40]);let p;do{p=rnd(8,90)*100;}while(p*pc%100!==0);const off=p*pc/100;
+   return Object.assign({sub:'discount',prompt:`<span class="story">🏷️ A bike costs <b>${money(p)}</b>. It is on sale with <b>${pc}% off</b>. What is the sale price?</span>`,hint:steps(...pcSteps(pc,p,money)[0],`Take that away from ${money(p)}.`),hint2:steps(...pcSteps(pc,p,money)[1],`Then ${money(p)} − the discount = the sale price.`),explain:`${pc}% of ${money(p)} = ${money(off)}. ${money(p)} − ${money(off)} = <b>${money(p-off)}</b>.`},decE(money(p-off).slice(1),{pre:'$'}));}},
+ chance:{subs:l=>hi(l)?['expect','compl','twodice','scale']:['expect','compl','scale','outcomes2'],
+  gen(H,l,sub){
+   if(sub==='expect'){const P=pick([['rolls a normal dice','roll a 4',6,1],['spins a spinner with 4 equal parts (1 is red)','land on red',4,1],['tosses a coin','get heads',2,1],['spins a spinner with 5 equal parts (2 are blue)','land on blue',5,2],['rolls a dice','roll an even number',6,3],['rolls a dice','roll a number greater than 4',6,2]]);const k=rnd(2,hi(l)?20:10)*P[2];const e=k*P[3]/P[2];
+    return Object.assign({sub,prompt:`${NAME} ${P[0]} <b>${k}</b> times. About how many times should she expect to ${P[1]}?`,hint:steps(`What is the chance on one go? ${P[3]} out of ${P[2]}.`,`Find ${F(P[3],P[2])} of ${k}.`),hint2:steps(`${k} ÷ ${P[2]} = ${k/P[2]}.`,`Multiply by ${P[3]}.`),explain:`${F(P[3],P[2])} of ${k} = <b>${e}</b> times (about — real results vary).`},num(e));}
+   if(sub==='compl'){const g=[rnd(1,6),rnd(1,6),rnd(1,5)],tot=g.reduce((a,b)=>a+b,0),C=[['red','#ef4444'],['blue','#3b82f6'],['green','#22c55e']],i=rnd(0,2);
+    return Object.assign({sub,prompt:`What is the probability of <b>NOT</b> taking a ${C[i][0]} marble? Write it as a fraction.`,vis:bagSVG(g.map((n,j)=>({col:C[j][1],n}))),hint:steps(`Count the marbles that are not ${C[i][0]}.`,`Write that out of the total (${tot}).`),hint2:steps(`P(${C[i][0]}) = ${g[i]}/${tot}.`,`P(not ${C[i][0]}) = 1 − ${g[i]}/${tot}.`),explain:`${tot-g[i]} of the ${tot} marbles are not ${C[i][0]}: <b>${F(tot-g[i],tot)}</b>.`,check:fracCheck(tot-g[i],tot)},fracE(tot-g[i],tot));}
+   if(sub==='scale'){const R=[['0','impossible'],['0.1','very unlikely'],['0.3','unlikely'],['0.5','even chance'],['0.8','likely'],['1','certain']];if(chance(0.5)){const i=rnd(0,5);
+     return Object.assign({sub,prompt:`The probability of an event is <b>${R[i][0]}</b>. Which word describes it best?`,hint:steps('Probabilities go from 0 (impossible) to 1 (certain).','0.5 is the middle: even chance.'),hint2:steps('Below 0.5 is unlikely; above 0.5 is likely.','Very close to 0 is very unlikely.'),explain:`${R[i][0]} → <b>${R[i][1]}</b>.`},fixedOpts(R.map(x=>x[1]),i));}
+    const n=pick([2,4,5,10,20,25]),k=rnd(1,n-1),pct=k*100/n;
+    return Object.assign({sub,prompt:`The probability of rain is <b>${F(k,n)}</b>. Write it as a percentage.`,hint:steps('A percentage is out of 100.',`Make ${F(k,n)} out of 100.`),hint2:steps(`${n} × ${100/n} = 100.`,`So multiply ${k} by ${100/n} too.`),explain:`${F(k,n)} = ${pct}/100 = <b>${pct}%</b>.`},num(pct,{post:'%'}));}
+   if(sub==='twodice'){const s=rnd(2,12),w=6-Math.abs(7-s);
+    return Object.assign({sub,prompt:`Two normal dice are rolled and the numbers are added. What is the probability the total is <b>${s}</b>? Write it as a fraction.`,vis:table(['+','1','2','3','4','5','6'],[1,2,3,4,5,6].map(a=>[a].concat([1,2,3,4,5,6].map(b=>a+b)))),hint:steps('There are 6 × 6 = 36 equally likely outcomes.',`Count the outcomes in the table that make ${s}.`),hint2:steps(`Look for ${s} in the table and count them.`,'Probability = that count out of 36.'),explain:`${w} of the 36 outcomes make ${s}: <b>${F(w,36)}</b>${gcd(w,36)>1?` (= ${F(w/gcd(w,36),36/gcd(w,36))} in simplest form)`:''}.`+table(['+','1','2','3','4','5','6'],[1,2,3,4,5,6].map(a=>[a].concat([1,2,3,4,5,6].map(b=>a+b===s?`<b style="color:#7c3aed">${a+b}</b>`:a+b)))),check:fracCheck(w,36)},fracE(w,36));}
+   const P=pick([['tossing a coin and rolling a dice',2,6],['spinning a 3-colour spinner and tossing a coin',3,2],['rolling two dice',6,6],['picking a day of the week and tossing a coin',7,2],['choosing one of 4 shirts and one of 3 hats',4,3],['choosing one of 5 drinks and one of 4 snacks',5,4],['spinning a 4-colour spinner and rolling a dice',4,6],['choosing one of 3 sizes and one of 5 flavours',3,5],['choosing one of 6 mains and one of 2 sides',6,2],['picking one of 8 books and one of 3 pens',8,3]]);
+   return Object.assign({sub:'outcomes2',prompt:`How many possible outcomes are there for <b>${P[0]}</b>?`,hint:steps('Count the outcomes for each part.','Each outcome of the first part can go with every outcome of the second.'),hint2:steps(`First part: ${P[1]} outcomes. Second part: ${P[2]}.`,'Multiply them (or draw a table and count).'),explain:`${P[1]} × ${P[2]} = <b>${P[1]*P[2]}</b> outcomes.`},num(P[1]*P[2]));}},
+ data:{subs:l=>hi(l)?['dot','twoway','piepct','mean']:['dot','twoway','piepct','col'],
+  gen(H,l,sub){
+   if(sub==='dot'){const lo=0,h=8,n=rnd(12,20),vals=[];const m=rnd(2,6);for(let i=0;i<n;i++)vals.push(Math.max(lo,Math.min(h,m+pick([-3,-2,-1,-1,0,0,0,1,1,2,3]))));const cnt={};vals.forEach(v=>cnt[v]=(cnt[v]||0)+1);
+    const mx=Math.max(...Object.values(cnt));const modes=Object.keys(cnt).filter(k=>cnt[k]===mx);const vis=dotPlot(vals,lo,h,'Books read in the holidays');const mode=pick(hi(l)?['mode','range','more']:['mode','count','more']);
+    if(mode==='mode'&&modes.length===1)return Object.assign({sub,prompt:'What is the <b>mode</b> (the most common number of books)?',vis,hint:steps('The mode is the value that appears most often.','Find the tallest stack of dots.'),hint2:steps('Count the dots above each number.','Which number has the most?'),explain:`${modes[0]} books has the most dots (${mx}). Mode = <b>${modes[0]}</b>.`},num(+modes[0]));
+    if(mode==='range'){const r=Math.max(...vals)-Math.min(...vals);return Object.assign({sub,prompt:'What is the <b>range</b> (highest − lowest)?',vis,hint:steps('Find the lowest value that has a dot, and the highest.','Range = highest − lowest.'),hint2:steps(`Lowest: ${Math.min(...vals)}. Highest: ${Math.max(...vals)}.`,'Subtract.'),explain:`${Math.max(...vals)} − ${Math.min(...vals)} = <b>${r}</b>.`},num(r));}
+    if(mode==='count'){return Object.assign({sub,prompt:'How many children were asked?',vis,hint:steps('Each dot is one child.','Count all the dots.'),hint2:steps('Count each stack, then add the stacks.','Check you counted every column.'),explain:`There are <b>${n}</b> dots.`},num(n));}
+    let t=rnd(3,6),c=vals.filter(v=>v>=t).length;for(let g=0;g<8&&(c===0||c===n);g++){t=rnd(3,6);c=vals.filter(v=>v>=t).length;}if(c===0||c===n)return null; /* never 0 or all: trivial */return Object.assign({sub,prompt:`How many children read <b>${t} or more</b> books?`,vis,hint:steps(`Find ${t} on the line.`,`Count the dots at ${t} and above.`),hint2:steps(`Count the dots on ${t}, ${t+1}, ${t+2} … up to 8.`,'Add them together.'),explain:`Dots at ${t} or more: <b>${c}</b>.`},num(c));}
+   if(sub==='twoway'){const a=[rnd(4,15),rnd(4,15)],b=[rnd(4,15),rnd(4,15)];const vis=table(['','Walk','Bus'],[['Year 5',a[0],a[1]],['Year 6',b[0],b[1]]]);const q=pick(hi(l)?['total','diff','fraction']:['total','col','diff']);
+    if(q==='total')return Object.assign({sub,prompt:'How many students were surveyed altogether?',vis,hint:steps('Add every number in the table.','There are four cells.'),hint2:steps(`Year 5: ${a[0]} + ${a[1]}.`,`Year 6: ${b[0]} + ${b[1]}. Add both rows.`),explain:`${a[0]} + ${a[1]} + ${b[0]} + ${b[1]} = <b>${a[0]+a[1]+b[0]+b[1]}</b>.`},num(a[0]+a[1]+b[0]+b[1]));
+    if(q==='col')return Object.assign({sub,prompt:'How many students <b>walk</b> to school (both years)?',vis,hint:steps('Find the Walk column.','Add the two numbers in it.'),hint2:steps(`Year 5 walk: ${a[0]}.`,`Year 6 walk: ${b[0]}.`),explain:`${a[0]} + ${b[0]} = <b>${a[0]+b[0]}</b>.`},num(a[0]+b[0]));
+    if(q==='diff'){if(a[1]===b[1])b[1]++;const bg=a[1]>b[1]?5:6,sm=11-bg;return Object.assign({sub,prompt:`How many more Year ${bg} students than Year ${sm} students catch the bus?`,vis,hint:steps('Find the Bus column.','Take the smaller from the larger.'),hint2:steps(`Year 5 bus: ${a[1]}. Year 6 bus: ${b[1]}.`,'Subtract.'),explain:`${Math.max(a[1],b[1])} − ${Math.min(a[1],b[1])} = <b>${Math.abs(a[1]-b[1])}</b>.`},num(Math.abs(a[1]-b[1])));}
+    const T=a[0]+a[1];return Object.assign({sub,prompt:'What fraction of Year 5 students catch the bus?',vis,hint:steps('Find the Year 5 row.','Bus out of all of Year 5.'),hint2:steps(`Year 5 total: ${a[0]} + ${a[1]} = ${T}.`,`Bus: ${a[1]}. Write ${a[1]} out of ${T}.`),explain:`<b>${F(a[1],T)}</b> of Year 5 catch the bus.`,check:fracCheck(a[1],T)},fracE(a[1],T));}
+   if(sub==='piepct'){const N=pick([20,40,60,80,120,200]),parts=pick([[50,25,25],[40,30,30],[20,30,50],[10,40,50],[25,25,50],[60,30,10]]);const nm=['⚽ soccer','🏊 swimming','🏀 basketball'];const i=rnd(0,2);
+    return Object.assign({sub,prompt:`${N} students chose their favourite sport. How many chose ${nm[i]}?`,vis:pieSVG(parts.map((p,j)=>({q:p/10,col:PAL[j]})),{den:10,labels:nm.map((s,j)=>`${s.split(' ')[0]} ${parts[j]}%`)}),hint:steps(`${nm[i]} is ${parts[i]}% of the pie.`,`Find ${parts[i]}% of ${N}.`),hint2:steps(`10% of ${N} is ${N/10}.`,`${parts[i]}% is ${parts[i]/10} × ${N/10}.`),explain:`${parts[i]}% of ${N} = <b>${parts[i]*N/100}</b>.`},num(parts[i]*N/100));}
+   if(sub==='mean'){const n=rnd(4,6),m=rnd(5,20);let v=[];for(let i=0;i<n-1;i++)v.push(m+rnd(-4,4));v.push(m*n-v.reduce((a,b)=>a+b,0));if(v[n-1]<1)return null;v=shuffle(v);
+    return Object.assign({sub,prompt:`${NAME} scored ${v.join(', ')} goals in ${n} netball games. What is her <b>mean</b> (average) score?`,hint:steps('Mean = total ÷ number of values.','Add all the scores first.'),hint2:steps(`Total: ${v.join(' + ')} = ${m*n}.`,`Divide by ${n}.`),explain:`${m*n} ÷ ${n} = <b>${m}</b>.`},num(m));}
+   return null;}},
+ nets:{subs:l=>hi(l)?['fevn','euler','cross','namen']:['fevn','cross','namen','net'],
+  gen(H,l,sub){const P=[['triangular',3],['square',4],['pentagonal',5],['hexagonal',6],['octagonal',8]];const [shp,n]=pick(hi(l)?P.slice(2):P.slice(0,4));const py=chance(0.5),k=`${shp} ${py?'pyramid':'prism'}`;
+   const S=py?[n+1,2*n,n+1]:[n+2,3*n,2*n];
+   if(sub==='fevn'){const w=rnd(0,2),W=['faces','edges','vertices'][w];
+    return Object.assign({sub,prompt:`How many <b>${W}</b> does ${an(k)} <b>${k}</b> have?`,vis:n<=5&&shp!=='octagonal'?'':'',hint:steps(py?`A pyramid has one ${shp} base (${n} sides) and triangles that meet at a point.`:`A prism has two ${shp} ends (${n} sides each) joined by rectangles.`,'Use the number of sides of the base to work it out.'),
+     hint2:steps(py?['Faces = base sides + 1.','Edges = base sides × 2.','Vertices = base sides + 1.'][w]:['Faces = end sides + 2.','Edges = end sides × 3.','Vertices = end sides × 2.'][w],`The base has ${n} sides.`),explain:`${An(k)} ${k} has ${S[0]} faces, ${S[1]} edges and ${S[2]} vertices. Answer: <b>${S[w]}</b>.`},num(S[w]));}
+   if(sub==='euler'){const w=rnd(0,2),W=['faces','edges','vertices'],G=W.filter((x,i)=>i!==w);
+    return Object.assign({sub,prompt:`A solid has <b>${S[(w+1)%3]} ${W[(w+1)%3]}</b> and <b>${S[(w+2)%3]} ${W[(w+2)%3]}</b>. Use Euler’s rule (F + V − E = 2) to find the number of <b>${W[w]}</b>.`,hint:steps('Euler’s rule works for every prism and pyramid: faces + vertices − edges = 2.','Put in the two numbers you know.'),hint2:steps(w===1?`E = F + V − 2.`:w===0?'F = 2 + E − V.':'V = 2 + E − F.','Work it out.'),explain:`F + V − E = ${S[0]} + ${S[2]} − ${S[1]} = 2, so ${W[w]} = <b>${S[w]}</b>.`},num(S[w]));}
+   if(sub==='cross'){const sh=pick(P.filter(x=>x[0]!=='octagonal'));const ans=sh[0]==='square'?'square':sh[0]==='triangular'?'triangle':sh[0]==='pentagonal'?'pentagon':'hexagon';
+    return Object.assign({sub,prompt:`A <b>${sh[0]} prism</b> is sliced parallel to its ends. What shape is the cross-section?`,hint:steps('A prism has the same cross-section all the way along.','It matches the shape of the ends.'),hint2:steps(`The ends of a ${sh[0]} prism are ${ans}s.`,'Slicing parallel to the ends gives a copy of that shape.'),explain:`The cross-section is the same as the ends: a <b>${ans}</b>.`},opts(ans,['rectangle','circle','triangle','square','pentagon','hexagon'].filter(x=>x!==ans).slice(0,3),{cls:'txt'}));}
+   if(sub==='namen'){const nice=py?`${n===8?'an octagon':n===3?'a triangle':n===4?'a square':`a ${['','','','','','pentagon','hexagon'][n]}`} base and ${n} triangular faces meeting at a point`:`two ${['','','','triangle','square','pentagon','hexagon','','octagon'][n]} ends joined by ${n} rectangles`;
+    return Object.assign({sub,prompt:`Which solid has <b>${nice}</b>?`,hint:steps('Triangles meeting at a point → pyramid. Two matching ends → prism.','Name it after the base or end shape.'),hint2:steps(py?'It comes to a point, so it is a pyramid.':'It has two matching ends, so it is a prism.',`The base/end shape has ${n} sides.`),explain:`It is ${an(k)} <b>${k}</b>.`},opts(k,[`${shp} ${py?'prism':'pyramid'}`].concat(P.filter(x=>x[0]!==shp).map(x=>`${x[0]} ${py?'pyramid':'prism'}`)).slice(0,3),{cls:'txt'}));}
+   return null;}}
+ };
+ const MAP={decline:{read:'read3',read3:'read3'},money:{total:'budget',change:'budget',times:'split',unit:'best'},chance:{words:'scale',prob:'compl',compare:'expect',outcomes:'outcomes2'},data:{col:'col',line:'dot',pie:'piepct'},nets:{name:'namen',net:'cross',fev:'fevn'}};
+ TOPICS_A.forEach(t=>{const y=X[t.id];if(!y)return;const g0=t.gen,s0=t.subs;t.maxL=9;
+   t.subs=l=>l>=4?y.subs(l):s0(l);
+   t.gen=function(Hh,l,sub){if(l>=4){const ys=y.subs(l),m=(MAP[t.id]||{})[sub];if(sub&&!ys.includes(sub)&&m)sub=typeof m==='function'?m(l):m;if(sub&&!ys.includes(sub))sub=pick(ys);sub=sub||pick(ys);let r=null;
+      for(let a=0;a<4&&!r;a++){try{r=y.gen.call(this,Hh,l,sub);}catch(e){r=null;}}
       if(r){r.sub=r.sub||sub;return r;}const ss=s0(3);return g0.call(this,Hh,3,ss.includes(sub)?sub:pick(ss));}
      return g0.call(this,Hh,l,sub);};});
 })();
@@ -1917,7 +2040,17 @@ function textOf(h){try{const d=document.createElement('div');d.innerHTML=String(
   /* fractions are drawn as stacked spans: write them as n/d so the results read "8/20", not "820" (mixed numbers: "3 7/12") */
   d.querySelectorAll('.frac').forEach(f=>{const n=f.querySelector('.num'),dd=f.querySelector('.den');if(n&&dd)f.replaceWith(document.createTextNode(' '+n.textContent.trim()+'/'+dd.textContent.trim()+' '));});
   return (d.textContent||'').replace(/\s+/g,' ').trim();}catch(e){return String(h||'');}}
-function resultsSyncUrl(){if(Object.prototype.hasOwnProperty.call(window,'KIDS_HUB_RESULTS_SYNC_URL'))return window.KIDS_HUB_RESULTS_SYNC_URL||'';return (typeof RESULTS_SYNC_URL==='string'&&RESULTS_SYNC_URL)||'';}
+/* Test runs must not write to the Results Sheet (Dec 2026): automated browsers (Playwright/Selenium set navigator.webdriver),
+   headless browsers, and pages opened with ?test=1 / ?nosync=1 never sync to the Google Apps Script. A test that points the sync at
+   its own stand-in endpoint (window.KIDS_HUB_RESULTS_SYNC_URL = a non-Google URL) still syncs, so the sync tests keep working.
+   Real lessons (Safari/Chrome on the iPad or computer) are unaffected. */
+function isTestRun(){try{if(navigator.webdriver===true)return true;}catch(e){}
+  try{if(/HeadlessChrome|HeadlessChromium|PhantomJS/i.test(navigator.userAgent||''))return true;}catch(e){}
+  try{const q=new URLSearchParams(location.search);if(q.get('test')==='1'||q.get('nosync')==='1')return true;}catch(e){}
+  return false;}
+const isSheetUrl=u=>/^https:\/\/script\.google\.com\//i.test(String(u||''));
+function resultsSyncUrl(){const u=Object.prototype.hasOwnProperty.call(window,'KIDS_HUB_RESULTS_SYNC_URL')?(window.KIDS_HUB_RESULTS_SYNC_URL||''):((typeof RESULTS_SYNC_URL==='string'&&RESULTS_SYNC_URL)||'');
+  if(u&&isSheetUrl(u)&&isTestRun())return '';return u;}
 const OB_KEY='kidsHub.resultsOutbox',OB_MAX_AGE=21*864e5,OB_MAX_CHARS=48000,OB_MAX_ENTRIES=80;
 /* Lessons already in the results Sheet on 6 Dec 2026 (lesson dates, per child|page). One-time recovery from the browser's own
    saved days skips these and re-sends the other finished days since 25 Nov (flagged recovered:true). */
@@ -2334,6 +2467,189 @@ window.DAILY={get S(){return S;},get q(){return q;},get RUN(){return RUN;},get Q
   correctFill(){if(!q||q.example)return;if(q.kind==='choice'){q.chosen=q.answer;answer(true);return;}q.fields.forEach(f=>q.f[f.id]=String(q.answer[f.id]));refresh();answer(gradeEntry());},
   wrongFill(){if(!q||q.example)return;if(q.kind==='choice'){q.chosen=(q.answer+1)%q.choices.length;answer(false);return;}q.fields.forEach(f=>q.f[f.id]='999');answer(gradeEntry());},
   H,redoQ,pendingRedos,openReview,revList,revRecord,goSection,practiseSection,secProgress,setRNG:s=>{RNG=mulberry32(s);},gen:(id,l,sub)=>TOPICS[id].gen.call(TOPICS[id],H,l,sub),gradeEntry,same,activeFocus,weekFocus,syncLessonResult,resultsSyncUrl,flushOutbox,obRead,obRecover,OB_KEY,REC_SKIP,sydneyYmd,remindDate,showDadReminder,dadReminderHTML,needsBodyScanGate,bodyScanDoneFor,markBodyScanDone,bodyScanElapse,renderBodyScanGate,adaptState,clampOffset,offsetForDate,notchForDate,NOTCH_MAX,skillUpdate,rankWeak,tutorPlan,lessonPlan,resolveTeach,TUTOR,mistakeOf,skillKey,givenHTML,skillInfoK,srsDue,srsMissed,SRS_GAPS,canAsk,freezeOffsetForDate,itemLvl,adaptDecide,rollingFrom,lessonAdaptStats,prepareAdapt,setAdaptRating,flushAdaptSync,buildAdaptPending,LESSON_MS,textOf,resultItems,resultCtx};
+/* ---------- Alexia's focus, review and weak-skill hold (results review, 9 Dec 2026) ----------
+   Only added to Alexia's pages by the build scripts (Ethan's pages stay byte-for-byte unchanged).
+   ENGLISH (Alexia): reading comprehension becomes the main focus.
+     • The tutor's "Learn it" (worked example + guided questions) teaches reading comprehension whenever it would have
+       picked another topic, and comprehension is always one of the quick-check questions.
+     • "Sentence Types" only comes back through spaced review (items flagged sr): any other sentence-types question in the
+       lesson is swapped for reading comprehension (same section, same level, same question seed).
+     • Normal practice slots (new / mixed / fix-it / challenge / review) are topped up with reading comprehension until it
+       is the biggest topic of the lesson (at least a third of the scored questions), and no other topic has more.
+   MATHS (Alexia): her weak skills come back every lesson, each with a worked example straight before its first question:
+     simplifying fractions (eqfrac.simplify), 24-hour time and elapsed time (time24.to24 / time24.duration),
+     money totals and change (money.total / money.change), division with remainders (multdiv.div).
+     A skill already in the lesson (tutor, spaced review, mix…) is used where it is; otherwise one normal practice slot is
+     swapped for it. Question counts stay the same; only the worked examples (not scored) are added.
+   MATHS HOLD (Alexia, temporary, per weak skill): while a weak skill is not yet solid, its questions are made with the
+     difficulty offset capped at −1 (her offset on 9 Dec), so a step up of the lesson's offset does not make that skill harder.
+     Solid = right first try, without a hint, on WEAK_SOLID_DAYS (3) different lesson days from WEAK_HOLD_FROM (9 Dec 2026) on,
+     with no miss on or after the last of those days. Then the hold lifts for that skill by itself. Not a cap on levels. */
+(function(){
+const ENG=PAGEKEY()==='alexia|english',MATHS=PAGEKEY()==='alexia|maths';
+if(PLAYER!=='alexia'||(!ENG&&!MATHS))return;
+const isQ=it=>it&&it.kind!=='example';
+const scored=it=>isQ(it)&&!it.tg;
+/* ---------------- English ---------------- */
+const COMP='comprehension';
+function englishFocus(plan,date){
+  const items=plan.items;if(!Array.isArray(items))return plan;
+  const school=new Set(activeFocus(date).map(f=>f.topicId));
+  const teach=items.filter(it=>it.teach);
+  if(teach.length&&!teach.some(it=>it.tf)&&teach[0].t!==COMP&&!school.has(teach[0].t)){teachComp=skillKey(COMP,compSubFor(itemLvl(COMP,0,date),date,'teach'));teach.forEach(it=>{it.o=it.o||null;it.fc=1;it.fck=teachComp;it.t=COMP;it.sub=null;it.lvl=itemLvl(COMP,0,date);});}
+  const chk=items.filter(it=>it.chk);
+  if(chk.length&&!chk.some(it=>it.t===COMP)&&!school.size){
+    const c=chk.filter(it=>it.t!=='sentences').pop()||chk[chk.length-1];
+    if(c){c.t=COMP;c.sub=null;c.lvl=itemLvl(COMP,0,date);}}
+  const srsM=(()=>{try{return new Set(srsMissed(date));}catch(e){return new Set();}})();
+  items.forEach(it=>{if(!isQ(it)||it.t!=='sentences'||it.sr||school.has(it.t))return;
+    if(it.chk&&srsM.has(skillKey(it.t,it.sub)))return; /* spaced review: yesterday's sentence-types miss comes back in the quick check */
+    it.t=COMP;it.sub=null;});
+  /* top up comprehension in normal practice slots */
+  const pool=items.filter(scored);
+  const cnt=t=>pool.filter(it=>it.t===t).length;
+  const others=()=>{const m={};pool.forEach(it=>{if(it.t!==COMP&&TOPICS[it.t]&&!TOPICS[it.t].warm)m[it.t]=(m[it.t]||0)+1;});return m;};
+  const target=Math.ceil(pool.length/3);
+  const cand=items.map((it,i)=>[it,i]).filter(([it])=>scored(it)&&!it.chk&&!it.sr&&!it.guided&&it.t!==COMP&&TOPICS[it.t]&&!TOPICS[it.t].warm&&!['school','warm','teach'].includes(it.sec)&&!school.has(it.t));
+  const order={mix:0,review:0,new:1,fix:2,challenge:3,tough:3};
+  for(let guard=0;guard<40;guard++){
+    const m=others(),mx=Math.max(0,...Object.values(m));
+    if(cnt(COMP)>=target&&cnt(COMP)>mx)break;
+    /* take from the topic that has the most questions, latest slot first, preferring mix/review/new slots */
+    const big=Object.keys(m).sort((a,b)=>m[b]-m[a]||(a<b?-1:1))[0];
+    const pickFrom=cand.filter(([it])=>it.t===big).sort((a,b)=>(order[a[0].sec]||0)-(order[b[0].sec]||0)||b[1]-a[1]);
+    if(!pickFrom.length){const any=cand.filter(([it])=>it.t!==COMP);if(!any.length)break;pickFrom.push(any[any.length-1]);}
+    const [it]=pickFrom[pickFrom.length&&(order[pickFrom[0][0].sec]||0)===0?0:0];
+    it.t=COMP;it.sub=null;cand.splice(cand.findIndex(x=>x[0]===it),1);}
+  /* a comprehension item whose sub-skill does not exist at its level (e.g. "purpose" at level 0) cannot be generated, and the
+     engine then falls back to a warm-up spelling question: give it a reading sub-skill that exists at its level */
+  items.forEach(it=>{if(it.t!==COMP||it.kind==='example'&&!it.teach)return;const top=TOPICS[COMP];const LV=Math.min(it.lvl,top.maxL||3);
+    let subs=[];try{subs=top.subs(LV);}catch(e){}
+    if(it.sub&&subs.includes(it.sub))return;
+    const pref=['infer','literal','vocab','purpose'].filter(x=>subs.includes(x));const L=pref.length?pref:subs;
+    if(L.length)it.sub=L[Math.abs(hashStr(`${date}|comp|${it.qi!=null?it.qi:''}`))%L.length];});
+  plan.focusComp={n:cnt(COMP),of:pool.length};
+  return plan;}
+function compSubFor(lvl,date,salt){const top=TOPICS[COMP];const LV=Math.min(lvl,top.maxL||3);let subs=[];try{subs=top.subs(LV);}catch(e){}
+  const pref=['infer','literal','vocab','purpose'].filter(x=>subs.includes(x));const L=pref.length?pref:subs;
+  return L.length?L[Math.abs(hashStr(`${date}|comp|${salt}`))%L.length]:null;}
+let teachComp=null;
+/* after the quick check the tutor picks the skill to teach from the misses; on days where the planned Learn-it was moved to
+   reading comprehension (it.fc), keep it on reading comprehension unless the check singled out a school-focus skill */
+const _resolveTeach=resolveTeach;
+resolveTeach=function(R){const r=_resolveTeach.apply(this,arguments);
+  const fcIt=R&&R.items?R.items.find(it=>it.teach&&it.fc):null;const tc=teachComp||(fcIt&&fcIt.fck)||(fcIt?skillKey(COMP,compSubFor(itemLvl(COMP,0,R.date||TODAY),R.date||TODAY,'teach')):null);
+  try{if(ENG&&tc&&R&&R.teachSet&&fcIt){const school=new Set(activeFocus(R.date||TODAY).map(f=>f.topicId));
+    if(!school.has(String(R.teachSet.k).split('.')[0])&&String(R.teachSet.k).split('.')[0]!==COMP){const its=R.items.map((it,i)=>[it,i]).filter(([it])=>it.teach),answered=new Set((R.res||[]).map(r=>r.qi));
+      const [t,s]=tc.split('.');R.teachSet={k:tc,why:R.teachSet.why,was:R.teachSet.k};
+      its.forEach(([it,i])=>{if(answered.has(it.qi))return;it.t=t;it.sub=s||null;it.lvl=itemLvl(t,0,R.date||TODAY);});try{if(typeof QS!=='undefined'&&QS)QS=buildAll(R);}catch(e){}}}}catch(e){}
+  return r;};
+/* ---------------- Maths ---------------- */
+const WEAK_HOLD_FROM='2026-12-09',WEAK_SOLID_DAYS=3,WEAK_HOLD_OFFSET=-1;
+const WEAK=[{id:'simplify',t:'eqfrac',subs:['simplify','simp2']},
+  {id:'time24',t:'time24',subs:['to24','to12']},
+  {id:'elapsed',t:'time24',subs:['duration','dur24']},
+  {id:'money',t:'money',subs:['total','change']},
+  {id:'remainder',t:'multdiv',subs:['div']}];
+const weakOf=(t,s)=>WEAK.find(w=>w.t===t&&w.subs.includes(s||''))||null;
+function availSubs(t,lvl){const top=TOPICS[t];if(!top||!top.subs)return [];try{return top.subs(Math.min(lvl,top.maxL||3)).concat(top.subs(top.maxL||3));}catch(e){return [];}}
+function effLvl(it,date,w){const top=TOPICS[it.t];let lv=it.lvl;
+  if(MATHS&&w&&!weakSolid(w)){const off=offsetForDate(date||TODAY);if(off>WEAK_HOLD_OFFSET)lv=Math.max(0,lv-(off-WEAK_HOLD_OFFSET));}
+  return Math.min(lv,top.maxL||3);}
+/* sub-skills of topic t that really generate their own question type at level lvl (the generators quietly swap an unknown
+   sub for another one, e.g. base eqfrac has no "simplify" at level 0 and no Y5 "simp2" below level 5) */
+const SUBOK={};
+function subWorks(t,sub,lvl){const key=`${t}|${sub}|${lvl}`;if(key in SUBOK)return SUBOK[key];const top=TOPICS[t];let ok=false;const R0=RNG;
+  for(let a=0;a<4&&!ok;a++){try{RNG=mulberry32(hashStr(`subok|${key}|${a}`));const q=top.gen.call(top,H,lvl,sub);ok=!!q&&(q.sub||sub)===sub&&(t!=='multdiv'||sub!=='div'||/remainder/i.test(String(q.prompt||'')));}catch(e){}}
+  RNG=R0;return SUBOK[key]=ok;}
+function weakLevelOk(w,lvl){return w.subs.some(s=>subWorks(w.t,s,lvl));}
+function pickWeakSub(w,lvl,date){const ok=w.subs.filter(s=>subWorks(w.t,s,lvl));const L=ok.length?ok:w.subs;
+  return L[Math.abs(hashStr(`${date}|${w.id}`))%L.length];}
+function mathsReview(plan,date){
+  const items=plan.items;if(!Array.isArray(items))return plan;
+  const school=new Set(activeFocus(date).map(f=>f.topicId));
+  const used=new Set();items.forEach((it,i)=>used.add(it.qi!=null?it.qi:i));
+  let nx=30000;const alloc=()=>{while(used.has(nx))nx++;used.add(nx);return nx++;};
+  const out=[];const placed=[];
+  const claimed=new Set();
+  /* only normal practice slots: the quick check stays a check (no worked example before it) and the tutor's guided Learn-it
+     questions already follow their own worked example */
+  const practice=it=>scored(it)&&!it.chk&&!it.teach&&!it.guided&&!['check','teach','warm'].includes(it.sec)&&!(TOPICS[it.t]&&TOPICS[it.t].warm);
+  const findExisting=w=>{for(let i=0;i<items.length;i++){const it=items[i];if(!practice(it)||claimed.has(i)||it.t!==w.t)continue;
+    if(it.sub&&w.subs.includes(it.sub))return i;}
+    for(let i=0;i<items.length;i++){const it=items[i];if(!practice(it)||claimed.has(i)||it.t!==w.t)continue;if(!it.sub)return i;}return -1;};
+  const swapOrder={fix:0,review:0,mix:1,challenge:2,tough:2,new:3};
+  const findSwap=()=>{let best=-1,bs=99;for(let i=items.length-1;i>=0;i--){const it=items[i];
+    if(!scored(it)||claimed.has(i)||it.chk||it.sr||it.guided||it.teach||school.has(it.t)||it.sec==='school'||it.sec==='warm'||it.sec==='teach')continue;
+    if(TOPICS[it.t]&&TOPICS[it.t].warm)continue;if(weakOf(it.t,it.sub))continue;
+    const s=swapOrder[it.sec]!=null?swapOrder[it.sec]:5;if(s<bs){bs=s;best=i;}}return best;};
+  const slot={};const swapped=[];
+  WEAK.forEach(w=>{let i=findExisting(w);let sw=false;
+    if(i<0){i=findSwap();sw=true;}
+    if(i<0)return;claimed.add(i);slot[w.id]={i,sw};});
+  WEAK.forEach(w=>{const s=slot[w.id];if(!s)return;const it=items[s.i];
+    if(s.sw){it.o=it.o||null;it.t=w.t;it.up=0;it.lvl=itemLvl(w.t,0,date);}
+    it.wk=w.id;
+    /* the review question must really be this weak skill: keep its sub if that sub generates this skill at the slot's level, else
+       pick another sub of the skill that does, else (rare) use the nearest level where the skill exists */
+    const LV=effLvl(it,date,w);    if(!(it.sub&&w.subs.includes(it.sub)&&subWorks(it.t,it.sub,LV))){const ok=w.subs.filter(x=>subWorks(it.t,x,LV));
+      if(ok.length)it.sub=ok[Math.abs(hashStr(`${date}|${w.id}`))%ok.length];
+      else{const order=[];for(let d=1;d<=9;d++){if(LV+d<=9)order.push(LV+d);if(LV-d>=0)order.push(LV-d);}
+        outer:for(const L of order){for(const x of w.subs){if(subWorks(it.t,x,L)){it.sub=x;it.wkl=L;break outer;}}}}}
+    });
+  const exBefore={};WEAK.forEach(w=>{const s=slot[w.id];if(s)exBefore[s.i]=w;});
+  items.forEach((it,i)=>{const w=exBefore[i];
+    if(w){const qi=alloc();out.push({sec:it.sec,t:it.t,sub:it.sub,lvl:it.lvl,kind:'example',wx:1,wk:w.id,qi,lq:qi,wkl:it.wkl});placed.push(w.id);}
+    out.push(it);});
+  plan.items=out;plan.weakReview=placed;return plan;}
+/* worked example for a weak skill: a fresh question of that skill with its answer and method */
+function weakExample(it,date){const k=skillKey(it.t,it.sub),info=skillInfoK(k),top=TOPICS[it.t];let q=null;
+  for(let a=0;a<6&&!q;a++){try{RNG=mulberry32(hashStr(`${PLAYER}|${date}|weakex|${k}|${a}`));const lv=it.wkl!=null&&holdRunOk()?it.wkl:heldLvl(it,it.lvl,it.sub);q=top.gen.call(top,H,lv,it.sub);if(q&&(q.sub||it.sub)!==it.sub)q=null;}catch(e){q=null;}}
+  if(!q)return {example:true,html:`<p>${esc(top&&top.blurb||'')}</p>`};
+  const ans=q.kind==='choice'?q.choices[q.answer]:q.layout.replace(/\[\[(\w+)\]\]/g,(m,id)=>`<b>${esc(q.answer[id]||'')}</b>`);
+  const s=S.skills&&S.skills[k],top1=s&&s.mis?Object.entries(s.mis).sort((a,b)=>b[1]-a[1])[0]:null;
+  const watch=top1&&typeof MX!=='undefined'?MX.label(top1[0]):'';
+  return {example:true,wx:1,k,html:`<div class="teachex"><p class="teachskill">🔁 Back for review: <b>${esc(info.label)}</b></p>
+   <div class="exq"><div class="exprompt">${q.prompt}</div>${q.vis?`<div class="vis">${q.vis}</div>`:''}</div>
+   <div class="exans">✅ Answer: ${ans}</div>
+   <div class="exhow"><b>👣 How to do it</b>${revSteps(q.explain)}${q.hint?`<div class="small">💡 Tip: ${q.hint}</div>`:''}</div>
+   ${watch?`<div class="exwatch">⚠️ Watch out for this slip: ${esc(watch.charAt(0).toLowerCase()+watch.slice(1))}.</div>`:''}
+   <p class="small">Next: try one yourself.</p></div>`};}
+/* ---------------- weak-skill hold ---------------- */
+function weakSolid(w){try{const W=S.weakHold&&S.weakHold[w.id];if(!W)return false;const ds=(W.ok||[]).filter(d=>d>=WEAK_HOLD_FROM).sort();
+  if(ds.length<WEAK_SOLID_DAYS)return false;const last=ds[ds.length-1];return !(W.miss&&W.miss>=last);}catch(e){return false;}}
+/* record first-try results on weak skills: right without a hint counts that day; a miss resets */
+const _skillUpdate=skillUpdate;
+skillUpdate=function(k,ok,hint,mis,d){const r=_skillUpdate.apply(this,arguments);
+  try{if(MATHS&&d){const [t,s]=String(k).split('.');const w=weakOf(t,s);if(w){if(!S.weakHold||typeof S.weakHold!=='object')S.weakHold={};
+    const W=S.weakHold[w.id]||(S.weakHold[w.id]={ok:[],miss:null});
+    if(ok&&!hint){if(W.ok.indexOf(d)<0){W.ok.push(d);W.ok.sort();if(W.ok.length>6)W.ok=W.ok.slice(-6);}}
+    else if(!ok){if(!W.miss||d>W.miss)W.miss=d;}}}}catch(e){}
+  return r;};
+/* lessons started on an older build keep their saved questions: the hold only applies to lessons planned by this build */
+const holdRunOk=()=>{try{return !(typeof RUN!=='undefined'&&RUN&&Array.isArray(RUN.items))||!!RUN.afv;}catch(e){return true;}};
+function heldLvl(it,lvl,sub){if(!MATHS||!holdRunOk())return lvl;const w=weakOf(it.t,sub);if(!w||weakSolid(w))return lvl;
+  const off=offsetForDate(it.date||TODAY);if(off<=WEAK_HOLD_OFFSET)return lvl;
+  return Math.max(0,lvl-(off-WEAK_HOLD_OFFSET));}
+/* ---------------- wiring ---------------- */
+const _lessonPlan=lessonPlan;
+lessonPlan=function(date,variant){const p=_lessonPlan(date,variant);try{if(p&&!p.alexiaFocus){p.alexiaFocus=1;if(ENG)englishFocus(p,date);if(MATHS)mathsReview(p,date);}}catch(e){window.DAILY_ERRORS.push('alexiaFocus '+e);}return p;};
+const _makeQ=makeQ;
+makeQ=function(it,date,variant,idx,sigs){
+  if(it&&it.kind==='example'&&it.wx)return weakExample(it,date);
+  if(!MATHS||!it||it.kind==='example')return _makeQ(it,date,variant,idx,sigs);
+  if(it.wkl!=null&&it.wk&&holdRunOk()){const q=_makeQ(Object.assign({},it,{lvl:it.wkl}),date,variant,idx,sigs);return q;}
+  const w0=it.sub?weakOf(it.t,it.sub):null;
+  if(w0){const lv=heldLvl(Object.assign({date},it),it.lvl,it.sub);if(lv!==it.lvl){const q=_makeQ(Object.assign({},it,{lvl:lv}),date,variant,idx,sigs);if(q)q.held=1;return q;}}
+  const q=_makeQ(it,date,variant,idx,sigs);
+  if(q&&!it.sub&&q.sub){const w=weakOf(it.t,q.sub);if(w){const lv=heldLvl(Object.assign({date},it),it.lvl,q.sub);
+    if(lv!==it.lvl){const q2=_makeQ(Object.assign({},it,{lvl:lv,sub:q.sub}),date,variant,idx,sigs);if(q2){q2.held=1;return q2;}}}}
+  return q;};
+const _newRunAF=newRun;
+newRun=function(variant,extra,p){const R=_newRunAF(variant,extra,p);try{if(p&&p.alexiaFocus)R.afv=1;}catch(e){}return R;};
+if(window.DAILY){window.DAILY.newRun=newRun;window.DAILY.lessonPlan=lessonPlan;window.DAILY.makeQ=makeQ;window.DAILY.ALEXIA_WEAK=WEAK;window.DAILY.skillUpdate=skillUpdate;window.DAILY.weakSolid=weakSolid;}
+})();
+
 /* ---------- Holiday lesson length (Dec 2026 school holidays) ----------
    Per-child lesson-length multiplier: Alexia = 2 (holiday lessons twice as long), Ethan = 1 (unchanged).
    To go back to the normal length after the holidays (NSW returns late Jan / early Feb 2027), set alexia:1 here and rebuild.
