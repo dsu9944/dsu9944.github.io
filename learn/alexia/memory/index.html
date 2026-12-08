@@ -852,6 +852,85 @@ window.addEventListener('pageshow',()=>{try{flushOutbox('pageshow');}catch(e){}}
 window.addEventListener('online',()=>{try{flushOutbox('online');}catch(e){}});
 setInterval(()=>{try{flushOutbox('timer');}catch(e){}},60000);
 window.MEM={get S(){return S;},get run(){return run;},TODAY,STORE,OB_KEY,buildSession,levelSpec,startRun,home,flushOutbox,obRead,BANK,LEVELS,CFG,streak};
+/* ---------- Holiday memory length (Dec 2026 school holidays), Alexia only ----------
+   MEM_ROUNDS_BY_CHILD: Alexia = 2 rounds back to back (about 10 minutes), Ethan = 1 (unchanged).
+   Set alexia:1 to go back to one 5-minute round after the holidays, then rebuild.
+   Round 2 uses the same level and technique with fresh items (items from round 1 are avoided where the level has a pool;
+   fixed-content levels such as the pegs 1–5 or a single memory-palace topic repeat their content, in a new order).
+   Level / clean-day logic: the first session of the day is counted once, after round 2. It is perfect only if both rounds
+   are perfect; any miss resets the clean-day count. Later sessions the same day are extra practice and never change the level.
+   One results payload (v3) is sent for the whole session, with rounds:2 and a per-round score. */
+const MEM_ROUNDS_BY_CHILD={alexia:2,ethan:1};
+const MEM_ROUNDS=Math.max(1,Math.round(+MEM_ROUNDS_BY_CHILD[PLAYER]||1));
+if(MEM_ROUNDS>1){
+  const _startRun=startRun,_finish=finish,_render=render,_home=home,_buildSession=buildSession,_showResults=showResults;
+  const idsOf=sess=>(sess&&sess.items||[]).concat(sess&&sess.more||[]).map(x=>x&&x.id).filter(Boolean);
+  /* build a session that avoids the given item ids: vary the attempt seed, and for pool levels temporarily mark the
+     round-1 ids as "seen" so pickN prefers other items; S.seen is restored straight afterwards */
+  function buildFresh(track,lvl,att,avoid){
+    const av=new Set(avoid||[]);let best=null,bestOv=Infinity;
+    const snap=JSON.stringify(S.seen||{});
+    try{
+      for(let k=1;k<=24;k++){
+        S.seen=JSON.parse(snap);av.forEach(id=>{const s=S.seen[id]||(S.seen[id]={n:0,m:0,d:''});s.n=(s.n||0)+1;s.m=0;});
+        const s=_buildSession(track,lvl,att+k); /* +k (not a multiple of a pool size) so story-chain / palace picks can move on */
+        const ids=idsOf(s),ov=ids.filter(id=>av.has(id)).length;
+        if(ov<bestOv){best=s;bestOv=ov;}
+        if(ov===0)break;}
+    }finally{S.seen=JSON.parse(snap);}
+    /* Test mode mixes stored items, missed ones first. A child who has only stored one round's worth would get the same
+       mix again, so swap round-1 items for other stored items (missed first, then stored, then anything in the bank). */
+    if(best&&best.kind==='test'&&bestOv>0){
+      try{const snap2=JSON.parse(snap);const r=mulberry(hash(`${PLAYER}|holiday-r2|${lvl}|${att}`));
+        const inRound2=new Set(idsOf(best));
+        const cands=shuffle(Object.keys(BANK).filter(id=>!av.has(id)&&!inRound2.has(id)&&/^(peg|sp|f|fm|kw|sq|pa|pl)\./.test(id)),r)
+          .sort((a,b)=>{const A=snap2[a],B=snap2[b];const ra=A?(A.m>0?0:1):2,rb=B?(B.m>0?0:1):2;return ra-rb;});
+        const swap=it=>{if(!it||!av.has(it.id)||!cands.length)return it;const id=cands.shift();try{const n=BANK[id](r,'auto');return n||it;}catch(e){return it;}};
+        best.items=best.items.map(swap);if(!best.keep)best.more=best.more.map(swap);
+        const all=best.items.concat(best.more);best.chk=best.check==='order'?[]:(best.keep?all:shuffle(all,r));
+      }catch(e){}}
+    return best;}
+  startRun=function(track){
+    _startRun(track);
+    if(run&&track==='main'){run.rounds=MEM_ROUNDS;run.round=1;saveRun();render();}};
+  function startRound2(){
+    const r=run;if(!r)return;
+    r.r1={ans:r.ans.slice(),sess:r.sess,ids:idsOf(r.sess)};
+    let s=null;try{s=buildFresh(r.track,r.lvl,r.att,r.r1.ids);}catch(e){s=null;}
+    if(!s)s=_buildSession(r.track,r.lvl,r.att+1000);
+    r.round=2;r.sess=s;r.ans=[];r.idx=0;r.y=null;r.phase='bridge';saveRun();render();}
+  finish=function(){
+    if(run&&run.rounds>1&&run.track==='main'&&(run.round||1)===1){clearTimers();startRound2();return;}
+    let info=null;
+    if(run&&run.r1){const a1=run.r1.ans,a2=run.ans.slice();run.ans=a1.concat(a2);
+      info=[{score:a1.filter(x=>x.ok).length,total:a1.length},{score:a2.filter(x=>x.ok).length,total:a2.length}];}
+    _finish();
+    try{if(info&&lastRes){lastRes.rounds=info;const h=$('#resultsCard h2');if(h&&!document.getElementById('roundScores')){const d=document.createElement('div');d.className='small';d.id='roundScores';d.style.textAlign='center';
+      d.textContent=info.map((x,i)=>`Round ${i+1}: ${x.score} / ${x.total}`).join(' · ');h.insertAdjacentElement('afterend',d);}}}catch(e){}};
+  function roundTag(){if(!run||!(run.rounds>1)||run.track!=='main'||run.phase==='y')return;
+    const d=document.createElement('div');d.className='roundtag';d.id='roundTag';d.style.cssText='text-align:center;font-weight:800;color:var(--main);margin:0 0 8px';
+    d.textContent=`Round ${run.round||1} of ${run.rounds}`+(run.round===2?' · new items, same technique':'');
+    const h=$('#pbody');if(h)h.insertBefore(d,h.firstChild);}
+  function rBridge(){
+    clearTimers();show('play');stepsUI();topbar();
+    const a=run.r1?run.r1.ans:[],sc=a.filter(x=>x.ok).length;
+    $('#pbody').innerHTML=`<div style="text-align:center"><div style="font-size:3rem">🧠</div>
+     <h2 style="margin:4px 0;color:var(--main)">Round 1 of ${run.rounds} done!</h2>
+     <p style="font-size:1.2rem">You remembered <b>${sc} / ${a.length}</b> in round 1.</p>
+     <p class="small">Next: <b>Round 2</b>, with new items using the same technique.</p>
+     <div class="row" style="justify-content:center;margin-top:12px"><button class="btn huge" id="r2Btn">Start round 2 ➜</button></div></div>`;
+    $('#r2Btn').onclick=()=>{sfx('tap');go('teach');};}
+  render=function(){
+    if(run&&run.phase==='bridge'){rBridge();return;}
+    _render();roundTag();};
+  try{window.MEM.buildFresh=buildFresh;}catch(e){}
+  home=function(){_home();try{document.querySelectorAll('#homeBody .small').forEach(el=>{if(el.textContent.indexOf('About 5 minutes')>=0)el.textContent=el.textContent.replace('About 5 minutes',`About ${5*MEM_ROUNDS} minutes (${MEM_ROUNDS} rounds)`);});}catch(e){}};
+  /* results: show each round's score */
+  showResults=function(res){_showResults(res);try{if(res&&res.rounds&&res.rounds.length>1){const h=$('#resultsCard h2');if(h){const d=document.createElement('div');d.className='small';d.id='roundScores';d.style.textAlign='center';
+      d.textContent=res.rounds.map((x,i)=>`Round ${i+1}: ${x.score} / ${x.total}`).join(' · ');h.insertAdjacentElement('afterend',d);}}}catch(e){}};
+  /* results screen: per-round scores (syncResult builds its payload explicitly, so the Sheet payload is unchanged) */
+}
+
 home();
 try{flushOutbox('load');}catch(e){}
 
