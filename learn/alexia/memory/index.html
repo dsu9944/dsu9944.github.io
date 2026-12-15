@@ -121,6 +121,26 @@ textarea{font:inherit;width:100%;min-height:110px;border:3px solid var(--line);b
 .med-own{margin-top:6px}
 .med-text{width:100%;max-width:540px;box-sizing:border-box;font:inherit;font-size:1.1rem;border:3px solid var(--line);border-radius:14px;padding:10px}
 @media (max-width:420px){.med-title{font-size:1.3rem}.med-explain{font-size:1.08rem}.med-q{font-size:1.15rem}}
+/* ST-15 embedded learning videos (staged) */
+.vidoffer{max-width:760px;margin:0 auto 10px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+.vidoffer .vidmeta{font-size:.88rem;color:#57534e}
+.vidbox{background:#fffbeb;border:3px solid #fcd34d;border-radius:18px;padding:10px 12px;max-width:760px;margin:0 auto;text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px}
+.vidbox h3{margin:0;color:#92400e;font-size:1.2rem;line-height:1.25}
+.vidbox .vidmeta{font-size:.92rem;color:#57534e;margin:0}
+.vidbox{margin-bottom:12px}
+.vidframe{position:relative;width:min(100%,calc(40vh * 16 / 9),560px);aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}
+.vidframe iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.vidbox .row{justify-content:center;flex-wrap:wrap;gap:8px}
+.vidmem{margin:8px auto 4px;max-width:640px;text-align:center}
+.vidmem .vidbox{margin-top:8px}
+.vidmem .vidframe{width:min(100%,calc(44vh * 16 / 9),560px)}
+@media (max-height:520px){.vidframe{width:min(100%,calc(44vh * 16 / 9),520px)}}
+.hintvid{margin-top:8px;display:flex;flex-flow:row wrap;justify-content:center;align-items:center;gap:3px 10px;text-align:center}
+.hintvid .vidmeta{font-size:.82rem;color:#57534e}
+.hintvid .hintvidbox{margin:4px 0 0;padding:8px 10px;gap:6px;width:100%}
+.hintvid .vidframe{width:min(100%,calc(30vh * 16 / 9),440px)}
+.hintvid .btn{padding:4px 12px;font-size:.95rem}
+.hintvid .vidmeta{font-size:.78rem}
 </style>
 </head>
 <body class="alexia">
@@ -1284,6 +1304,44 @@ try{if(typeof startLesson==='function'){const _sl=startLesson;startLesson=functi
 /* the pages' own show() only knows their own sections: hide the card whenever another screen is shown */
 try{const _show=show;show=function(id){if(id!=='medCard'){const m=document.getElementById('medCard');if(m)m.classList.add('hidden');}return _show.apply(this,arguments);};}catch(e){}
 try{window.KIDS_HUB_MEDITATION={needed:medNeeded,doneToday:medDoneToday,date:medDate,topicIndex:medTopicIndex,topics:medTopics,key:medKey,state:()=>MED,render:medRender,kind:MED_KIND,start:MED_START};}catch(e){}
+})();
+
+/* ---------- ST-15: embedded learning videos on the memory page (staged, Dec 2026) ----------
+   On the memory "teach" screen (✨ New step / 🔁 Quick reminder), an optional "Watch a short video" button:
+     • Memory palace stages (stage 6, and test mode stage 7 which uses a route): Sprouts, "The Memory Palace : Can You Do It?"
+     • Every other stage: Sprouts, "Chunking: Learning Technique for Better Memory"
+   The player is only loaded when the child taps the button, and closes again with "Close video". Nothing is scored.
+   Session timer: unchanged; it keeps counting while the teach screen is open, as it does today. */
+(function(){
+const MV={
+ palace:{id:'p9IOqd1LpkA',t:'The Memory Palace : Can You Do It?',ch:'Sprouts',len:'3:35'},
+ chunk:{id:'hydCdGLAh00',t:'Chunking: Learning Technique for Better Memory',ch:'Sprouts',len:'3:33'}
+};
+function mvEsc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function mvClip(){try{if(!run)return null;if(run.track==='own')return MV.chunk;const L=levelSpec(run.track,run.lvl);const sn=stageNum(L);return (sn===6||sn===7)?MV.palace:MV.chunk;}catch(e){return MV.chunk;}}
+function mvAdd(){
+  try{
+    if(!run||run.phase!=='teach')return;
+    const host=$('#pbody');if(!host||host.querySelector('#vidMemWrap'))return;
+    const v=mvClip();if(!v)return;
+    const wrap=document.createElement('div');wrap.className='vidmem';wrap.id='vidMemWrap';
+    wrap.innerHTML='<button class="btn ghost" id="vidMemBtn" data-vid="'+mvEsc(v.id)+'">🎬 Watch a short video: '+mvEsc(v.t)+' (optional)</button><div id="vidMemSlot"></div>';
+    const banner=host.querySelector('.banner');const row=host.querySelector('.row:last-of-type');
+    if(banner)banner.insertAdjacentElement('afterend',wrap);else if(row)host.insertBefore(wrap,row);else host.appendChild(wrap);
+    const btn=wrap.querySelector('#vidMemBtn'),slot=wrap.querySelector('#vidMemSlot');
+    btn.onclick=()=>{try{sfx('tap');}catch(e){}
+      slot.innerHTML='<div class="vidbox" id="vidBox" data-vid="'+mvEsc(v.id)+'" data-why="memory">'+
+       '<h3>🎬 '+mvEsc(v.t)+'</h3><p class="vidmeta">'+mvEsc(v.ch)+' · '+mvEsc(v.len)+' · watching is optional</p>'+
+       '<div class="vidframe"><iframe id="vidFrame" src="https://www.youtube-nocookie.com/embed/'+encodeURIComponent(v.id)+'?rel=0&modestbranding=1&playsinline=1" title="'+mvEsc(v.t)+'" playsinline allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>'+
+       '<div class="row"><button class="btn green" id="vidClose">Close video ✓</button></div></div>';
+      btn.classList.add('hidden');
+      slot.querySelector('#vidClose').onclick=()=>{slot.innerHTML='';btn.classList.remove('hidden');try{sfx('tap');}catch(e){}};
+    };
+  }catch(e){}
+}
+const _renderVid=render;
+render=function(){const r=_renderVid.apply(this,arguments);mvAdd();return r;};
+try{window.KIDS_HUB_VIDEOS={page:'memory',clips:MV,clip:mvClip};}catch(e){}
 })();
 
 home();

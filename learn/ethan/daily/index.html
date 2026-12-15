@@ -236,6 +236,26 @@ svg.mab{flex:none;max-width:100%}
 .med-own{margin-top:6px}
 .med-text{width:100%;max-width:540px;box-sizing:border-box;font:inherit;font-size:1.1rem;border:3px solid var(--line);border-radius:14px;padding:10px}
 @media (max-width:420px){.med-title{font-size:1.3rem}.med-explain{font-size:1.08rem}.med-q{font-size:1.15rem}}
+/* ST-15 embedded learning videos (staged) */
+.vidoffer{max-width:760px;margin:0 auto 10px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+.vidoffer .vidmeta{font-size:.88rem;color:#57534e}
+.vidbox{background:#fffbeb;border:3px solid #fcd34d;border-radius:18px;padding:10px 12px;max-width:760px;margin:0 auto;text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px}
+.vidbox h3{margin:0;color:#92400e;font-size:1.2rem;line-height:1.25}
+.vidbox .vidmeta{font-size:.92rem;color:#57534e;margin:0}
+.vidbox{margin-bottom:12px}
+.vidframe{position:relative;width:min(100%,calc(40vh * 16 / 9),560px);aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}
+.vidframe iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.vidbox .row{justify-content:center;flex-wrap:wrap;gap:8px}
+.vidmem{margin:8px auto 4px;max-width:640px;text-align:center}
+.vidmem .vidbox{margin-top:8px}
+.vidmem .vidframe{width:min(100%,calc(44vh * 16 / 9),560px)}
+@media (max-height:520px){.vidframe{width:min(100%,calc(44vh * 16 / 9),520px)}}
+.hintvid{margin-top:8px;display:flex;flex-flow:row wrap;justify-content:center;align-items:center;gap:3px 10px;text-align:center}
+.hintvid .vidmeta{font-size:.82rem;color:#57534e}
+.hintvid .hintvidbox{margin:4px 0 0;padding:8px 10px;gap:6px;width:100%}
+.hintvid .vidframe{width:min(100%,calc(30vh * 16 / 9),440px)}
+.hintvid .btn{padding:4px 12px;font-size:.95rem}
+.hintvid .vidmeta{font-size:.78rem}
 </style>
 </head>
 <body class="ethan">
@@ -2705,6 +2725,136 @@ try{if(typeof startLesson==='function'){const _sl=startLesson;startLesson=functi
 /* the pages' own show() only knows their own sections: hide the card whenever another screen is shown */
 try{const _show=show;show=function(id){if(id!=='medCard'){const m=document.getElementById('medCard');if(m)m.classList.add('hidden');}return _show.apply(this,arguments);};}catch(e){}
 try{window.KIDS_HUB_MEDITATION={needed:medNeeded,doneToday:medDoneToday,date:medDate,topicIndex:medTopicIndex,topics:medTopics,key:medKey,state:()=>MED,render:medRender,kind:MED_KIND,start:MED_START};}catch(e){}
+})();
+
+/* ---------- ST-15: embedded learning videos (staged, Dec 2026) ----------
+   Curated short clips (youtube-nocookie, rel=0, modestbranding, playsinline), offered as an OPTIONAL extra
+   straight BEFORE a worked example:
+     • the tutor's "Learn it" worked example, when that skill/topic has a clip (new or difficult topics);
+     • the worked example at the start of a "New topic" or "From school today" section;
+     • Alexia's weak-skill review worked examples ("Back for review").
+   A small "🎬 Watch a short video … (optional)" button sits ABOVE the worked example on the same screen. The player is
+   only loaded when the child taps it, and opens above the worked example; "Hide video" removes it again. The worked
+   example and its "Got it" button are unchanged and always available, so watching is optional and nothing is scored.
+   Nothing is loaded from YouTube unless the child chooses to watch.
+   Lesson timer: it runs as normal while the worked example (with the optional video above it) is on screen, exactly as
+   the worked example is timed today. No separate video step is added. */
+(function(){
+const VID_PAGE=(typeof PAGEKEY==='function'?PAGEKEY():'')||'';
+const V={
+ simp:{id:'WPimvspI0_c',t:'Fractions in lowest terms (simplifying fractions)',ch:'Khan Academy',len:'5:42'},
+ eqf:{id:'N1X0vf5PUz4',t:'Intro to equivalent fractions',ch:'Khan Academy',len:'4:18'},
+ addf:{id:'5juto2ze8Lg',t:'Adding and Subtracting Fractions',ch:'Math Antics',len:'4:22'},
+ t24:{id:'iK1CUKzKB3c',t:'12 Hr and 24 Hr clock',ch:'Khan Academy India - English',len:'4:44'},
+ el24:{id:'PrnaeyTGOiM',t:'Finding the end time for a movie in 24 hour time',ch:'Khan Academy',len:'2:35'},
+ elap:{id:'qSE1Z5F_vrU',t:'Time differences',ch:'Khan Academy',len:'4:03'},
+ rem:{id:'BIGX05Mp5nw',t:'Dividing numbers: intro to remainders',ch:'Khan Academy',len:'2:23'},
+ amoney:{id:'gGkpgHFoO6I',t:'Australian Money: Calculating Change',ch:'Learn and Play Online!',len:'6:55'},
+ acomp:{id:'ATrH1mGMJ0E',t:'Finding the Main Idea: Reading Comprehension Lesson for Students',ch:'McGraw Hill PreK-12',len:'2:13'},
+ apost:{id:'My6oGvkHnfY',t:'When to use apostrophes',ch:'TED-Ed',len:'3:14'},
+ infer:{id:'JdaD2FZQFEY',t:'Making Inferences',ch:'GrammarSongs by Melissa',len:'6:08'},
+ simil:{id:'uoSBVNUO2LU',t:'Similes and Metaphors',ch:'TheBazillions',len:'3:00'},
+ affix:{id:'H2Z4p0au1yk',t:'Prefix or Suffix?',ch:'TheBazillions',len:'3:13'},
+ speech:{id:'s8a19kuole0',t:'Using Speech Marks',ch:'EasyTeaching',len:'5:06'},
+ pval:{id:'1ACa-NW8-TU',t:'Ones, Tens, & Hundreds (place value)',ch:'Khan Academy Kids',len:'0:50'},
+ efrac:{id:'Z3SyYL60ELQ',t:'Fractions for Kids (Halves & Fourths) with Shapes',ch:'Khan Academy Kids',len:'3:11'},
+ etime:{id:'w9QK_4vrnJ0',t:'The Telling Time Song',ch:'Scratch Garden',len:'3:00'},
+ emoney:{id:'Djfb0EAROTg',t:'The Money Song (Australian coins)',ch:'Scratch Garden',len:'3:42'},
+ emult:{id:'gzFbUZ8VjEg',t:'Equal Groups Multiplication Song',ch:'Numberock',len:'3:11'},
+ ediv:{id:'0b4beyJ4oG4',t:'Sharing Equally',ch:'MatholiaChannel',len:'2:42'},
+ ecomp:{id:'s2nds6OFUFE',t:'Main Idea & Key Details for Kids (Reading Detective)',ch:"Mrs. Randall's Reading Island",len:'4:45'},
+ eplur:{id:'lD1OaD4FBqM',t:'Plurals -s -es',ch:'Nessy',len:'1:51'},
+ epast:{id:'jxl28KQOHy4',t:"Adding '-ed' - Past Tense Verbs",ch:'Nessy',len:'2:18'},
+ esyn:{id:'1uAs44DbHE4',t:"Synonyms and Antonyms (children's song)",ch:"Casey's Clever Cookies",len:'2:37'},
+ eapos:{id:'OyI8xH2CXsw',t:'Apostrophes - When To Use Them',ch:'Nessy',len:'1:58'},
+ enva:{id:'CxrxUyxMnxA',t:'Adjectives, Nouns, Verbs',ch:'Nessy',len:'2:08'},
+ econj:{id:'I-_IuR22gbQ',t:'Conjunctions Explained',ch:'CENTURY Tech',len:'2:32'},
+ ephon:{id:'6p4hRbPQC2w',t:'Silent Letters',ch:'Nessy',len:'2:16'}
+};
+/* topic -> clip (or {sub: clip, '*': clip}); per page */
+const MAP={
+ 'alexia|maths':{eqfrac:{simplify:'simp',simp2:'simp','*':'eqf'},addfrac:'addf',time24:{duration:'elap',dur24:'el24','*':'t24'},money:'amoney',multdiv:{div:'rem'}},
+ 'alexia|english':{comprehension:'acomp',apostrophe:'apost',figurative:'simil',affixes:'affix',speech:'speech'},
+ 'ethan|maths':{placeval:'pval',fractions:'efrac',time:'etime',money:'emoney',muldiv:{share:'ediv',divide:'ediv','*':'emult'}},
+ 'ethan|english':{comp:'ecomp',plurals:'eplur',past:'epast',synant:'esyn',contract:'eapos',affix:'eapos',wordclass:'enva',conj:'econj',phonics:'ephon'}
+};
+const WEAKV={simplify:'simp',time24:'t24',elapsed:'elap',money:'amoney',remainder:'rem'};
+function vidEsc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function vidForTopic(t,sub){const m=(MAP[VID_PAGE]||{})[t];if(!m)return null;if(typeof m==='string')return V[m]||null;const k=(sub&&m[sub])||m['*'];return k?V[k]||null:null;}
+function vidForExample(it,qq){
+  if(!it||!qq||!qq.example)return null;
+  if(it.wx&&it.wk&&WEAKV[it.wk])return {v:V[WEAKV[it.wk]],why:'weak'};
+  const sub=it.sub||null;
+  if(it.teach||it.sec==='teach'){const v=vidForTopic(it.t,sub);return v?{v,why:'learn'}:null;}
+  if(it.sec==='new'){const v=vidForTopic(it.t,sub);return v?{v,why:'new'}:null;}
+  if(it.sec==='school'){const v=vidForTopic(it.t,sub);return v?{v,why:'school'}:null;}
+  return null;}
+function vidSrc(v){return 'https://www.youtube-nocookie.com/embed/'+encodeURIComponent(v.id)+'?rel=0&modestbranding=1&playsinline=1';}
+function vidBtnHTML(v,why){
+  const head=why==='weak'?'Watch a short video first (optional)':'Watch a short video about this (optional)';
+  return `<div class="vidoffer" id="vidOffer" data-vid="${vidEsc(v.id)}" data-why="${vidEsc(why)}"><button class="btn ghost" id="vidOpen" type="button">🎬 ${head}</button><span class="vidmeta">${vidEsc(v.t)} · ${vidEsc(v.ch)} · ${vidEsc(v.len)}</span></div>`;}
+function vidBoxHTML(v,why){
+  return `<div class="vidbox" id="vidBox" data-vid="${vidEsc(v.id)}" data-why="${vidEsc(why)}">
+   <h3>🎬 ${vidEsc(v.t)}</h3>
+   <p class="vidmeta">${vidEsc(v.ch)} · ${vidEsc(v.len)} · watching is optional</p>
+   <div class="vidframe"><iframe id="vidFrame" src="${vidSrc(v)}" title="${vidEsc(v.t)}" playsinline allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+   <div class="row"><button class="btn ghost small" id="vidHide" type="button">Hide video ✕</button></div>
+  </div>`;}
+let VID_STATS={offered:0,opened:0,hidden:0};
+function vidMaybeShow(){
+  try{
+    if(typeof RUN==='undefined'||!RUN||typeof q==='undefined'||!q||!q.example)return;
+    const it=q.it;const f=vidForExample(it,q);if(!f)return;
+    const stage=$('#stage'),ex=stage&&stage.querySelector('.example');if(!ex||stage.querySelector('#vidOffer'))return;
+    ex.insertAdjacentHTML('beforebegin',vidBtnHTML(f.v,f.why));
+    VID_STATS.offered++;
+    $('#vidOpen').onclick=()=>{const off=$('#vidOffer');if(!off||$('#vidBox'))return;
+      off.insertAdjacentHTML('afterend',vidBoxHTML(f.v,f.why));off.classList.add('vidopen');$('#vidOpen').classList.add('hidden');VID_STATS.opened++;
+      try{sfx('tap');}catch(e){}
+      $('#vidHide').onclick=()=>{const b=$('#vidBox');if(b)b.remove();off.classList.remove('vidopen');$('#vidOpen').classList.remove('hidden');VID_STATS.hidden++;try{sfx('tap');}catch(e){};};
+      try{const b=$('#vidBox');if(b)b.scrollIntoView({behavior:'smooth',block:'nearest'});}catch(e){}};
+  }catch(e){try{window.DAILY_ERRORS.push('video '+e);}catch(_){}}}
+const _nextVid=next;
+next=function(){const r=_nextVid.apply(this,arguments);vidMaybeShow();return r;};
+try{window.KIDS_HUB_VIDEOS={page:VID_PAGE,clips:V,map:MAP[VID_PAGE]||{},weak:WEAKV,forExample:vidForExample,stats:()=>VID_STATS,layout:'above-example'};}catch(e){}
+
+/* ---------- ST-15 addition: optional video link inside the hint (Dec 2026) ----------
+   When a hint is shown on a practice question (the child taps "💡 Hint", or the guided-practice hint shows by itself)
+   and that question's topic has a clip, a small "🎬 Watch a short video (optional)" button is added at the bottom of the
+   hint box. The hint text is unchanged. Nothing loads from YouTube until the button is tapped; then the same
+   youtube-nocookie player opens inline inside the hint, with "Hide video". It is never scored and never touches the queue.
+   Questions whose topic has no clip get no button. */
+function vidForQuestion(){
+  try{
+    if(typeof q==='undefined'||!q||q.example||!q.it)return null;
+    const it=q.it;
+    if(it.wx&&it.wk&&WEAKV[it.wk])return V[WEAKV[it.wk]]||null;
+    return vidForTopic(it.t,q.sub||it.sub||null);
+  }catch(e){return null;}}
+function hintVidRefit(){try{if(typeof mabFitAll==='function')requestAnimationFrame(()=>{try{mabFitAll();}catch(e){}});}catch(e){}}
+function hintVidHTML(v){
+  return '<div class="hintvid" id="hintVid" data-vid="'+vidEsc(v.id)+'"><button class="btn ghost small" id="hintVidOpen" type="button">🎬 Watch a short video (optional)</button><span class="vidmeta">'+vidEsc(v.t)+' · '+vidEsc(v.ch)+' · '+vidEsc(v.len)+'</span></div>';}
+function hintVidBoxHTML(v){
+  return '<div class="vidbox hintvidbox" id="hintVidBox" data-vid="'+vidEsc(v.id)+'"><p class="vidmeta">🎬 '+vidEsc(v.t)+' · '+vidEsc(v.ch)+' · '+vidEsc(v.len)+' · watching is optional</p>'+
+   '<div class="vidframe"><iframe id="hintVidFrame" src="'+vidSrc(v)+'" title="'+vidEsc(v.t)+'" playsinline allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>'+
+   '<div class="row"><button class="btn ghost small" id="hintVidHide" type="button">Hide video ✕</button></div></div>';}
+function hintVidMaybe(){
+  try{
+    const hb=$('#hintBox');if(!hb||hb.classList.contains('hidden')||hb.querySelector('#hintVid'))return;
+    const v=vidForQuestion();if(!v)return;
+    hb.insertAdjacentHTML('beforeend',hintVidHTML(v));
+    VID_STATS.hintOffered=(VID_STATS.hintOffered||0)+1;
+    $('#hintVidOpen').onclick=()=>{const hv=$('#hintVid');if(!hv||$('#hintVidBox'))return;
+      hv.insertAdjacentHTML('beforeend',hintVidBoxHTML(v));$('#hintVidOpen').classList.add('hidden');VID_STATS.hintOpened=(VID_STATS.hintOpened||0)+1;
+      try{sfx('tap');}catch(e){}
+      try{window.scrollTo(0,0);}catch(e){}
+      hintVidRefit();
+      $('#hintVidHide').onclick=()=>{const b=$('#hintVidBox');if(b)b.remove();const o=$('#hintVidOpen');if(o)o.classList.remove('hidden');VID_STATS.hintHidden=(VID_STATS.hintHidden||0)+1;try{sfx('tap');}catch(e){}try{window.scrollTo(0,0);}catch(e){}hintVidRefit();};
+      try{const b=$('#hintVidBox');if(b)b.scrollIntoView({behavior:'smooth',block:'nearest'});}catch(e){}};
+    hintVidRefit();
+  }catch(e){try{window.DAILY_ERRORS.push('hint video '+e);}catch(_){}}}
+if(typeof showHint==='function'){const _showHintVid=showHint;showHint=function(){const r=_showHintVid.apply(this,arguments);hintVidMaybe();return r;};}
+try{if(window.KIDS_HUB_VIDEOS){window.KIDS_HUB_VIDEOS.forQuestion=vidForQuestion;window.KIDS_HUB_VIDEOS.hintVideo=true;}}catch(e){}
 })();
 
 home();
