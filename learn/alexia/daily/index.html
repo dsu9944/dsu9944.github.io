@@ -2692,15 +2692,15 @@ if(window.DAILY){window.DAILY.newRun=newRun;window.DAILY.lessonPlan=lessonPlan;w
 })();
 
 /* ---------- Holiday lesson length (Dec 2026 school holidays) ----------
-   Per-child lesson-length multiplier: Alexia = 2 (holiday lessons twice as long), Ethan = 1 (unchanged).
-   To go back to the normal length after the holidays (NSW returns late Jan / early Feb 2027), set alexia:1 here and rebuild.
-   How it works: every non-example question of the planned lesson (tutor quick check, guided "Learn it" questions,
-   spaced-review "Back for review" questions and "From school today" questions included) is asked twice, with a second,
-   different question on the same topic/skill (fresh question seed), placed after the first set of its section.
-   Worked examples are not repeated. The lesson timer and the "about N minutes" labels scale by the same multiplier.
-   This file is only added to Alexia's pages by the build scripts, so Ethan's pages stay byte-for-byte unchanged. */
-const LESSON_LENGTH={alexia:2,ethan:1};
-const LEN_MULT=Math.max(1,Math.round(+LESSON_LENGTH[PLAYER]||1));
+   Per-child lesson-length multiplier: Alexia maths = 1.5 (ST-17, down from 2, about 54 questions), Ethan maths = 3 (ST-17).
+   To go back to the normal length after the holidays (NSW returns late Jan / early Feb 2027), set alexia:1 and ethan:1 here and rebuild.
+   How it works: the non-example questions of each section of the planned lesson (tutor quick check, guided "Learn it" questions,
+   spaced-review "Back for review" questions and "From school today" questions included) get extra copies: round(questions x (multiplier - 1)),
+   spread evenly across the section. Each copy is a different question on the same topic/skill (fresh question seed), placed after
+   the first set of its section. Whole multipliers behave exactly as before (2x = every question asked twice).
+   Worked examples are not repeated. The lesson timer and the "about N minutes" labels scale by the same multiplier. */
+const LESSON_LENGTH={alexia:1.5,ethan:3};
+const LEN_MULT=Math.max(1,+LESSON_LENGTH[PLAYER]||1); /* ST-17: fractional multipliers such as 1.5 are kept (no rounding) */
 function holidayLengthen(plan){
   if(!plan||!Array.isArray(plan.items)||LEN_MULT<=1||plan.lenMult===LEN_MULT)return plan;
   const items=plan.items,used=new Set();
@@ -2712,7 +2712,15 @@ function holidayLengthen(plan){
     let j=i+1;while(j<items.length&&items[j].sec===items[i].sec)j++;
     const chunk=items.slice(i,j);chunk.forEach(it=>out.push(it));
     const qs=chunk.filter(it=>it.kind!=='example');
-    for(let k=1;k<LEN_MULT;k++)qs.forEach(it=>{const c=Object.assign({},it,{qi:alloc(),lx:k});c.lq=c.qi;delete c.tell; /* keep 1-2 "tell a grown-up" prompts per lesson */if(it.o)c.o=Object.assign({},it.o);out.push(c);});
+    /* extra copies = round(questions x (multiplier - 1)), spread evenly across the section's questions (largest remainder),
+       so 1.5x adds one copy for every two questions and whole multipliers behave exactly as before (2x = one full copy set, etc.) */
+    const extraN=Math.max(0,Math.round(qs.length*(LEN_MULT-1)));
+    const full=Math.floor(extraN/Math.max(1,qs.length)),part=extraN-full*qs.length;
+    const cp=new Array(qs.length).fill(full);
+    if(part>0&&qs.length){const order=qs.map((_,j)=>j).sort((a,b)=>(((a+0.5)*part/qs.length)%1)-(((b+0.5)*part/qs.length)%1)||a-b);
+      order.slice(0,part).forEach(j=>{cp[j]++;});}
+    const maxCp=Math.max(0,...cp);
+    for(let k=1;k<=maxCp;k++)qs.forEach((it,j)=>{if(cp[j]<k)return;const c=Object.assign({},it,{qi:alloc(),lx:k});c.lq=c.qi;delete c.tell; /* keep 1-2 "tell a grown-up" prompts per lesson */if(it.o)c.o=Object.assign({},it.o);out.push(c);});
     i=j;}
   plan.items=out;plan.lenMult=LEN_MULT;return plan;}
 if(LEN_MULT>1){
@@ -2763,7 +2771,8 @@ if(LEN_MULT>1){
 
 /* ---------- Daily "Understanding your meditation" card (ST-16, from 16 Dec 2026) ----------
    Shown once per child per Sydney day, right after the 5-minute body-scan sit and before the lesson begins, on whichever
-   lesson page (maths, English or memory) is opened first that day. A short plain-English explanation, then 3-4 questions.
+   lesson page (maths, English or memory) is opened first that day. ST-17: 3 topic cards a day ("Card 1 of 3" ... "Card 3 of 3"),
+   each with a short plain-English explanation, then 3-4 questions. The rotation moves on by 3 topics each day.
    A wrong answer gets a gentle explanation and goes to the back of the queue until it is answered correctly.
    Open "in your own words" items are never marked wrong. No score is shown.
    Memory pages have no body-scan gate of their own, so on memory the card also waits for today's body scan
@@ -2772,238 +2781,1839 @@ if(LEN_MULT>1){
 const MED_KIND='lesson';
 const MED_START='2026-12-16';
 const MED_TOPICS={
-ethan:[
- {t:'Feelings come and go',e:'When you sit quietly, you might notice an itch, a tingle or a sore spot. If you stay still and just notice it, it usually changes and then fades away. Feelings in your body do not stay the same forever. They come, they change, and they go.',q:[
-  {p:'If you have an itch and stay still, what usually happens?',c:['It fades away after a while','It stays exactly the same forever','It gets bigger and bigger'],a:0,x:'Yes! An itch usually changes and fades if you stay still and just notice it.'},
-  {p:'True or false: feelings in your body can change.',tf:1,a:0,x:'True. Feelings in your body come, change and go.'},
-  {p:'You feel a tingle in your foot. What can you do?',c:['Notice it quietly and see what happens','Jump up straight away'],a:0,x:'Noticing it quietly lets you see how it changes and fades.'}]},
- {t:'Messages from your skin',e:'Your skin has tiny nerves. When something touches your skin, or you feel an itch or warmth, the nerves send a message along to your brain. Your brain reads the message, and that is how you feel it.',q:[
-  {p:'What sends messages from your skin to your brain?',c:['Nerves','Bones','Hair'],a:0,x:'Yes, tiny nerves in your skin send messages to your brain.'},
-  {p:'True or false: your brain reads the messages that your nerves send.',tf:1,a:0,x:'True. Your brain reads the messages, and that is how you feel things.'},
-  {p:'You feel warm sun on your arm. Where does that feeling get noticed?',c:['In your brain','In your shoes'],a:0,x:'The nerves in your skin send the message, and your brain notices it.'}]},
- {t:'Your mind wanders',e:'Everyone\'s mind wanders. You might start thinking about lunch, a game or a friend. That is normal, and it is not a mistake. When you notice your mind has wandered, gently bring it back to your breathing.',q:[
-  {p:'Your mind wanders off while you sit. What is best to do?',c:['Gently come back to your breath','Get cross with yourself'],a:0,x:'Yes! Mind-wandering is normal. Just gently come back to your breath.'},
-  {p:'True or false: only some people have a wandering mind.',tf:1,a:1,x:'False. Everyone\'s mind wanders sometimes.'},
-  {p:'You notice you were thinking about a game. What does that show?',c:['You noticed your mind wandered, which is good','You did it wrong'],a:0,x:'Noticing is a good thing. Then you can gently come back.'}]},
- {t:'Slow breathing',e:'When you breathe slowly and gently, your body gets a message that it is safe to rest. Your heart can slow down a little, and your body feels more relaxed.',q:[
-  {p:'True or false: slow breathing slows the heart and relaxes the body.',tf:1,a:0,x:'True. Slow breathing helps your heart slow down and your body relax.'},
-  {p:'Which kind of breathing helps your body relax?',c:['Slow, gentle breathing','Very fast breathing'],a:0,x:'Slow, gentle breathing helps your body relax.'},
-  {p:'How can you help yourself feel calm before bed?',c:['Take a few slow breaths','Hold your breath'],a:0,x:'A few slow breaths help your body feel calm.'}]},
- {t:'Feelings in your body',e:'Feelings do not only live in your thoughts. They often show up in your body too. When you feel worried, your tummy might feel funny. When you feel happy, your body might feel light. Noticing your body helps you notice your feelings.',q:[
-  {p:'Where can feelings like worry or happiness show up?',c:['In your body','Only on paper'],a:0,x:'Yes, feelings often show up in your body.'},
-  {p:'True or false: a worried feeling can make your tummy feel funny.',tf:1,a:0,x:'True. Worry can show up as a funny feeling in your tummy.'},
-  {p:'You notice your hands are squeezed tight. What might that tell you?',c:['You might be feeling tense or worried','Nothing at all'],a:0,x:'Tight hands can be a sign that you feel tense or worried.'}]},
- {t:'Reacting or choosing',e:'Sometimes something annoying happens, like someone grabbing your toy. You can react quickly without thinking, like shouting. Or you can pause, take a breath, and choose what to do. Choosing after a pause usually works better.',q:[
-  {p:'Your brother grabs your toy. What helps most?',c:['Pause and take a breath before you answer','Shout straight away'],a:0,x:'Pausing and breathing gives you time to choose what to do.'},
-  {p:'True or false: taking a breath can help you choose what to do next.',tf:1,a:0,x:'True. A breath gives you a moment to choose.'},
-  {p:'Which one is choosing calmly?',c:['Saying "Can I have it back, please?"','Snatching it back angrily'],a:0,x:'Asking nicely is a calm choice.'}]},
- {t:'A strong noticing muscle',e:'Paying attention is a bit like a muscle. Every time you notice your mind wander and bring it back, your noticing gets a little stronger. Practice makes it easier.',q:[
-  {p:'How does your attention get stronger?',c:['With practice','By never trying'],a:0,x:'Yes! Attention grows stronger with practice, like a muscle.'},
-  {p:'True or false: bringing your mind back to your breath is good practice.',tf:1,a:0,x:'True. Each time you come back, you practise noticing.'},
-  {p:'What is attention like?',c:['A muscle that grows with practice','A rock that never changes'],a:0,x:'Attention is like a muscle: practice makes it stronger.'}]},
- {t:'Getting used to a feeling',e:'If a feeling stays the same for a while, like the feel of your socks, your brain gets used to it. Then you hardly notice it any more. Your brain pays the most attention to things that change.',q:[
-  {p:'Why do you stop noticing your socks after a while?',c:['Your brain gets used to the feeling','Your socks disappear'],a:0,x:'Yes, your brain gets used to a feeling that stays the same.'},
-  {p:'True or false: your brain notices changing things more than things that stay the same.',tf:1,a:0,x:'True. Your brain pays most attention to things that change.'},
-  {p:'A clock ticks in the room. After a while you stop hearing it. Why?',c:['Your brain got used to the sound','The clock stopped'],a:0,x:'Your brain gets used to a sound that stays the same.'}]},
- {t:'Wanting and pushing away',e:'When something feels nice, you might want more of it. When something feels unpleasant, you might want to push it away. Both can make sitting feel harder. You can just notice the feeling and let it be there.',q:[
-  {p:'You feel an itch and think "Go away!". What else can you do?',c:['Just notice it and let it be there','Scratch it straight away'],a:0,x:'Noticing it and letting it be there helps it settle.'},
-  {p:'True or false: wanting more of a nice feeling can make sitting feel harder.',tf:1,a:0,x:'True. Wanting more can make you restless.'},
-  {p:'A nice calm feeling comes. What can you do?',c:['Enjoy it, and let it change when it changes','Try to hold on to it tightly'],a:0,x:'You can enjoy it and let it change when it changes.'}]},
- {t:'Staying calm and balanced',e:'Some moments feel nice and some feel unpleasant. You can practise staying calm and balanced through both, without getting too excited or too upset. Slow breathing and noticing help.',q:[
-  {p:'Something nice happens. How can you stay balanced?',c:['Enjoy it calmly','Get so excited you can\'t sit still'],a:0,x:'You can enjoy nice things calmly.'},
-  {p:'True or false: you can stay calm even when something feels unpleasant.',tf:1,a:0,x:'True. Slow breathing and noticing help you stay calm.'},
-  {p:'What helps you stay calm and balanced?',c:['Slow breaths and noticing','Shouting'],a:0,x:'Slow breaths and noticing help you stay balanced.'}]},
- {t:'Kind wishes',e:'Wishing kindness for yourself and others can help you feel warm and happy. You can quietly think, "May I be happy. May my family be happy."',q:[
-  {p:'How can a kind wish make you feel?',c:['Warm and happy','Angry'],a:0,x:'Kind wishes can help you feel warm and happy.'},
-  {p:'True or false: you can wish kindness for yourself too.',tf:1,a:0,x:'True. Being kind to yourself matters too.'},
-  {p:'Which is a kind wish?',c:['"May my friend be happy."','"I hope my friend loses."'],a:0,x:'Wishing someone happiness is a kind wish.'},
-  {o:1,p:'Write a kind wish for someone you love.',x:'Thank you for your kind wish. Kind wishes help everyone feel cared for.'}]},
- {t:'Feelings come and go (again)',e:'An itch, a sound, a happy feeling or a grumpy feeling: they all change. Nothing you notice while sitting stays exactly the same. Watching feelings change can help you feel calm.',q:[
-  {p:'True or false: a grumpy feeling can change and go away.',tf:1,a:0,x:'True. Feelings change, even grumpy ones.'},
-  {p:'You hear a bird outside. What happens to the sound?',c:['It comes and then goes','It lasts forever'],a:0,x:'Sounds come and go.'},
-  {p:'A feeling feels big right now. What will probably happen?',c:['It will change after a while','It will stay big forever'],a:0,x:'Big feelings change after a while too.'}]},
- {t:'Noticing your breath',e:'Your breath is always there while you sit. You can feel the air going in and out, or your tummy moving up and down. When your mind wanders, your breath is a friendly place to come back to.',q:[
-  {p:'Where can you feel your breath?',c:['Air going in and out, or your tummy moving','In your shoes'],a:0,x:'Yes, you can feel the air or your tummy moving.'},
-  {p:'True or false: your breath is a friendly place to come back to.',tf:1,a:0,x:'True. Your breath is always there to come back to.'},
-  {p:'Your mind wanders. What can you come back to?',c:['Your breathing','The TV'],a:0,x:'Gently come back to your breathing.'}]},
- {t:'Calm body signals',e:'Your body sends signals to your brain all the time: warm, cool, soft, tight, tingly. When you sit quietly, you can notice these signals without needing to do anything about them.',q:[
-  {p:'True or false: your body sends signals like warm, cool or tingly.',tf:1,a:0,x:'True. Your body sends lots of signals.'},
-  {p:'You feel your feet touching the floor. How do you know?',c:['Nerves send messages to your brain','Your feet talk'],a:0,x:'Nerves in your skin send messages to your brain.'},
-  {p:'You notice a tingle. Do you have to do anything?',c:['No, you can just notice it','Yes, you must move'],a:0,x:'You can just notice it and see what it does.'}]},
- {t:'Practice makes noticing easier',e:'Learning to notice takes practice, just like learning to ride a bike. Some days feel easy and some days feel wiggly. Both are fine. Each time you sit, you practise.',q:[
-  {p:'Some days sitting feels wiggly. Is that OK?',c:['Yes, some days are wiggly and that is fine','No, wiggly days are bad'],a:0,x:'Yes! Wiggly days are fine. You are still practising.'},
-  {p:'True or false: noticing gets easier with practice.',tf:1,a:0,x:'True. Practice makes noticing easier.'},
-  {p:'What is learning to notice like?',c:['Learning to ride a bike','Something you must be perfect at'],a:0,x:'It takes practice, like riding a bike.'}]},
- {t:'When you feel cross',e:'Feeling cross can show up as a hot face, tight fists or a fast heartbeat. If you notice these body signs, you can take a slow breath before you do anything.',q:[
-  {p:'Which body sign might show you feel cross?',c:['Tight fists','Sleepy eyes'],a:0,x:'Tight fists can be a sign of feeling cross.'},
-  {p:'True or false: a slow breath can help when you feel cross.',tf:1,a:0,x:'True. A slow breath gives you a moment.'},
-  {p:'You notice your face feels hot and you are cross. What can you do first?',c:['Take a slow breath','Yell'],a:0,x:'A slow breath first helps you choose what to do.'}]},
- {t:'Pausing before you answer',e:'When someone says something that annoys you, your body might want to answer straight away. A short pause lets you choose a kinder answer.',q:[
-  {p:'Someone says something annoying. What helps?',c:['Pause for a moment before you answer','Answer straight away angrily'],a:0,x:'A pause helps you choose a kinder answer.'},
-  {p:'True or false: pausing can help you be kinder.',tf:1,a:0,x:'True. A pause gives you time to choose.'},
-  {p:'What can you do during a pause?',c:['Take a slow breath','Shout'],a:0,x:'A slow breath during a pause helps.'}]},
- {t:'Letting go of pushing away',e:'When you feel uncomfortable, you might wriggle or want to stop. That is okay. You can also try noticing the uncomfortable feeling for a few breaths and see if it changes.',q:[
-  {p:'You feel uncomfortable while sitting. What can you try?',c:['Notice it for a few breaths and see if it changes','Get upset with yourself'],a:0,x:'Noticing it for a few breaths lets you see if it changes.'},
-  {p:'True or false: uncomfortable feelings can change.',tf:1,a:0,x:'True. Uncomfortable feelings change too.'},
-  {p:'Is it okay to move if you really need to?',c:['Yes, gently and slowly','No, never'],a:0,x:'Yes, you can move gently and slowly if you need to.'}]},
- {t:'Resting and relaxing',e:'Slow breathing turns on your body\'s "rest and relax" system. Your muscles can loosen, your heart can slow down, and you can feel calmer.',q:[
-  {p:'What does slow breathing turn on?',c:['Your body\'s "rest and relax" system','Your running speed'],a:0,x:'Slow breathing turns on the "rest and relax" system.'},
-  {p:'True or false: slow breathing can help your muscles loosen.',tf:1,a:0,x:'True. Your muscles can loosen as you relax.'},
-  {p:'Which part of your body can slow down with slow breathing?',c:['Your heart','Your hair'],a:0,x:'Your heart can slow down a little.'}]},
- {t:'Kind to yourself',e:'If your mind wanders a lot, you do not need to be hard on yourself. You can be kind, like you would be to a friend, and gently come back.',q:[
-  {p:'Your mind wanders lots today. How can you talk to yourself?',c:['Kindly, like to a friend','Crossly'],a:0,x:'Being kind to yourself helps you gently come back.'},
-  {p:'True or false: it is okay if your mind wanders a lot.',tf:1,a:0,x:'True. It happens to everyone.'},
-  {p:'What would you say to a friend whose mind wandered?',c:['"That\'s okay, just come back."','"You did it wrong!"'],a:0,x:'A kind friend would say it\'s okay.'},
-  {o:1,p:'Write a kind wish for yourself.',x:'Lovely. Being kind to yourself helps you feel calm and happy.'}]},
- {t:'Watching feelings change',e:'Try noticing one feeling, like your hands resting. Watch it closely. You might notice it tingle, warm up or fade. Feelings are always changing a little.',q:[
-  {p:'You watch the feeling in your hands. What might you notice?',c:['It changes a little','It never changes'],a:0,x:'Feelings are always changing a little.'},
-  {p:'True or false: watching a feeling closely can show it changing.',tf:1,a:0,x:'True. Looking closely helps you see changes.'},
-  {p:'A feeling fades away. What does that show?',c:['Feelings come and go','Feelings last forever'],a:0,x:'Feelings come and go.'}]},
- {t:'Sounds come and go',e:'While you sit, you might hear a car, a bird or someone talking. Sounds come, stay for a moment and go. You can notice them without following them.',q:[
-  {p:'You hear a car go past. What happens next?',c:['The sound fades away','The sound stays forever'],a:0,x:'The sound fades away.'},
-  {p:'True or false: you can notice a sound without following it.',tf:1,a:0,x:'True. You can notice it and come back to your breath.'},
-  {p:'A sound takes your attention. What can you do?',c:['Gently come back to your breath','Get cross'],a:0,x:'Gently come back to your breath.'}]},
- {t:'Steady and calm',e:'Staying calm and balanced means you do not have to chase nice feelings or fight unpleasant ones. You can sit steadily and let each feeling come and go.',q:[
-  {p:'What does staying balanced mean?',c:['Letting feelings come and go without chasing or fighting them','Only wanting nice feelings'],a:0,x:'Yes, letting feelings come and go keeps you balanced.'},
-  {p:'True or false: you can let an unpleasant feeling be there.',tf:1,a:0,x:'True. You can let it be there and it will change.'},
-  {p:'A nice feeling goes away. What can you do?',c:['Stay calm and notice what comes next','Get upset'],a:0,x:'Staying calm lets you notice what comes next.'}]},
- {t:'Slow breaths, calm heart',e:'When you are excited or nervous, your heart beats faster. Breathing slowly, especially breathing out slowly, helps your heart slow down.',q:[
-  {p:'You feel nervous before a test. What can help?',c:['A few slow breaths','Breathing very fast'],a:0,x:'A few slow breaths can help your heart slow down.'},
-  {p:'True or false: your heart can beat faster when you are excited.',tf:1,a:0,x:'True. Excitement can make your heart beat faster.'},
-  {p:'Which breath helps most?',c:['A slow breath out','A quick gasp'],a:0,x:'A slow breath out helps your body relax.'}]},
- {t:'Feelings are messages',e:'Feelings can tell you something. Hunger tells you to eat. Tiredness tells you to rest. Noticing feelings helps you understand what you need.',q:[
-  {p:'You feel hungry. What is that feeling telling you?',c:['You need to eat','You need to run'],a:0,x:'Hunger tells you that you need to eat.'},
-  {p:'True or false: tiredness can tell you to rest.',tf:1,a:0,x:'True. Tiredness tells you to rest.'},
-  {p:'Why is noticing feelings helpful?',c:['It helps you understand what you need','It is not helpful'],a:0,x:'Noticing helps you understand what you need.'}]},
- {t:'Choosing a kind action',e:'When you pause before reacting, you can choose a kind action. Kind actions help you and other people feel better.',q:[
-  {p:'A friend bumps into you by accident. What is a kind choice?',c:['Say "That\'s okay"','Push them back'],a:0,x:'Saying "That\'s okay" is a kind choice.'},
-  {p:'True or false: kind actions help people feel better.',tf:1,a:0,x:'True. Kindness helps everyone feel better.'},
-  {p:'What gives you time to choose a kind action?',c:['A pause','Rushing'],a:0,x:'A pause gives you time to choose.'}]},
- {t:'Noticing practice',e:'Every time you notice where your attention is, you are practising. You might notice your breath, a sound or a feeling. Noticing is the practice.',q:[
-  {p:'What counts as practice?',c:['Noticing where your attention is','Only sitting perfectly still'],a:0,x:'Noticing where your attention is, is the practice.'},
-  {p:'True or false: noticing a sound is part of the practice.',tf:1,a:0,x:'True. Noticing anything counts.'},
-  {p:'You notice you are thinking about dinner. What next?',c:['Gently come back to your breath','Stop sitting'],a:0,x:'Gently come back to your breath.'}]},
- {t:'Kindness for everyone',e:'Kindness can be for your family, your friends, people you don\'t know, and yourself. Wishing others well helps you feel calm and happy too.',q:[
-  {p:'Who can kindness be for?',c:['Everyone, including yourself','Only friends'],a:0,x:'Kindness can be for everyone, including you.'},
-  {p:'True or false: wishing others well can help you feel happy too.',tf:1,a:0,x:'True. Kind wishes help you feel happy too.'},
-  {p:'Which is kind?',c:['Helping someone who dropped their books','Laughing at them'],a:0,x:'Helping is kind.'}]}
-],
-alexia:[
- {t:'Feelings change and pass',e:'When you sit quietly, you notice sensations in your body, like an itch, warmth, pressure or tingling. If you watch one closely without reacting, you will usually see it change: it might get stronger, weaker, move, or fade away. Feelings and sensations are not fixed. They arise, change and pass.',q:[
-  {p:'Which is the best explanation of what happens to an itch if you stay still and just observe it?',c:['It usually changes and fades, because sensations do not stay the same','It stays exactly the same until you scratch it','It always gets worse'],a:0,x:'Sensations change all the time. When you observe an itch calmly, it usually shifts and fades.'},
-  {p:'True or false: feelings and sensations arise, change and pass.',tf:1,a:0,x:'True. Nothing you notice stays exactly the same forever.'},
-  {p:'You feel annoyed at the start of sitting, and later the annoyance is gone. What does this show?',c:['Emotions change and pass too','You did something wrong at the start'],a:0,x:'Emotions change and pass, just like sensations.'}]},
- {t:'Nerves send messages to your brain',e:'Your skin and body contain tiny sensors connected to nerves. When you touch something, or feel heat, cold or pressure, the sensors send electrical signals along nerves to your brain. Your brain interprets those signals, and that is how you experience a sensation.',q:[
-  {p:'How do you feel the pressure of your feet on the floor?',c:['Sensors in your body send signals along nerves to your brain','Your feet decide what to feel by themselves','The floor sends light to your eyes'],a:0,x:'Sensors send signals along nerves, and your brain interprets them as pressure.'},
-  {p:'What does your brain do with the signals nerves send?',c:['It interprets them, which is how you experience sensations','It sends them back to your skin unchanged'],a:0,x:'Your brain interprets the signals, and that is how you experience them.'},
-  {p:'True or false: signals travel from the body to the brain along nerves.',tf:1,a:0,x:'True. Nerves carry signals to the brain.'}]},
- {t:'Getting used to a feeling',e:'Your brain pays most attention to change. When a sensation stays the same, such as the feeling of your clothes or the hum of a fridge, your brain gradually gets used to it and stops signalling it as strongly. This is called getting used to something, or habituation. It is one reason a steady sensation can fade from your attention.',q:[
-  {p:'Why do you stop noticing your clothes a few minutes after getting dressed?',c:['Your brain gets used to a sensation that stays the same, so it fades from attention','Your clothes stop touching your skin','Your nerves switch off completely'],a:0,x:'Your brain gets used to unchanging sensations, so they fade from your attention.'},
-  {p:'Which sensation is your brain most likely to keep noticing?',c:['A sound that keeps changing','A steady hum that never changes'],a:0,x:'Your brain pays most attention to things that change.'},
-  {p:'True or false: a steady sensation can fade from your attention because your brain gets used to it.',tf:1,a:0,x:'True. This is why unchanging feelings often fade.'}]},
- {t:'Mind-wandering is normal',e:'The brain naturally wanders to plans, memories and worries, especially when there is not much going on around you. Studies suggest minds wander a lot of the time. Noticing that your mind has wandered is not a failure. It is a moment of awareness. Then you can gently bring your attention back to your breath.',q:[
-  {p:'Your mind wanders to what you will do after school. Which is the best response?',c:['Notice it without judging yourself, and gently return to your breath','Tell yourself you are bad at sitting','Keep following the thought'],a:0,x:'Mind-wandering is normal. Noticing it and gently coming back is the practice.'},
-  {p:'Why does noticing a wandering mind count as a good moment?',c:['It is a moment of awareness','It means you failed'],a:0,x:'Noticing is awareness, and awareness is exactly what you are practising.'},
-  {p:'True or false: only beginners have a wandering mind.',tf:1,a:1,x:'False. Everyone\'s mind wanders, even people who have practised for years.'}]},
- {t:'Attention is like a muscle',e:'Attention works a bit like a muscle: it grows stronger with regular practice. Every time you notice your attention drifting and bring it back, you are doing one repetition. Over time, it becomes easier to notice sooner and return more calmly.',q:[
-  {p:'Why is attention compared to a muscle?',c:['Because it grows stronger with regular practice','Because it can be seen in a mirror','Because it never changes'],a:0,x:'Like a muscle, attention gets stronger the more you practise using it.'},
-  {p:'What counts as one "repetition" for your attention?',c:['Noticing your attention drifted and bringing it back','Sitting without any thoughts at all'],a:0,x:'Each time you notice and come back, you strengthen your attention.'},
-  {p:'True or false: with practice, you can notice a wandering mind sooner.',tf:1,a:0,x:'True. Practice helps you notice sooner and return more calmly.'}]},
- {t:'Reacting or responding',e:'Reacting means answering quickly and automatically, driven by the feeling of the moment. Responding means pausing, noticing the feeling, and choosing what to do. A pause of even a few seconds, often with a slow breath, gives the thinking part of your brain time to catch up with the emotional part.',q:[
-  {p:'Your sister takes your book without asking. Which is responding rather than reacting?',c:['Pause, notice you feel annoyed, then calmly ask for it back','Snatch it back and shout straight away','Say something hurtful without thinking'],a:0,x:'Responding means pausing, noticing the feeling, and choosing a calm action.'},
-  {p:'How does a short pause help?',c:['It gives the thinking part of your brain time to catch up with the emotional part','It makes the other person apologise'],a:0,x:'A pause gives you time to choose instead of acting automatically.'},
-  {p:'True or false: reacting means answering automatically, driven by the feeling of the moment.',tf:1,a:0,x:'True. Reacting is automatic; responding is chosen.'}]},
- {t:'Emotions show up in the body',e:'Emotions are not only thoughts. They often come with body sensations: nervousness might feel like butterflies in your stomach, anger might feel like heat or tightness, and excitement might feel like a faster heartbeat. Noticing these body signals helps you recognise emotions early.',q:[
-  {p:'Before a performance you notice butterflies in your stomach. What might this be?',c:['Nervousness showing up in your body','Something you ate, always'],a:0,x:'Nervousness often shows up as butterflies or a fluttery feeling in the stomach.'},
-  {p:'Which is the best explanation of why noticing body signals helps?',c:['It helps you recognise an emotion early, before it grows','It makes emotions disappear instantly'],a:0,x:'Noticing body signals helps you recognise emotions early and respond calmly.'},
-  {p:'True or false: anger can show up as heat or tightness in the body.',tf:1,a:0,x:'True. Emotions often come with body sensations.'}]},
- {t:'The "rest and relax" system',e:'Your body has a "rest and relax" system that slows your heart and calms you down. Slow breathing, especially a slow breath out, switches this system on. This is why slow breathing can help you feel calmer when you are stressed or before sleep.',q:[
-  {p:'What happens when slow breathing switches on the "rest and relax" system?',c:['Your heart slows down and your body calms','Your heart races faster'],a:0,x:'The "rest and relax" system slows the heart and calms the body.'},
-  {p:'Which part of the breath is especially helpful for relaxing?',c:['A slow breath out','A sharp gasp in'],a:0,x:'A slow breath out is especially helpful for switching on the relaxing system.'},
-  {p:'True or false: slow breathing can help you feel calmer before sleep.',tf:1,a:0,x:'True. Slow breathing helps the body settle.'}]},
- {t:'Wanting more and pushing away',e:'The mind tends to pull towards pleasant feelings ("I want more of this") and push away unpleasant ones ("I don\'t want this"). Both pulls can make you restless or frustrated. You can practise noticing these pulls without acting on them, and letting each feeling be there.',q:[
-  {p:'You feel a pleasant calm and think "I want this to last forever". What can happen?',c:['Wanting to hold on can make you restless when it changes','The feeling will definitely stay'],a:0,x:'Wanting to hold on can make you restless, because feelings change.'},
-  {p:'An unpleasant feeling appears. Which is the best approach?',c:['Notice it and let it be there, without fighting it','Push it away as hard as you can'],a:0,x:'Letting it be there, without fighting, helps it settle and change.'},
-  {p:'True or false: both wanting more and pushing away can make sitting harder.',tf:1,a:0,x:'True. Both pulls can make you restless or frustrated.'}]},
- {t:'Staying calm and balanced',e:'Staying calm and balanced means meeting pleasant and unpleasant experiences with a steady mind, without being swept away by either. It does not mean feeling nothing. It means you can feel things fully while staying steady. Practice, noticing and slow breathing help build this steadiness.',q:[
-  {p:'Which is the best description of staying calm and balanced?',c:['Feeling things fully while staying steady, without being swept away','Feeling nothing at all','Only allowing pleasant feelings'],a:0,x:'Balance means feeling things fully while staying steady.'},
-  {p:'You get a disappointing result. What would a balanced response look like?',c:['Notice the disappointment, breathe, and think about what to do next','Give up and say you are hopeless'],a:0,x:'Noticing the feeling and then choosing a next step is a balanced response.'},
-  {p:'True or false: staying balanced means you are not allowed to feel emotions.',tf:1,a:1,x:'False. You can feel emotions fully and still stay steady.'}]},
- {t:'Kindness and wellbeing',e:'Wishing yourself and others well is a way of practising kindness. Research suggests that kindness, including kind wishes, is linked with greater happiness and wellbeing. Kind wishes can be for yourself, people you love, people you find difficult, and everyone.',q:[
-  {p:'What has research linked kindness with?',c:['Greater happiness and wellbeing','Feeling more tired'],a:0,x:'Kindness is linked with greater happiness and wellbeing.'},
-  {p:'Why include yourself in kind wishes?',c:['Being kind to yourself supports your own wellbeing too','You should only be kind to others'],a:0,x:'Kindness towards yourself supports your wellbeing too.'},
-  {p:'True or false: kind wishes can include people you find difficult.',tf:1,a:0,x:'True. You can wish well even for people you find difficult.'},
-  {o:1,p:'Write a kind wish for someone, in your own words.',x:'Thank you. Kind wishes are a lovely way to practise kindness.'}]},
- {t:'Watching sensations change',e:'Sensations are made of small changing parts. If you observe warmth in your hands, you might notice tingling, pulsing or the warmth spreading or fading. Looking closely shows you that sensations are always moving and changing.',q:[
-  {p:'You observe warmth in your hands closely. What are you likely to notice?',c:['Small changes, like tingling or the warmth spreading or fading','That it stays exactly the same'],a:0,x:'Looking closely shows sensations changing all the time.'},
-  {p:'What does observing sensations closely teach you?',c:['Sensations are always moving and changing','Sensations are fixed'],a:0,x:'Sensations are always moving and changing.'},
-  {p:'True or false: sensations are made of small changing parts.',tf:1,a:0,x:'True. Sensations shift and change.'}]},
- {t:'Coming back, again and again',e:'Coming back to your breath is not something you do once. You may come back dozens of times in one sitting. Each return is useful practice, no matter how many times your mind wanders.',q:[
-  {p:'Your mind wanders twenty times in one sitting. What does that mean?',c:['You get twenty chances to practise coming back','The sitting was wasted'],a:0,x:'Each return is useful practice.'},
-  {p:'Which is the best attitude when you come back?',c:['Gentle and patient','Annoyed with yourself'],a:0,x:'A gentle, patient attitude makes coming back easier.'},
-  {p:'True or false: coming back to the breath can happen many times in one sitting.',tf:1,a:0,x:'True, and every return is practice.'}]},
- {t:'Thoughts come and go',e:'Thoughts are a bit like sensations: they appear, stay for a while and pass. You do not have to follow every thought or push it away. You can notice "thinking" and return to your breath.',q:[
-  {p:'Which is the best way to treat a thought that pops up?',c:['Notice it as "thinking" and return to your breath','Follow it wherever it goes'],a:0,x:'Noticing a thought and returning to the breath lets it pass.'},
-  {p:'How are thoughts like sensations?',c:['They appear, stay for a while and pass','They last forever'],a:0,x:'Thoughts come and go, like sensations.'},
-  {p:'True or false: you have to push thoughts away to sit well.',tf:1,a:1,x:'False. You can let thoughts pass without pushing them away.'}]},
- {t:'Body signals of stress',e:'When you feel stressed, your body may show it: faster heartbeat, shallow breathing, tight shoulders or a clenched jaw. These are signals from your body\'s alert system. Noticing them early lets you slow your breathing and relax.',q:[
-  {p:'Which can be a body signal of stress?',c:['Tight shoulders or a clenched jaw','Feeling relaxed and loose'],a:0,x:'Tight shoulders or a clenched jaw can signal stress.'},
-  {p:'Why is noticing stress signals early helpful?',c:['It lets you slow your breathing and relax sooner','It makes the stress worse'],a:0,x:'Noticing early lets you slow your breathing and relax.'},
-  {p:'True or false: shallow breathing can be a sign of stress.',tf:1,a:0,x:'True. Stress can make breathing shallow and fast.'}]},
- {t:'Choosing your response',e:'The space between something happening and what you do next is where choice lives. Practising noticing feelings in sitting helps make that space bigger, so you can respond instead of react in daily life.',q:[
-  {p:'Where does choice live?',c:['In the space between something happening and what you do next','Only after you have already acted'],a:0,x:'The pause between what happens and what you do is where you can choose.'},
-  {p:'How can sitting practice help in daily life?',c:['It helps make the space for choosing bigger','It has no effect outside sitting'],a:0,x:'Noticing feelings in sitting helps you pause and choose in daily life.'},
-  {p:'A friend says something that upsets you. What helps you respond well?',c:['Pause and notice the feeling before speaking','Reply immediately'],a:0,x:'Pausing and noticing gives you time to respond well.'}]},
- {t:'Patience with practice',e:'Progress in attention is gradual, and some days are harder than others. Comparing yourself with others or expecting perfection can be discouraging. Patience and regular practice matter more than perfect sittings.',q:[
-  {p:'One sitting feels restless and scattered. What is the best view?',c:['Some days are harder, and it is still good practice','You are not able to do it'],a:0,x:'Harder days are normal and still count as practice.'},
-  {p:'What matters more than perfect sittings?',c:['Patience and regular practice','Getting everything right'],a:0,x:'Patience and regular practice matter most.'},
-  {p:'True or false: progress in attention is usually gradual.',tf:1,a:0,x:'True. Attention grows gradually with practice.'}]},
- {t:'Relaxing tense muscles',e:'You can relax your body on purpose. Noticing where you hold tension, such as shoulders, jaw or hands, and breathing slowly can help those muscles soften. A relaxed body often helps a calmer mind.',q:[
-  {p:'You notice your shoulders are raised and tight. What can help?',c:['Breathe slowly and let them soften','Tighten them more'],a:0,x:'Slow breathing can help tight muscles soften.'},
-  {p:'How can a relaxed body affect your mind?',c:['It often helps a calmer mind','It makes the mind busier'],a:0,x:'A relaxed body often helps a calmer mind.'},
-  {p:'True or false: you can relax muscles on purpose.',tf:1,a:0,x:'True. Noticing tension and breathing slowly helps.'}]},
- {t:'Letting feelings be',e:'Trying to control every feeling takes energy. Letting a feeling be there, without liking or disliking it, can feel lighter. You simply notice it and allow it to change by itself.',q:[
-  {p:'What does "letting a feeling be" mean?',c:['Noticing it without liking or disliking it, and allowing it to change','Pretending it is not there'],a:0,x:'Letting a feeling be means noticing it and allowing it to change.'},
-  {p:'Why can letting feelings be feel lighter?',c:['Trying to control every feeling takes energy','It stops all feelings'],a:0,x:'Not fighting feelings saves energy.'},
-  {p:'True or false: feelings can change by themselves without you forcing them.',tf:1,a:0,x:'True. Feelings change on their own.'}]},
- {t:'Kindness to yourself',e:'Being kind to yourself means treating yourself with the same care you would offer a good friend, especially when things go wrong. Self-kindness is linked with coping better with difficulties.',q:[
-  {p:'You make a mistake. What would self-kindness sound like?',c:['"Everyone makes mistakes. I can learn from this."','"I always get things wrong."'],a:0,x:'Self-kindness is talking to yourself like a good friend would.'},
-  {p:'What is self-kindness linked with?',c:['Coping better with difficulties','Giving up more easily'],a:0,x:'Self-kindness is linked with coping better with difficulties.'},
-  {p:'True or false: self-kindness means treating yourself like a good friend.',tf:1,a:0,x:'True. That is a simple way to understand it.'},
-  {o:1,p:'Write a kind wish for yourself, in your own words.',x:'Thank you. Being kind to yourself supports your wellbeing.'}]},
- {t:'Sounds and attention',e:'Sounds arise and pass away. When a sound catches your attention, you can notice it, notice if you like or dislike it, and then return to your breath. This trains you to notice without being pulled around.',q:[
-  {p:'A loud sound catches your attention. What can you practise?',c:['Notice it, notice any liking or disliking, then return to your breath','Get annoyed at the sound'],a:0,x:'Noticing the sound and returning to the breath trains steady attention.'},
-  {p:'What happens to sounds?',c:['They arise and pass away','They stay forever'],a:0,x:'Sounds arise and pass away.'},
-  {p:'True or false: you can notice a sound without being pulled around by it.',tf:1,a:0,x:'True. That is part of the practice.'}]},
- {t:'Pleasant feelings',e:'Pleasant feelings are enjoyable, and that is fine. Problems start only when you cling to them and feel upset when they change. Enjoying pleasant feelings while letting them change keeps you balanced.',q:[
-  {p:'A pleasant feeling fades. What is a balanced response?',c:['Let it go and notice what comes next','Feel upset and chase it'],a:0,x:'Letting it go keeps you balanced.'},
-  {p:'Is it okay to enjoy pleasant feelings?',c:['Yes, as long as you let them change','No, never'],a:0,x:'Yes. Enjoy them and let them change.'},
-  {p:'True or false: clinging to pleasant feelings can lead to upset when they change.',tf:1,a:0,x:'True. Clinging makes change harder.'}]},
- {t:'Steady through ups and downs',e:'Life brings pleasant and unpleasant moments. A steady mind notices both without swinging wildly between excitement and disappointment. This steadiness helps you make clearer choices.',q:[
-  {p:'How does steadiness help you?',c:['It helps you make clearer choices','It stops anything from happening'],a:0,x:'A steady mind helps you make clearer choices.'},
-  {p:'Which shows a steady mind?',c:['Noticing excitement or disappointment without being swept away','Swinging wildly between moods'],a:0,x:'Noticing feelings without being swept away shows steadiness.'},
-  {p:'True or false: life brings both pleasant and unpleasant moments.',tf:1,a:0,x:'True, and steadiness helps with both.'}]},
- {t:'Breathing and the heart',e:'Your heartbeat and breathing are linked. Breathing in gently speeds the heart a little, and breathing out gently slows it. Longer, slower breaths out can help calm a racing heart.',q:[
-  {p:'What happens to your heart as you breathe out gently?',c:['It slows a little','It speeds up a lot'],a:0,x:'Breathing out gently slows the heart a little.'},
-  {p:'Your heart is racing before a big event. What can help?',c:['Longer, slower breaths out','Holding tension'],a:0,x:'Longer, slower breaths out help calm a racing heart.'},
-  {p:'True or false: heartbeat and breathing are linked.',tf:1,a:0,x:'True. They affect each other.'}]},
- {t:'Naming feelings',e:'Putting a feeling into words, such as "this is frustration" or "this is excitement", can help calm strong emotions. Naming gives the thinking part of your brain a way to work with the feeling.',q:[
-  {p:'How can naming a feeling help?',c:['It can help calm strong emotions','It makes feelings stronger'],a:0,x:'Naming a feeling can help calm strong emotions.'},
-  {p:'Which is an example of naming a feeling?',c:['Saying to yourself "this is frustration"','Ignoring the feeling completely'],a:0,x:'Putting the feeling into words is naming it.'},
-  {p:'True or false: naming feelings gives the thinking part of your brain a way to work with them.',tf:1,a:0,x:'True. Words help the thinking brain work with feelings.'}]},
- {t:'Kindness in actions',e:'Kindness is not only wishes. It shows up in actions: helping, listening, sharing and forgiving. Small kind actions can lift your mood and other people\'s moods.',q:[
-  {p:'Which is a kind action?',c:['Listening carefully to a friend who is upset','Interrupting them'],a:0,x:'Listening carefully is a kind action.'},
-  {p:'How can small kind actions affect mood?',c:['They can lift your mood and other people\'s moods','They have no effect'],a:0,x:'Kind actions can lift everyone\'s mood.'},
-  {p:'True or false: forgiving can be a form of kindness.',tf:1,a:0,x:'True. Forgiving is a kind act.'}]},
- {t:'Noticing where attention goes',e:'Attention can rest on the breath, the body, sounds, thoughts or feelings. Wherever it goes, noticing where it is, is part of the practice. You can then gently guide it back.',q:[
-  {p:'Your attention moves to a thought. What is the practice?',c:['Notice where it went, then gently guide it back','Force it back angrily'],a:0,x:'Noticing where attention went and gently guiding it back is the practice.'},
-  {p:'Where can attention rest?',c:['On the breath, body, sounds, thoughts or feelings','Only on one thing forever'],a:0,x:'Attention can rest on many things.'},
-  {p:'True or false: noticing where your attention is, is part of the practice.',tf:1,a:0,x:'True. Noticing is the practice.'}]},
- {t:'Wishing well for everyone',e:'You can widen kind wishes step by step: first yourself, then people you love, then people you do not know, and then everyone. Widening kindness helps you feel connected to others.',q:[
-  {p:'How can you widen kind wishes?',c:['From yourself, to loved ones, to people you don\'t know, to everyone','Keep them only for yourself'],a:0,x:'Widening kind wishes step by step is a lovely practice.'},
-  {p:'How can widening kindness help?',c:['It helps you feel connected to others','It makes you feel alone'],a:0,x:'Widening kindness helps you feel connected.'},
-  {p:'True or false: kind wishes can include people you do not know.',tf:1,a:0,x:'True. You can wish well for everyone.'}]}
-]};
+ "ethan": [
+  {
+   "t": "Start with your natural breath",
+   "e": "Your nightly practice begins with Step 1: find your natural breath. Sit comfortably and notice your breathing just as it is. You do not need to make it slower or deeper. Your body breathes by itself, and your job is just to notice it.",
+   "q": [
+    {
+     "p": "What is Step 1 of your practice?",
+     "c": [
+      "Find your natural breath",
+      "Hold your breath"
+     ],
+     "a": 0,
+     "x": "Yes. Step 1 is finding your natural breath, just as it is."
+    },
+    {
+     "p": "True or false: in Step 1, you should try to change the way you breathe.",
+     "tf": 1,
+     "a": 1,
+     "x": "False. You let your breath be natural and just notice it."
+    },
+    {
+     "p": "Where can you feel your natural breath?",
+     "c": [
+      "Where the air moves in and out of your nose",
+      "Only in your toes"
+     ],
+     "a": 0,
+     "x": "You can feel the breath where the air moves in and out of your nose."
+    }
+   ]
+  },
+  {
+   "t": "The small area under your nose",
+   "e": "Step 2: narrow your focus to the small area just under your nose, around your nostrils and upper lip. As you breathe in and out, notice the tiny feelings there, like a little coolness, warmth or a soft touch of air.",
+   "q": [
+    {
+     "p": "In Step 2, where do you narrow your focus?",
+     "c": [
+      "The small area just under your nose",
+      "The whole room"
+     ],
+     "a": 0,
+     "x": "Yes. Step 2 narrows your focus to the small area just under your nose."
+    },
+    {
+     "p": "What might you notice in that small area?",
+     "c": [
+      "Tiny feelings like coolness or warmth",
+      "Nothing can ever be felt there"
+     ],
+     "a": 0,
+     "x": "You might notice tiny feelings like coolness, warmth or a soft touch of air."
+    },
+    {
+     "p": "True or false: Step 2 comes after finding your natural breath.",
+     "tf": 1,
+     "a": 0,
+     "x": "True. First you find your natural breath, then you narrow your focus to the area under your nose."
+    }
+   ]
+  },
+  {
+   "t": "Messages from your skin",
+   "e": "Your skin has tiny sensors joined to nerves. When air touches the skin under your nose, the sensors send a message along the nerves to your brain. Your brain reads the message, and that is how you feel it. The feeling is noticed in your brain, not in your skin.",
+   "q": [
+    {
+     "p": "What carries messages from your skin to your brain?",
+     "c": [
+      "Nerves",
+      "Bones",
+      "Muscles"
+     ],
+     "a": 0,
+     "x": "Nerves carry messages from your skin to your brain."
+    },
+    {
+     "p": "Where is the feeling of cool air under your nose noticed?",
+     "c": [
+      "In your brain",
+      "In your skin, without the brain"
+     ],
+     "a": 0,
+     "x": "The nerves send the message, and your brain notices the feeling."
+    },
+    {
+     "p": "True or false: your brain reads the messages that your nerves send.",
+     "tf": 1,
+     "a": 0,
+     "x": "True. Your brain reads the messages from your nerves."
+    }
+   ]
+  },
+  {
+   "t": "Your body scan",
+   "e": "Step 3: move into a full body scan. Slowly move your attention through your body, part by part, from the top of your head down to your toes. Notice whatever is there, such as warmth, pressure, tingling or tightness, without trying to change it.",
+   "q": [
+    {
+     "p": "What is Step 3 of your practice?",
+     "c": [
+      "A full body scan",
+      "Running around the room"
+     ],
+     "a": 0,
+     "x": "Yes. Step 3 is the full body scan."
+    },
+    {
+     "p": "How do you move your attention in a body scan?",
+     "c": [
+      "Slowly, part by part, from head to toes",
+      "Jumping from place to place very fast"
+     ],
+     "a": 0,
+     "x": "You move your attention slowly, part by part, from your head down to your toes."
+    },
+    {
+     "p": "True or false: during a body scan, you try to change every feeling you find.",
+     "tf": 1,
+     "a": 1,
+     "x": "False. You just notice what is there, without trying to change it."
+    }
+   ]
+  },
+  {
+   "t": "Pausing at a tight spot",
+   "e": "Step 4: if you find something tense, tight or intense during your body scan, pause there for 1 to 2 minutes. Just observe it calmly. Do not fight it or try to fix it. Then keep going with your scan.",
+   "q": [
+    {
+     "p": "You find a tight spot during your body scan. What do you do?",
+     "c": [
+      "Pause there for 1 to 2 minutes and observe it calmly",
+      "Fight it until it goes away"
+     ],
+     "a": 0,
+     "x": "Yes. Pause for 1 to 2 minutes and observe it calmly, without fighting it."
+    },
+    {
+     "p": "About how long do you pause at a tight or intense spot?",
+     "c": [
+      "1 to 2 minutes",
+      "20 minutes"
+     ],
+     "a": 0,
+     "x": "You pause for about 1 to 2 minutes, then continue the scan."
+    },
+    {
+     "p": "True or false: after pausing at a tight spot, you continue your body scan.",
+     "tf": 1,
+     "a": 0,
+     "x": "True. After the pause, you keep going with your scan."
+    }
+   ]
+  },
+  {
+   "t": "Why a tiny spot helps",
+   "e": "When you narrow your attention to a tiny spot under your nose, your mind has one small place to watch. This trains sharper awareness. With practice, you start to notice subtle feelings that you would normally miss, like a faint coolness as you breathe in.",
+   "q": [
+    {
+     "p": "What does narrowing your attention to a tiny spot train?",
+     "c": [
+      "Sharper awareness",
+      "Faster running"
+     ],
+     "a": 0,
+     "x": "Narrowing attention to a tiny spot trains sharper awareness."
+    },
+    {
+     "p": "With practice, what can you start to notice?",
+     "c": [
+      "Subtle feelings you would normally miss",
+      "Only very loud sounds"
+     ],
+     "a": 0,
+     "x": "You start to notice subtle feelings, like a faint coolness, that you would normally miss."
+    },
+    {
+     "p": "True or false: watching one small area can make your noticing sharper.",
+     "tf": 1,
+     "a": 0,
+     "x": "True. Focusing on one small area helps train sharper noticing."
+    }
+   ]
+  },
+  {
+   "t": "Your mind wanders",
+   "e": "Everyone's mind wanders. You might start thinking about lunch, a game or a friend. That is normal, and it is not a mistake. When you notice your mind has wandered, gently bring it back to the feeling of the breath under your nose.",
+   "q": [
+    {
+     "p": "Your mind wanders off while you sit. What is best to do?",
+     "c": [
+      "Gently bring it back to the breath under your nose",
+      "Get cross with yourself"
+     ],
+     "a": 0,
+     "x": "Mind-wandering is normal. Just gently bring your attention back."
+    },
+    {
+     "p": "True or false: only some people have a wandering mind.",
+     "tf": 1,
+     "a": 1,
+     "x": "False. Everyone's mind wanders sometimes."
+    },
+    {
+     "p": "You notice you were thinking about a game. What does that show?",
+     "c": [
+      "You noticed your mind wandered, which is good",
+      "You did it wrong"
+     ],
+     "a": 0,
+     "x": "Noticing is a good thing. Then you can gently come back."
+    }
+   ]
+  },
+  {
+   "t": "Slow breathing and a calm body",
+   "e": "Your body has a calming system that helps it rest. Breathing out slowly switches this calming system on a little more. Your heart can slow down, and your body feels more relaxed. You do not have to force your breath. Just notice it, or let it become slow and gentle.",
+   "q": [
+    {
+     "p": "What can slow breathing help your body do?",
+     "c": [
+      "Calm down and relax",
+      "Get more tense"
+     ],
+     "a": 0,
+     "x": "Slow breathing helps switch on the body's calming system."
+    },
+    {
+     "p": "True or false: slow breathing can slow your heart a little.",
+     "tf": 1,
+     "a": 0,
+     "x": "True. Slow breathing can slow the heart a little and relax the body."
+    },
+    {
+     "p": "Which part of the breath is linked with calming down?",
+     "c": [
+      "Breathing out slowly",
+      "Holding your breath"
+     ],
+     "a": 0,
+     "x": "Breathing out slowly is linked with the calming system."
+    }
+   ]
+  },
+  {
+   "t": "Why we pause at intense spots",
+   "e": "When you stay calmly with an intense spot for 1 to 2 minutes, you can watch how it shifts. It might tingle, spread, get weaker or move. Staying calm teaches your nervous system that it does not need to panic or react. You learn that a feeling can be intense without being a danger.",
+   "q": [
+    {
+     "p": "What can you watch when you stay calmly with an intense spot?",
+     "c": [
+      "How it shifts and changes",
+      "How to make it stay the same"
+     ],
+     "a": 0,
+     "x": "When you stay calmly, you can watch how the feeling shifts and changes."
+    },
+    {
+     "p": "What does staying calm with an intense spot teach your nervous system?",
+     "c": [
+      "That it does not need to panic or react",
+      "That it should panic faster"
+     ],
+     "a": 0,
+     "x": "It teaches your nervous system that it does not need to panic or react."
+    },
+    {
+     "p": "True or false: an intense feeling can change while you observe it.",
+     "tf": 1,
+     "a": 0,
+     "x": "True. Intense feelings often shift and change while you observe them."
+    }
+   ]
+  },
+  {
+   "t": "Tension and the fight against it",
+   "e": "When something hurts or feels tight, we often add a second layer: fighting it. You might think \"I hate this, make it stop!\" and tense up even more. The tightness is one feeling. The fighting is an extra layer on top. When you observe calmly, you can notice the difference between the two.",
+   "q": [
+    {
+     "p": "What is the extra layer we often add to a tight or sore feeling?",
+     "c": [
+      "Fighting it and wanting it to stop",
+      "Watching it calmly"
+     ],
+     "a": 0,
+     "x": "Fighting the feeling is an extra layer on top of the tightness itself."
+    },
+    {
+     "p": "How can you notice the difference between tightness and fighting it?",
+     "c": [
+      "By observing calmly without fighting",
+      "By fighting harder"
+     ],
+     "a": 0,
+     "x": "Observing calmly lets you see the tightness and the fighting as two different things."
+    },
+    {
+     "p": "True or false: fighting a tight feeling can make your body even more tense.",
+     "tf": 1,
+     "a": 0,
+     "x": "True. Fighting often adds more tension."
+    }
+   ]
+  },
+  {
+   "t": "Feelings come and go",
+   "e": "Every feeling in your body changes. An itch, a tingle or a warm patch might get stronger, get weaker, move or fade away. Nothing you notice stays exactly the same forever. Feelings come, they change, and they go.",
+   "q": [
+    {
+     "p": "If you have an itch and stay still, what usually happens?",
+     "c": [
+      "It changes and often fades after a while",
+      "It stays exactly the same forever"
+     ],
+     "a": 0,
+     "x": "An itch usually changes and fades if you stay still and just notice it."
+    },
+    {
+     "p": "True or false: feelings in your body can change.",
+     "tf": 1,
+     "a": 0,
+     "x": "True. Feelings in your body come, change and go."
+    },
+    {
+     "p": "You feel a tingle in your foot. What can you do?",
+     "c": [
+      "Notice it quietly and see what happens",
+      "Jump up straight away"
+     ],
+     "a": 0,
+     "x": "Noticing it quietly lets you see how it changes."
+    }
+   ]
+  },
+  {
+   "t": "Feelings in your body",
+   "e": "Feelings do not only live in your thoughts. They often show up in your body first. When you feel worried, your tummy might feel funny or your shoulders might feel tight. When you feel happy, your body might feel light. Noticing your body during the body scan helps you notice your feelings.",
+   "q": [
+    {
+     "p": "Where can feelings like worry show up?",
+     "c": [
+      "In your body, like a funny tummy or tight shoulders",
+      "Only in your handwriting"
+     ],
+     "a": 0,
+     "x": "Feelings often show up in the body, like a funny tummy or tight shoulders."
+    },
+    {
+     "p": "True or false: a worried feeling can make your tummy feel funny.",
+     "tf": 1,
+     "a": 0,
+     "x": "True. Worry can show up as a funny feeling in your tummy."
+    },
+    {
+     "p": "You notice your hands are squeezed tight. What might that tell you?",
+     "c": [
+      "You might be feeling tense or worried",
+      "Nothing at all"
+     ],
+     "a": 0,
+     "x": "Tight hands can be a sign that you feel tense or worried."
+    }
+   ]
+  },
+  {
+   "t": "Kind wishes",
+   "e": "Wishing kindness for yourself and others can help you feel warm and calm. You can quietly think, \"May I be happy. May my family be happy.\" Kind wishes are a gentle way to care about yourself and other people.",
+   "q": [
+    {
+     "p": "How can a kind wish make you feel?",
+     "c": [
+      "Warm and calm",
+      "Angry"
+     ],
+     "a": 0,
+     "x": "Kind wishes can help you feel warm and calm."
+    },
+    {
+     "p": "True or false: you can wish kindness for yourself too.",
+     "tf": 1,
+     "a": 0,
+     "x": "True. Being kind to yourself matters too."
+    },
+    {
+     "p": "Which is a kind wish?",
+     "c": [
+      "\"May my friend be happy.\"",
+      "\"I hope my friend loses.\""
+     ],
+     "a": 0,
+     "x": "Wishing someone happiness is a kind wish."
+    },
+    {
+     "o": 1,
+     "p": "Write a kind wish for someone you love.",
+     "x": "Thank you for your kind wish. Kind wishes help everyone feel cared for."
+    }
+   ]
+  },
+  {
+   "t": "Reacting or choosing",
+   "e": "Your brain has an alarm system that reacts very fast, before you think. It can make you shout or snap. The thinking part at the front of your brain can help you pause. When you pause and notice a breath, you make a small gap between what happens and what you do. In that gap, you can choose.",
+   "q": [
+    {
+     "p": "Someone grabs your toy. What helps most?",
+     "c": [
+      "Pause and notice a breath before you answer",
+      "Shout straight away"
+     ],
+     "a": 0,
+     "x": "Pausing and noticing a breath gives you time to choose."
+    },
+    {
+     "p": "Which part of your brain reacts very fast, like an alarm?",
+     "c": [
+      "The brain's alarm system",
+      "The thinking part at the front"
+     ],
+     "a": 0,
+     "x": "The brain's alarm system reacts very fast. The thinking part helps you pause."
+    },
+    {
+     "p": "True or false: a pause can make a gap between what happens and what you do.",
+     "tf": 1,
+     "a": 0,
+     "x": "True. In that gap, you can choose what to do."
+    }
+   ]
+  },
+  {
+   "t": "Attention is like a muscle",
+   "e": "Paying attention is a bit like training a muscle. Every time you notice your mind wander and gently bring it back to the breath under your nose, you practise. Each return makes the pathways for attention in your brain a little stronger. That is why coming back is the practice, not a failure.",
+   "q": [
+    {
+     "p": "What happens each time you bring your attention back?",
+     "c": [
+      "Your attention pathways get a little stronger",
+      "Your attention gets weaker"
+     ],
+     "a": 0,
+     "x": "Each time you come back, the attention pathways in your brain get a little stronger."
+    },
+    {
+     "p": "True or false: bringing your mind back is part of the practice.",
+     "tf": 1,
+     "a": 0,
+     "x": "True. Coming back is the practice, not a failure."
+    },
+    {
+     "p": "What is attention like?",
+     "c": [
+      "A muscle that grows with practice",
+      "A rock that never changes"
+     ],
+     "a": 0,
+     "x": "Attention is like a muscle that grows stronger with practice."
+    }
+   ]
+  },
+  {
+   "t": "Getting used to a feeling",
+   "e": "When a feeling stays the same for a while, your brain often starts to pay less attention to it. This is called getting used to it. For example, you stop noticing the feeling of your clothes soon after you put them on. During your body scan, a feeling that seemed strong can fade as you calmly observe it.",
+   "q": [
+    {
+     "p": "Why do you stop noticing your clothes soon after you put them on?",
+     "c": [
+      "Your brain gets used to the feeling",
+      "Your clothes disappear"
+     ],
+     "a": 0,
+     "x": "Your brain gets used to feelings that stay the same, so you notice them less."
+    },
+    {
+     "p": "True or false: your brain can get used to a feeling that stays the same.",
+     "tf": 1,
+     "a": 0,
+     "x": "True. This is called getting used to a feeling."
+    },
+    {
+     "p": "A feeling seemed strong at first. What can happen as you calmly observe it?",
+     "c": [
+      "It can fade as your brain gets used to it",
+      "It must stay strong forever"
+     ],
+     "a": 0,
+     "x": "A feeling can fade as your brain gets used to it."
+    }
+   ]
+  },
+  {
+   "t": "Wanting and pushing away",
+   "e": "Your mind often pulls towards pleasant feelings and pushes away unpleasant ones. You might think \"I want more of this\" or \"Go away!\". Both pulling and pushing can make you tense and restless. In your practice, you just notice each feeling, pleasant or unpleasant, without pulling or pushing.",
+   "q": [
+    {
+     "p": "You feel an itch and think \"Go away!\". What else can you do?",
+     "c": [
+      "Just notice it and let it be there",
+      "Scratch it straight away"
+     ],
+     "a": 0,
+     "x": "You can just notice the itch and let it be there."
+    },
+    {
+     "p": "What can pulling towards pleasant feelings and pushing away unpleasant ones do?",
+     "c": [
+      "Make you tense and restless",
+      "Make you calm and steady"
+     ],
+     "a": 0,
+     "x": "Both pulling and pushing can make you tense and restless."
+    },
+    {
+     "p": "True or false: in your practice, you notice feelings without pulling or pushing.",
+     "tf": 1,
+     "a": 0,
+     "x": "True. You just notice each feeling as it is."
+    }
+   ]
+  },
+  {
+   "t": "Staying calm and balanced",
+   "e": "Staying calm and balanced means observing what happens without jumping to react. You notice a feeling, a sound or a thought, and you let it be there. You do not have to like it or dislike it. This calm balance helps your mind stay steady.",
+   "q": [
+    {
+     "p": "What does staying calm and balanced mean?",
+     "c": [
+      "Observing what happens without jumping to react",
+      "Ignoring everything around you"
+     ],
+     "a": 0,
+     "x": "It means observing what happens without jumping to react."
+    },
+    {
+     "p": "True or false: you can observe a feeling without having to like it or dislike it.",
+     "tf": 1,
+     "a": 0,
+     "x": "True. You can just let the feeling be there."
+    },
+    {
+     "p": "A loud sound happens while you sit. What is a balanced response?",
+     "c": [
+      "Notice the sound and stay calm",
+      "Get angry at the sound"
+     ],
+     "a": 0,
+     "x": "You can notice the sound and stay calm."
+    }
+   ]
+  },
+  {
+   "t": "Subtle and big feelings",
+   "e": "Some feelings in your body are big and easy to notice, like a strong itch or a sore knee. Other feelings are subtle, like a faint tingling or a gentle warmth. As your awareness gets sharper, especially from watching the tiny area under your nose, you can notice more of the subtle feelings.",
+   "q": [
+    {
+     "p": "Which is a subtle feeling?",
+     "c": [
+      "A faint tingling",
+      "A very strong itch"
+     ],
+     "a": 0,
+     "x": "A faint tingling is a subtle feeling. A strong itch is a big feeling."
+    },
+    {
+     "p": "What helps you notice more subtle feelings?",
+     "c": [
+      "Sharper awareness from practice",
+      "Rushing through the scan"
+     ],
+     "a": 0,
+     "x": "Sharper awareness from practice helps you notice subtle feelings."
+    },
+    {
+     "p": "True or false: some body feelings are big and some are subtle.",
+     "tf": 1,
+     "a": 0,
+     "x": "True. Feelings can be big and easy to notice, or subtle and faint."
+    }
+   ]
+  },
+  {
+   "t": "Kind to yourself",
+   "e": "Sometimes your mind wanders a lot, or you feel restless. That is normal. Instead of being cross with yourself, you can be kind, like a good friend. Say gently, \"That is okay,\" and softly come back to the breath under your nose.",
+   "q": [
+    {
+     "p": "Your mind wanders a lot today. What is a kind response?",
+     "c": [
+      "Say \"That is okay\" and softly come back",
+      "Be cross with yourself"
+     ],
+     "a": 0,
+     "x": "Being kind to yourself helps you softly come back."
+    },
+    {
+     "p": "True or false: feeling restless sometimes is normal.",
+     "tf": 1,
+     "a": 0,
+     "x": "True. Everyone feels restless sometimes."
+    },
+    {
+     "o": 1,
+     "p": "Write a kind wish for yourself.",
+     "x": "Thank you. Being kind to yourself is part of the practice."
+    },
+    {
+     "p": "How can you treat yourself when practice feels hard?",
+     "c": [
+      "Like a good friend",
+      "Like an enemy"
+     ],
+     "a": 0,
+     "x": "You can treat yourself kindly, like a good friend."
+    }
+   ]
+  },
+  {
+   "t": "Signals from inside your body",
+   "e": "Your brain keeps a map of what is happening inside your body. It notices your heartbeat, your breathing, your tummy and whether your muscles are tight or relaxed. Scientists call this sensing the inside of your body. The body scan is a way to practise reading this inside map.",
+   "q": [
+    {
+     "p": "What does your brain keep a map of?",
+     "c": [
+      "What is happening inside your body",
+      "The streets in your town"
+     ],
+     "a": 0,
+     "x": "Your brain keeps a map of what is happening inside your body."
+    },
+    {
+     "p": "Which is an inside body signal?",
+     "c": [
+      "Your heartbeat",
+      "The colour of your shirt"
+     ],
+     "a": 0,
+     "x": "Your heartbeat is a signal from inside your body."
+    },
+    {
+     "p": "True or false: the body scan helps you practise noticing signals from inside your body.",
+     "tf": 1,
+     "a": 0,
+     "x": "True. The body scan practises reading your inside body signals."
+    }
+   ]
+  },
+  {
+   "t": "Thoughts come and go",
+   "e": "Thoughts pop into your mind by themselves, like pictures or words. A thought is a mental event that comes and goes. It is not always true, and you do not have to follow it. You can notice \"thinking\" and gently come back to your breath.",
+   "q": [
+    {
+     "p": "What is a thought?",
+     "c": [
+      "A mental event that comes and goes",
+      "Something that always stays forever"
+     ],
+     "a": 0,
+     "x": "A thought is a mental event that comes and goes."
+    },
+    {
+     "p": "True or false: you have to follow every thought that pops up.",
+     "tf": 1,
+     "a": 1,
+     "x": "False. You can notice a thought and let it go."
+    },
+    {
+     "p": "A thought pops up while you sit. What can you do?",
+     "c": [
+      "Notice \"thinking\" and come back to your breath",
+      "Follow the thought for the whole sit"
+     ],
+     "a": 0,
+     "x": "You can notice thinking and gently come back to your breath."
+    }
+   ]
+  },
+  {
+   "t": "Noticing that you noticed",
+   "e": "Sometimes you notice that your mind has wandered. That means you are aware of what your mind is doing. Noticing your own mind is a special skill. Each time you notice \"my mind wandered\" or \"I feel calm\", you are paying attention to your own mind, and that skill grows.",
+   "q": [
+    {
+     "p": "You notice \"my mind wandered\". What does this show?",
+     "c": [
+      "You are aware of what your mind is doing",
+      "You have failed"
+     ],
+     "a": 0,
+     "x": "Noticing your mind wandered shows you are aware of what your mind is doing."
+    },
+    {
+     "p": "True or false: noticing your own mind is a skill that grows with practice.",
+     "tf": 1,
+     "a": 0,
+     "x": "True. This skill grows each time you practise."
+    },
+    {
+     "p": "Which one is noticing your own mind?",
+     "c": [
+      "Realising \"I feel calm right now\"",
+      "Not knowing how you feel"
+     ],
+     "a": 0,
+     "x": "Realising how you feel is noticing your own mind."
+    }
+   ]
+  },
+  {
+   "t": "Sleepy or restless",
+   "e": "Sometimes during a sit you feel sleepy, and sometimes you feel restless and want to move. Both are normal. When you feel sleepy, you can sit up straight and notice your breath a little more closely. When you feel restless, you can notice the restless feeling in your body with patience.",
+   "q": [
+    {
+     "p": "You feel sleepy during your sit. What can help?",
+     "c": [
+      "Sit up straight and notice your breath more closely",
+      "Give up straight away"
+     ],
+     "a": 0,
+     "x": "Sitting up straight and noticing your breath more closely can help when you feel sleepy."
+    },
+    {
+     "p": "You feel restless. What can you do?",
+     "c": [
+      "Notice the restless feeling with patience",
+      "Get angry with yourself"
+     ],
+     "a": 0,
+     "x": "You can notice the restless feeling in your body with patience."
+    },
+    {
+     "p": "True or false: feeling sleepy or restless sometimes is normal.",
+     "tf": 1,
+     "a": 0,
+     "x": "True. Both are normal parts of practice."
+    }
+   ]
+  },
+  {
+   "t": "The alert system and the calm system",
+   "e": "Your body has an alert system that gets you ready for action. It can make your heart beat faster. It also has a calm system that helps you rest and digest. Slow breathing, especially a longer breath out, helps the calm system. This is one reason slow breathing helps you feel relaxed.",
+   "q": [
+    {
+     "p": "Which system gets your body ready for action?",
+     "c": [
+      "The alert system",
+      "The calm system"
+     ],
+     "a": 0,
+     "x": "The alert system gets your body ready for action."
+    },
+    {
+     "p": "What helps the calm system?",
+     "c": [
+      "Slow breathing with a longer breath out",
+      "Very fast breathing"
+     ],
+     "a": 0,
+     "x": "Slow breathing, especially a longer breath out, helps the calm system."
+    },
+    {
+     "p": "True or false: the calm system helps your body rest and digest.",
+     "tf": 1,
+     "a": 0,
+     "x": "True. The calm system helps your body rest and digest."
+    }
+   ]
+  },
+  {
+   "t": "Sounds come and go",
+   "e": "Sounds happen around you while you sit, like a car, a bird or someone talking. A sound starts, lasts a little while, and then stops. You can notice a sound without following it or getting annoyed. Then bring your attention back to the area under your nose.",
+   "q": [
+    {
+     "p": "What happens to a sound?",
+     "c": [
+      "It starts, lasts a while, and then stops",
+      "It lasts forever"
+     ],
+     "a": 0,
+     "x": "A sound starts, lasts a little while, and then stops."
+    },
+    {
+     "p": "A car goes past while you sit. What can you do?",
+     "c": [
+      "Notice the sound, then come back to the area under your nose",
+      "Get annoyed and stop sitting"
+     ],
+     "a": 0,
+     "x": "You can notice the sound and bring your attention back."
+    },
+    {
+     "p": "True or false: you can notice a sound without getting annoyed.",
+     "tf": 1,
+     "a": 0,
+     "x": "True. You can notice a sound calmly."
+    }
+   ]
+  },
+  {
+   "t": "The four steps together",
+   "e": "Here are the four steps of your practice. Step 1: find your natural breath. Step 2: narrow your focus to the small area under your nose. Step 3: move into a full body scan. Step 4: pause for 1 to 2 minutes at anything tense, tight or intense, just observing it calmly, then continue the scan.",
+   "q": [
+    {
+     "p": "What is Step 1?",
+     "c": [
+      "Find your natural breath",
+      "Start the body scan"
+     ],
+     "a": 0,
+     "x": "Step 1 is finding your natural breath."
+    },
+    {
+     "p": "Which step narrows your focus to the small area under your nose?",
+     "c": [
+      "Step 2",
+      "Step 4"
+     ],
+     "a": 0,
+     "x": "Step 2 narrows your focus to the small area under your nose."
+    },
+    {
+     "p": "What do you do in Step 4?",
+     "c": [
+      "Pause for 1 to 2 minutes at tight or intense spots and observe calmly",
+      "Try to fix every tight spot"
+     ],
+     "a": 0,
+     "x": "In Step 4, you pause for 1 to 2 minutes and observe calmly, then continue the scan."
+    }
+   ]
+  },
+  {
+   "t": "Choosing a kind action",
+   "e": "When you pause and notice what is happening in your body, you have more choice. You might notice anger as heat or tightness. Then you can choose a kind action, like using calm words, instead of reacting. Pausing helps kindness.",
+   "q": [
+    {
+     "p": "What can help you choose a kind action?",
+     "c": [
+      "Pausing and noticing what is happening in your body",
+      "Reacting as fast as you can"
+     ],
+     "a": 0,
+     "x": "Pausing and noticing your body gives you more choice."
+    },
+    {
+     "p": "Which is a kind action?",
+     "c": [
+      "Using calm words when you feel upset",
+      "Shouting at someone"
+     ],
+     "a": 0,
+     "x": "Using calm words is a kind action."
+    },
+    {
+     "p": "True or false: anger can show up in your body as heat or tightness.",
+     "tf": 1,
+     "a": 0,
+     "x": "True. Anger can show up as heat or tightness in the body."
+    }
+   ]
+  },
+  {
+   "t": "Coming back to the breath",
+   "e": "During your body scan, or at any time in the day, you can come back to the feeling of the breath under your nose. It is a small, steady place to rest your attention. Coming back again and again is how your noticing gets stronger.",
+   "q": [
+    {
+     "p": "Where can you rest your attention when you come back to the breath?",
+     "c": [
+      "The small area under your nose",
+      "The TV screen"
+     ],
+     "a": 0,
+     "x": "The small area under your nose is a steady place to rest your attention."
+    },
+    {
+     "p": "True or false: coming back again and again makes your noticing stronger.",
+     "tf": 1,
+     "a": 0,
+     "x": "True. Coming back is how your noticing gets stronger."
+    },
+    {
+     "p": "When can you come back to the breath under your nose?",
+     "c": [
+      "During your sit or at any time in the day",
+      "Only once a year"
+     ],
+     "a": 0,
+     "x": "You can come back to the breath during your sit or at any time in the day."
+    }
+   ]
+  },
+  {
+   "t": "Kindness for everyone",
+   "e": "You can widen kind wishes step by step: first yourself, then people you love, then people you do not know, and then everyone. Kindness helps you feel connected to others. It can also make you feel calmer and happier.",
+   "q": [
+    {
+     "p": "How can you widen kind wishes?",
+     "c": [
+      "From yourself, to loved ones, to people you don't know, to everyone",
+      "Keep them only for yourself"
+     ],
+     "a": 0,
+     "x": "You can widen kind wishes step by step to everyone."
+    },
+    {
+     "p": "How can kindness help you feel?",
+     "c": [
+      "Connected to others, calmer and happier",
+      "Lonely and cross"
+     ],
+     "a": 0,
+     "x": "Kindness helps you feel connected, calmer and happier."
+    },
+    {
+     "p": "True or false: kind wishes can include people you do not know.",
+     "tf": 1,
+     "a": 0,
+     "x": "True. You can wish well for everyone."
+    }
+   ]
+  }
+ ],
+ "alexia": [
+  {
+   "t": "Start with your natural breath",
+   "e": "Your nightly practice begins with Step 1: find your natural breath. Settle into a comfortable position and notice your breathing exactly as it is, without trying to slow it down, deepen it or control it. Breathing happens automatically, run by your brain stem. Your task is simply to notice it.",
+   "q": [
+    {
+     "p": "What is Step 1 of your practice?",
+     "c": [
+      "Finding your natural breath",
+      "Changing your breathing to make it deeper"
+     ],
+     "a": 0,
+     "x": "Step 1 is finding your natural breath and noticing it as it is."
+    },
+    {
+     "p": "True or false: in Step 1, you try to control your breathing.",
+     "tf": 1,
+     "a": 1,
+     "x": "False. You let the breath be natural and simply notice it."
+    },
+    {
+     "p": "Why can you let your breath be natural?",
+     "c": [
+      "Breathing happens automatically, run by your brain stem",
+      "Breathing only happens if you think about it"
+     ],
+     "a": 0,
+     "x": "Breathing is automatic, so you can simply notice it."
+    }
+   ]
+  },
+  {
+   "t": "The small area under your nose",
+   "e": "Step 2: narrow your focus to the small area just under your nose, around the nostrils and upper lip. Notice the subtle sensations there as the air moves in and out, such as coolness on the in-breath, warmth on the out-breath, or a light touch. You are training your attention to stay with something small and delicate.",
+   "q": [
+    {
+     "p": "In Step 2, where do you narrow your focus?",
+     "c": [
+      "The small area just under your nose, around the nostrils and upper lip",
+      "Everything happening in the room"
+     ],
+     "a": 0,
+     "x": "Step 2 narrows your focus to the small area just under your nose."
+    },
+    {
+     "p": "Which is a subtle sensation you might notice there?",
+     "c": [
+      "Coolness as you breathe in",
+      "The sound of your heartbeat in your ears"
+     ],
+     "a": 0,
+     "x": "Coolness on the in-breath is one subtle sensation you might notice there."
+    },
+    {
+     "p": "True or false: Step 2 comes after finding your natural breath.",
+     "tf": 1,
+     "a": 0,
+     "x": "True. First the natural breath, then the small area under the nose."
+    }
+   ]
+  },
+  {
+   "t": "Nerves send messages to your brain",
+   "e": "Your skin contains tiny sensory receptors connected to nerves. When moving air touches the skin under your nose, the receptors send electrical signals along sensory nerves to your brain. Your brain interprets those signals, and that is how you experience coolness or warmth. Sensations are your brain's reading of nerve signals.",
+   "q": [
+    {
+     "p": "What carries signals from your skin to your brain?",
+     "c": [
+      "Sensory nerves",
+      "Bones",
+      "Tendons"
+     ],
+     "a": 0,
+     "x": "Sensory nerves carry signals from the skin to your brain."
+    },
+    {
+     "p": "How do you experience a sensation such as coolness?",
+     "c": [
+      "Your brain interprets signals sent along sensory nerves",
+      "Your skin decides what to feel by itself"
+     ],
+     "a": 0,
+     "x": "Your brain interprets the signals that sensory nerves send."
+    },
+    {
+     "p": "True or false: sensations are your brain's reading of nerve signals.",
+     "tf": 1,
+     "a": 0,
+     "x": "True. The brain interprets nerve signals, and that is how you feel sensations."
+    }
+   ]
+  },
+  {
+   "t": "The full body scan",
+   "e": "Step 3: move into a full body scan. Move your attention slowly and systematically through your body, part by part, from the top of your head down to your toes. Notice whatever sensations are present, such as warmth, pressure, tingling, pulsing or tightness, without judging them or trying to change them.",
+   "q": [
+    {
+     "p": "What is Step 3 of your practice?",
+     "c": [
+      "A full body scan",
+      "Planning your next day"
+     ],
+     "a": 0,
+     "x": "Step 3 is the full body scan."
+    },
+    {
+     "p": "How does attention move during a body scan?",
+     "c": [
+      "Slowly and systematically, part by part from head to toes",
+      "Quickly, skipping from place to place"
+     ],
+     "a": 0,
+     "x": "Attention moves slowly and systematically, part by part."
+    },
+    {
+     "p": "True or false: during a body scan, you judge which sensations are good or bad.",
+     "tf": 1,
+     "a": 1,
+     "x": "False. You notice sensations without judging them or trying to change them."
+    }
+   ]
+  },
+  {
+   "t": "Pausing at a tight or intense spot",
+   "e": "Step 4: if you find something tense, tight or intense during your body scan, pause there for 1 to 2 minutes. Simply observe it calmly, without fighting it or trying to fix it. Notice its qualities, such as pressure, heat or pulsing. Then continue the scan.",
+   "q": [
+    {
+     "p": "You find a tight or intense spot during your body scan. What do you do?",
+     "c": [
+      "Pause there for 1 to 2 minutes and observe it calmly",
+      "Fight it until it disappears"
+     ],
+     "a": 0,
+     "x": "You pause for 1 to 2 minutes and observe it calmly, without fighting or trying to fix it."
+    },
+    {
+     "p": "About how long do you pause at a tense, tight or intense spot?",
+     "c": [
+      "1 to 2 minutes",
+      "The rest of the sit"
+     ],
+     "a": 0,
+     "x": "You pause for about 1 to 2 minutes, then continue the scan."
+    },
+    {
+     "p": "True or false: after pausing, you continue your body scan.",
+     "tf": 1,
+     "a": 0,
+     "x": "True. After the pause, you continue the scan."
+    }
+   ]
+  },
+  {
+   "t": "Why narrowing attention sharpens awareness",
+   "e": "When you narrow your attention to a tiny area under your nose, there are fewer distractions competing for your attention. Your brain can devote more processing to that small spot. Over time, this trains sharper awareness and greater sensitivity, so you begin to detect subtle sensations that you would normally miss.",
+   "q": [
+    {
+     "p": "Why can narrowing attention to a tiny spot sharpen awareness?",
+     "c": [
+      "There are fewer distractions, so the brain can focus more processing on that spot",
+      "It makes sensations louder"
+     ],
+     "a": 0,
+     "x": "With fewer distractions, the brain can focus more processing on the small spot."
+    },
+    {
+     "p": "What does this training help you detect?",
+     "c": [
+      "Subtle sensations you would normally miss",
+      "Only very strong sensations"
+     ],
+     "a": 0,
+     "x": "It helps you detect subtle sensations that you would normally miss."
+    },
+    {
+     "p": "True or false: narrowing attention to a small area can increase sensitivity.",
+     "tf": 1,
+     "a": 0,
+     "x": "True. It trains sharper awareness and greater sensitivity."
+    }
+   ]
+  },
+  {
+   "t": "Mind-wandering is normal",
+   "e": "Mind-wandering is a normal activity of the brain. The brain has a network that becomes active when your thoughts drift to plans, memories or daydreams. Noticing that your mind has wandered is a moment of awareness. Then you gently return your attention to the sensation of the breath under your nose.",
+   "q": [
+    {
+     "p": "Your mind wanders during your sit. What is best to do?",
+     "c": [
+      "Notice it, then gently return to the breath under your nose",
+      "Criticise yourself for losing focus"
+     ],
+     "a": 0,
+     "x": "Noticing is a moment of awareness. Then you gently return."
+    },
+    {
+     "p": "True or false: mind-wandering is a normal activity of the brain.",
+     "tf": 1,
+     "a": 0,
+     "x": "True. Mind-wandering is normal for everyone."
+    },
+    {
+     "p": "What does noticing that your mind wandered show?",
+     "c": [
+      "A moment of awareness",
+      "That the practice has gone wrong"
+     ],
+     "a": 0,
+     "x": "Noticing that your mind wandered is itself a moment of awareness."
+    }
+   ]
+  },
+  {
+   "t": "Breathing and the calming system",
+   "e": "Your autonomic nervous system works automatically and has two main branches. The sympathetic branch prepares you for action, and the parasympathetic branch helps you rest and digest. A slow breath out activates the parasympathetic branch through the vagus nerve, which can slow your heart rate and help your body relax.",
+   "q": [
+    {
+     "p": "Which branch of the autonomic nervous system helps you rest and digest?",
+     "c": [
+      "The parasympathetic branch",
+      "The sympathetic branch"
+     ],
+     "a": 0,
+     "x": "The parasympathetic branch helps you rest and digest."
+    },
+    {
+     "p": "What can a slow breath out do?",
+     "c": [
+      "Activate the parasympathetic branch and slow the heart rate",
+      "Speed up the heart rate"
+     ],
+     "a": 0,
+     "x": "A slow breath out activates the parasympathetic branch, which can slow the heart rate."
+    },
+    {
+     "p": "True or false: the autonomic nervous system works automatically.",
+     "tf": 1,
+     "a": 0,
+     "x": "True. It works automatically, without you having to control it."
+    }
+   ]
+  },
+  {
+   "t": "Why we pause at intense spots",
+   "e": "When you stay calmly with an intense spot for 1 to 2 minutes, you can observe exactly how it changes: it may pulse, spread, weaken or move. Staying without reacting teaches your nervous system that it does not need to panic or fight. Over time, your brain learns that intense sensations can be observed safely.",
+   "q": [
+    {
+     "p": "What can you observe when you stay calmly with an intense spot?",
+     "c": [
+      "How it changes, such as pulsing, spreading or weakening",
+      "How to keep it exactly the same"
+     ],
+     "a": 0,
+     "x": "You can observe how the sensation changes."
+    },
+    {
+     "p": "What does staying calm with intense sensations teach your nervous system?",
+     "c": [
+      "That it does not need to panic or fight",
+      "That it should react faster"
+     ],
+     "a": 0,
+     "x": "It teaches the nervous system that it does not need to panic or fight."
+    },
+    {
+     "p": "True or false: intense sensations often change while you observe them.",
+     "tf": 1,
+     "a": 0,
+     "x": "True. They may pulse, spread, weaken or move."
+    }
+   ]
+  },
+  {
+   "t": "Tension and the extra layer of resistance",
+   "e": "Unpleasant sensations often come with a second layer: resistance. You might tense up and think \"I can't stand this\". The original sensation is one thing, and the resistance is an extra layer of reacting on top of it. By observing calmly, you can tell the difference between the discomfort itself and the extra tension created by fighting it.",
+   "q": [
+    {
+     "p": "What is the extra layer we often add to an unpleasant sensation?",
+     "c": [
+      "Resistance, such as fighting it or tensing up",
+      "Calm observation"
+     ],
+     "a": 0,
+     "x": "Resistance, such as fighting the sensation, is an extra layer on top of it."
+    },
+    {
+     "p": "How can you tell the difference between discomfort and the fighting of it?",
+     "c": [
+      "By observing calmly without reacting",
+      "By resisting harder"
+     ],
+     "a": 0,
+     "x": "Calm observation lets you see the discomfort and the resistance as different."
+    },
+    {
+     "p": "True or false: resisting a sensation can add extra tension.",
+     "tf": 1,
+     "a": 0,
+     "x": "True. Resistance often adds extra tension on top of the original sensation."
+    }
+   ]
+  },
+  {
+   "t": "Sensations change and pass",
+   "e": "Every sensation in your body is constantly changing. An itch, pressure or warmth may grow stronger, weaken, move or fade. Scientists have found that nerve cells respond most strongly to change, and often reduce their response when a signal stays the same. Nothing you observe stays exactly the same forever.",
+   "q": [
+    {
+     "p": "What usually happens to an itch if you stay still and observe it?",
+     "c": [
+      "It usually changes and fades, because sensations do not stay the same",
+      "It stays exactly the same until you scratch it"
+     ],
+     "a": 0,
+     "x": "Sensations change constantly. An itch usually shifts and fades."
+    },
+    {
+     "p": "True or false: sensations arise, change and pass.",
+     "tf": 1,
+     "a": 0,
+     "x": "True. Nothing you observe stays exactly the same forever."
+    },
+    {
+     "p": "You feel annoyed at the start of sitting, and later the annoyance is gone. What does this show?",
+     "c": [
+      "Emotions change and pass too",
+      "You did something wrong at the start"
+     ],
+     "a": 0,
+     "x": "Emotions change and pass, just like sensations."
+    }
+   ]
+  },
+  {
+   "t": "Emotions show up in the body",
+   "e": "Emotions usually show up as physical sensations before you notice them clearly. Nervousness might feel like a fluttering stomach, anger like heat or tightness in the jaw, and calm like a relaxed body. These body signals are sometimes called body markers of emotion. The body scan helps you notice them early.",
+   "q": [
+    {
+     "p": "How might nervousness show up in the body?",
+     "c": [
+      "As a fluttering stomach",
+      "As a change in eye colour"
+     ],
+     "a": 0,
+     "x": "Nervousness might show up as a fluttering stomach."
+    },
+    {
+     "p": "Why is noticing body signals useful?",
+     "c": [
+      "It helps you notice emotions early",
+      "It stops all emotions from happening"
+     ],
+     "a": 0,
+     "x": "Body signals help you notice emotions early."
+    },
+    {
+     "p": "True or false: emotions often show up as physical sensations.",
+     "tf": 1,
+     "a": 0,
+     "x": "True. Emotions usually show up in the body."
+    }
+   ]
+  },
+  {
+   "t": "Kindness and wellbeing",
+   "e": "Wishing yourself and others well is a way of practising kindness. Research suggests that kindness, including kind wishes, is linked with greater happiness and wellbeing. Kind wishes can be for yourself, people you love, people you find difficult, and everyone.",
+   "q": [
+    {
+     "p": "What has research linked kindness with?",
+     "c": [
+      "Greater happiness and wellbeing",
+      "Lower happiness"
+     ],
+     "a": 0,
+     "x": "Kindness is linked with greater happiness and wellbeing."
+    },
+    {
+     "p": "Who can kind wishes be for?",
+     "c": [
+      "Yourself, loved ones, difficult people and everyone",
+      "Only yourself"
+     ],
+     "a": 0,
+     "x": "Kind wishes can be for yourself and everyone."
+    },
+    {
+     "p": "True or false: kind wishes are a way of practising kindness.",
+     "tf": 1,
+     "a": 0,
+     "x": "True. Wishing others well is a kindness practice."
+    },
+    {
+     "o": 1,
+     "p": "Write a kind wish for someone, in your own words.",
+     "x": "Thank you for your kind wish. Kind wishes help everyone feel cared for."
+    }
+   ]
+  },
+  {
+   "t": "Reacting or responding",
+   "e": "Your amygdala acts like an alarm system and can trigger a quick reaction before you have thought. The prefrontal cortex, at the front of your brain, supports planning and self-control. A pause, such as noticing one breath, gives the prefrontal cortex time to get involved. This creates a gap between a trigger and your response, so you can choose.",
+   "q": [
+    {
+     "p": "Which part of the brain acts like an alarm system?",
+     "c": [
+      "The amygdala",
+      "The prefrontal cortex"
+     ],
+     "a": 0,
+     "x": "The amygdala acts like an alarm system and can trigger quick reactions."
+    },
+    {
+     "p": "What does a pause create?",
+     "c": [
+      "A gap between a trigger and your response",
+      "A faster reaction"
+     ],
+     "a": 0,
+     "x": "A pause creates a gap, so you can choose your response."
+    },
+    {
+     "p": "True or false: the prefrontal cortex supports planning and self-control.",
+     "tf": 1,
+     "a": 0,
+     "x": "True. The prefrontal cortex helps you plan and control your responses."
+    }
+   ]
+  },
+  {
+   "t": "Attention and neuroplasticity",
+   "e": "The brain can change through practice. This ability is called neuroplasticity. Each time you notice your attention has wandered and gently bring it back, you activate attention circuits in your brain. Repeating this strengthens those circuits, a bit like practising a musical instrument strengthens the skills it uses.",
+   "q": [
+    {
+     "p": "What is neuroplasticity?",
+     "c": [
+      "The brain's ability to change through practice",
+      "A type of plastic used in models"
+     ],
+     "a": 0,
+     "x": "Neuroplasticity is the brain's ability to change through practice."
+    },
+    {
+     "p": "What happens when you repeatedly bring your attention back?",
+     "c": [
+      "Attention circuits in the brain are strengthened",
+      "Attention circuits get weaker"
+     ],
+     "a": 0,
+     "x": "Repeating this strengthens the attention circuits."
+    },
+    {
+     "p": "True or false: bringing attention back is part of the training, not a failure.",
+     "tf": 1,
+     "a": 0,
+     "x": "True. Each return is part of the training."
+    }
+   ]
+  },
+  {
+   "t": "Getting used to a sensation",
+   "e": "When a stimulus stays the same, your sensory system often responds less and less. This is called sensory adaptation, or habituation. It is why you stop noticing the pressure of a watch on your wrist. During a body scan, calmly observing a sensation can let you notice it change as your nervous system adapts.",
+   "q": [
+    {
+     "p": "Why do you stop noticing a watch on your wrist?",
+     "c": [
+      "Your sensory system adapts to a steady stimulus",
+      "The watch stops touching your wrist"
+     ],
+     "a": 0,
+     "x": "Your sensory system responds less to a stimulus that stays the same."
+    },
+    {
+     "p": "What is this process called?",
+     "c": [
+      "Sensory adaptation, or habituation",
+      "Digestion"
+     ],
+     "a": 0,
+     "x": "It is called sensory adaptation, or habituation."
+    },
+    {
+     "p": "True or false: the nervous system can get used to a steady sensation.",
+     "tf": 1,
+     "a": 0,
+     "x": "True. That is sensory adaptation."
+    }
+   ]
+  },
+  {
+   "t": "Wanting more and pushing away",
+   "e": "The mind tends to pull towards pleasant experiences and push away unpleasant ones. Craving says \"I want more of this\", and aversion says \"I want this to stop\". Both create tension, because experiences keep changing. In your practice, you observe pleasant, unpleasant and neutral sensations with the same calm attention.",
+   "q": [
+    {
+     "p": "You feel a pleasant calm and think \"I want this to last forever\". What can happen?",
+     "c": [
+      "Wanting to hold on can make you restless when it changes",
+      "The feeling will definitely stay"
+     ],
+     "a": 0,
+     "x": "Wanting to hold on can make you restless when the feeling changes."
+    },
+    {
+     "p": "What do craving and aversion have in common?",
+     "c": [
+      "Both can create tension",
+      "Both always bring calm"
+     ],
+     "a": 0,
+     "x": "Both craving and aversion can create tension."
+    },
+    {
+     "p": "True or false: in your practice, you observe pleasant and unpleasant sensations with the same calm attention.",
+     "tf": 1,
+     "a": 0,
+     "x": "True. You observe all sensations with the same calm attention."
+    }
+   ]
+  },
+  {
+   "t": "Staying calm and balanced",
+   "e": "Equanimity means staying calm and balanced while observing whatever happens, without being pulled into liking or disliking. You notice sensations, thoughts and emotions clearly, but you do not have to react to them. This balance helps the mind stay steady through pleasant and unpleasant experiences.",
+   "q": [
+    {
+     "p": "What does staying calm and balanced mean in your practice?",
+     "c": [
+      "Observing whatever happens without being pulled into reacting",
+      "Avoiding all feelings"
+     ],
+     "a": 0,
+     "x": "It means observing whatever happens without being pulled into reacting."
+    },
+    {
+     "p": "True or false: you can notice a feeling clearly without reacting to it.",
+     "tf": 1,
+     "a": 0,
+     "x": "True. You can observe clearly without reacting."
+    },
+    {
+     "p": "An unpleasant sensation appears. What is a balanced response?",
+     "c": [
+      "Observe it calmly without pushing it away",
+      "Push it away immediately"
+     ],
+     "a": 0,
+     "x": "A balanced response is to observe it calmly."
+    }
+   ]
+  },
+  {
+   "t": "Gross and subtle sensations",
+   "e": "Some sensations are gross, meaning strong and obvious, such as pain, a strong itch or firm pressure. Others are subtle, such as faint tingling, gentle warmth or a light pulsing. As awareness becomes sharper, especially through narrowing attention to the small area under the nose, subtle sensations become easier to detect.",
+   "q": [
+    {
+     "p": "Which is a subtle sensation?",
+     "c": [
+      "A faint tingling",
+      "A strong pain"
+     ],
+     "a": 0,
+     "x": "A faint tingling is subtle. A strong pain is gross, meaning strong and obvious."
+    },
+    {
+     "p": "What makes subtle sensations easier to detect?",
+     "c": [
+      "Sharper awareness from practice",
+      "Thinking about something else"
+     ],
+     "a": 0,
+     "x": "Sharper awareness from practice makes subtle sensations easier to detect."
+    },
+    {
+     "p": "True or false: gross sensations are strong and obvious.",
+     "tf": 1,
+     "a": 0,
+     "x": "True. Gross sensations are strong and obvious, while subtle ones are faint."
+    }
+   ]
+  },
+  {
+   "t": "Kindness to yourself",
+   "e": "Practice is not always easy. Some days your mind is busy or your body is restless. Self-criticism adds stress, while self-kindness helps you recover and continue. Treat yourself as you would treat a good friend: notice what happened, be gentle, and begin again.",
+   "q": [
+    {
+     "p": "What can self-criticism add?",
+     "c": [
+      "Stress",
+      "Calm"
+     ],
+     "a": 0,
+     "x": "Self-criticism adds stress, while self-kindness helps you continue."
+    },
+    {
+     "p": "True or false: some days of practice are harder than others, and that is normal.",
+     "tf": 1,
+     "a": 0,
+     "x": "True. Practice varies from day to day."
+    },
+    {
+     "o": 1,
+     "p": "Write a kind wish for yourself, in your own words.",
+     "x": "Thank you. Self-kindness is part of the practice."
+    },
+    {
+     "p": "How can you treat yourself when practice feels difficult?",
+     "c": [
+      "As you would treat a good friend",
+      "Harshly"
+     ],
+     "a": 0,
+     "x": "Treat yourself as you would treat a good friend."
+    }
+   ]
+  },
+  {
+   "t": "Sensing the inside of your body",
+   "e": "Interoception is the brain's sense of what is happening inside the body, such as heartbeat, breathing, hunger, temperature and muscle tension. Signals from inside the body travel to brain areas such as the insula, which helps build a picture of your body's state. A body scan is practice in interoception.",
+   "q": [
+    {
+     "p": "What is interoception?",
+     "c": [
+      "The brain's sense of what is happening inside the body",
+      "The ability to see far away"
+     ],
+     "a": 0,
+     "x": "Interoception is the brain's sense of the inside of the body."
+    },
+    {
+     "p": "Which brain area helps build a picture of your body's state?",
+     "c": [
+      "The insula",
+      "The bones of the skull"
+     ],
+     "a": 0,
+     "x": "The insula helps build a picture of your body's state."
+    },
+    {
+     "p": "True or false: a body scan is practice in interoception.",
+     "tf": 1,
+     "a": 0,
+     "x": "True. The body scan practises sensing signals from inside the body."
+    }
+   ]
+  },
+  {
+   "t": "Thoughts are passing mental events",
+   "e": "Thoughts arise in the mind, stay for a while and pass away. A thought is a mental event, not necessarily a fact, and you do not have to believe or follow every thought. Psychologists call seeing thoughts as passing mental events cognitive defusion. You can notice \"thinking\" and return to the breath.",
+   "q": [
+    {
+     "p": "What is a thought, in this practice?",
+     "c": [
+      "A passing mental event",
+      "A fact that must always be true"
+     ],
+     "a": 0,
+     "x": "A thought is a passing mental event, not necessarily a fact."
+    },
+    {
+     "p": "True or false: you have to follow every thought that arises.",
+     "tf": 1,
+     "a": 1,
+     "x": "False. You can notice a thought and let it pass."
+    },
+    {
+     "p": "A worrying thought arises during your sit. What can you do?",
+     "c": [
+      "Notice \"thinking\" and return to the breath",
+      "Follow the thought for the rest of the sit"
+     ],
+     "a": 0,
+     "x": "You can notice thinking and return to the breath."
+    }
+   ]
+  },
+  {
+   "t": "Metacognition: noticing your own mind",
+   "e": "Metacognition means thinking about, or being aware of, your own mental processes. When you notice \"my attention has wandered\" or \"I am feeling irritated\", you are observing your own mind. This awareness gives you more choice about what to do next, and it grows stronger with practice.",
+   "q": [
+    {
+     "p": "What is metacognition?",
+     "c": [
+      "Being aware of your own mental processes",
+      "Memorising facts for a test"
+     ],
+     "a": 0,
+     "x": "Metacognition is being aware of your own mental processes."
+    },
+    {
+     "p": "What does noticing \"I am feeling irritated\" give you?",
+     "c": [
+      "More choice about what to do next",
+      "No choice at all"
+     ],
+     "a": 0,
+     "x": "Awareness of your own mind gives you more choice about what to do next."
+    },
+    {
+     "p": "True or false: awareness of your own mind grows stronger with practice.",
+     "tf": 1,
+     "a": 0,
+     "x": "True. It grows stronger with practice."
+    }
+   ]
+  },
+  {
+   "t": "Patience with sleepiness and restlessness",
+   "e": "Two common challenges during sitting are sleepiness and restlessness. Sleepiness lowers alertness, and restlessness brings urges to move. Both are normal. If you feel sleepy, sit upright and observe the breath more closely. If you feel restless, observe the restless sensations in the body with patience, rather than fighting them.",
+   "q": [
+    {
+     "p": "You feel sleepy during your sit. What can help?",
+     "c": [
+      "Sit upright and observe the breath more closely",
+      "Stop noticing altogether"
+     ],
+     "a": 0,
+     "x": "Sitting upright and observing the breath more closely can help with sleepiness."
+    },
+    {
+     "p": "You feel restless. What can you do?",
+     "c": [
+      "Observe the restless sensations with patience",
+      "Fight them and get frustrated"
+     ],
+     "a": 0,
+     "x": "You can observe restless sensations with patience."
+    },
+    {
+     "p": "True or false: sleepiness and restlessness are normal challenges during sitting.",
+     "tf": 1,
+     "a": 0,
+     "x": "True. Both are normal."
+    }
+   ]
+  },
+  {
+   "t": "The alert system and the calm system",
+   "e": "The sympathetic nervous system is the alert system: it raises heart rate and prepares the body for action. The parasympathetic nervous system is the calm system: it supports rest and digestion. Longer, slower exhales stimulate the vagus nerve, which activates the parasympathetic system. This is why slow breathing can calm the body.",
+   "q": [
+    {
+     "p": "Which system raises heart rate and prepares the body for action?",
+     "c": [
+      "The sympathetic nervous system",
+      "The parasympathetic nervous system"
+     ],
+     "a": 0,
+     "x": "The sympathetic nervous system is the alert system."
+    },
+    {
+     "p": "How do longer, slower exhales calm the body?",
+     "c": [
+      "They stimulate the vagus nerve, which activates the parasympathetic system",
+      "They switch off breathing"
+     ],
+     "a": 0,
+     "x": "Longer exhales stimulate the vagus nerve, activating the parasympathetic system."
+    },
+    {
+     "p": "True or false: the parasympathetic system supports rest and digestion.",
+     "tf": 1,
+     "a": 0,
+     "x": "True. It is the calm system."
+    }
+   ]
+  },
+  {
+   "t": "Sounds and attention",
+   "e": "Sounds arise and pass away, just like sensations. A sound begins, continues for a while and ends. When a sound pulls your attention, you can notice it as a sound, without liking or disliking it, and then return your attention to the area under your nose. This trains flexible attention.",
+   "q": [
+    {
+     "p": "What happens to a sound?",
+     "c": [
+      "It begins, continues for a while and ends",
+      "It stays forever"
+     ],
+     "a": 0,
+     "x": "A sound begins, continues for a while and ends."
+    },
+    {
+     "p": "A sound pulls your attention. What can you do?",
+     "c": [
+      "Notice it as a sound, then return to the area under your nose",
+      "Follow it and lose your focus"
+     ],
+     "a": 0,
+     "x": "You can notice the sound and return to the area under your nose."
+    },
+    {
+     "p": "True or false: noticing sounds and returning trains flexible attention.",
+     "tf": 1,
+     "a": 0,
+     "x": "True. It trains flexible attention."
+    }
+   ]
+  },
+  {
+   "t": "The four steps together",
+   "e": "Here is the sequence of your nightly practice. Step 1: find your natural breath. Step 2: narrow your focus to the small area under your nose, noticing subtle sensations. Step 3: move into a full body scan. Step 4: pause for 1 to 2 minutes at anything tense, tight or intense, observing it calmly without fighting or trying to fix it, then continue the scan.",
+   "q": [
+    {
+     "p": "What is Step 1?",
+     "c": [
+      "Finding your natural breath",
+      "Starting the body scan"
+     ],
+     "a": 0,
+     "x": "Step 1 is finding your natural breath."
+    },
+    {
+     "p": "Which step narrows your focus to the small area under your nose?",
+     "c": [
+      "Step 2",
+      "Step 3"
+     ],
+     "a": 0,
+     "x": "Step 2 narrows your focus to the small area under your nose."
+    },
+    {
+     "p": "What do you do in Step 4?",
+     "c": [
+      "Pause for 1 to 2 minutes at tense, tight or intense spots and observe calmly",
+      "Try to fix each tight spot quickly"
+     ],
+     "a": 0,
+     "x": "In Step 4, you pause for 1 to 2 minutes and observe calmly, then continue the scan."
+    }
+   ]
+  },
+  {
+   "t": "Choosing a kind action",
+   "e": "When you notice what is happening in your body and mind, you have more choice about how to act. Anger might show up as heat or muscle tension before you act on it. Noticing it early, and pausing, makes it easier to choose a kind response, such as calm words or listening.",
+   "q": [
+    {
+     "p": "What gives you more choice about how to act?",
+     "c": [
+      "Noticing what is happening in your body and mind",
+      "Reacting immediately"
+     ],
+     "a": 0,
+     "x": "Noticing what is happening gives you more choice."
+    },
+    {
+     "p": "Which is a kind response?",
+     "c": [
+      "Using calm words or listening",
+      "Shouting"
+     ],
+     "a": 0,
+     "x": "Calm words or listening are kind responses."
+    },
+    {
+     "p": "True or false: anger can show up as heat or muscle tension before you act on it.",
+     "tf": 1,
+     "a": 0,
+     "x": "True. Noticing it early makes a kind response easier."
+    }
+   ]
+  },
+  {
+   "t": "Returning to the breath",
+   "e": "At any point in your body scan, or during the day, you can return to the sensation of the breath in the small area under your nose. It is a steady anchor for attention. Each return is a repetition that strengthens attention, and it can also help you pause before reacting.",
+   "q": [
+    {
+     "p": "What is the small area under your nose used as?",
+     "c": [
+      "A steady anchor for attention",
+      "A place to hold your breath"
+     ],
+     "a": 0,
+     "x": "It is a steady anchor for attention."
+    },
+    {
+     "p": "True or false: each return to the breath strengthens attention.",
+     "tf": 1,
+     "a": 0,
+     "x": "True. Each return is a repetition that strengthens attention."
+    },
+    {
+     "p": "When can you return to the breath under your nose?",
+     "c": [
+      "During your practice or at any time in the day",
+      "Only at the start of the sit"
+     ],
+     "a": 0,
+     "x": "You can return to the breath at any time."
+    }
+   ]
+  },
+  {
+   "t": "Wishing well for everyone",
+   "e": "You can widen kind wishes step by step: first yourself, then people you love, then people you do not know, and then all living beings. Widening kindness helps you feel connected to others. Studies of kindness practices link them with more positive emotions and a greater sense of connection.",
+   "q": [
+    {
+     "p": "How can you widen kind wishes?",
+     "c": [
+      "From yourself, to loved ones, to people you don't know, to all living beings",
+      "Keep them only for yourself"
+     ],
+     "a": 0,
+     "x": "You can widen kind wishes step by step."
+    },
+    {
+     "p": "What are kindness practices linked with?",
+     "c": [
+      "More positive emotions and a greater sense of connection",
+      "Feeling less connected"
+     ],
+     "a": 0,
+     "x": "Kindness practices are linked with positive emotions and connection."
+    },
+    {
+     "p": "True or false: kind wishes can include people you do not know.",
+     "tf": 1,
+     "a": 0,
+     "x": "True. You can wish well for everyone."
+    }
+   ]
+  }
+ ]
+};
 function medEsc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function medSydneyYmd(d){try{const p=new Intl.DateTimeFormat('en-CA',{timeZone:'Australia/Sydney',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d||new Date());
   const g=k=>(p.find(x=>x.type===k)||{}).value;return g('year')+'-'+g('month')+'-'+g('day');}catch(e){const x=d||new Date();return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');}}
@@ -3018,23 +4628,37 @@ function medWrite(o){try{localStorage.setItem(medKey(),JSON.stringify(o));}catch
 function medScanDone(date){try{const v=localStorage.getItem('kidsHub.p.'+PLAYER+'.bodyscan');if(!v)return false;if(v===date)return true;const o=JSON.parse(v);return !!(o&&o.date===date);}catch(e){return false;}}
 function medTopics(){return MED_TOPICS[PLAYER]||MED_TOPICS.ethan;}
 function medDayNumber(date){const a=Date.UTC(+MED_START.slice(0,4),+MED_START.slice(5,7)-1,+MED_START.slice(8,10)),b=Date.UTC(+date.slice(0,4),+date.slice(5,7)-1,+date.slice(8,10));return Math.round((b-a)/864e5);}
-function medTopicIndex(date){const n=medTopics().length,d=medDayNumber(date);return ((d%n)+n)%n;}
+/* ST-17: 3 cards a day. The rotation moves on by 3 topics each day: day d shows topics (3d), (3d+1), (3d+2) (mod the number of topics). */
+const MED_CARDS=3;
+function medTopicIndex(date){const n=medTopics().length,d=medDayNumber(date);return (((d*MED_CARDS)%n)+n)%n;}
+function medDayTopics(date){const n=medTopics().length,s=medTopicIndex(date),out=[];for(let k=0;k<Math.min(MED_CARDS,n);k++)out.push((s+k)%n);return out;}
 function medDoneToday(){const o=medRead(),d=medDate();return !!(o&&o.date===d&&o.done);}
 function medNeeded(){const d=medDate();if(!d||d<MED_START)return false;if(medDoneToday())return false;if(MED_KIND==='memory'&&!medScanDone(d))return false;return true;}
 let MED=null,medNext=null,medT0=0;
 function medSection(){let s=document.getElementById('medCard');if(!s){s=document.createElement('section');s.id='medCard';s.className='hidden';s.innerHTML='<div class="card med-card" id="medCardBody"></div>';
   const m=document.querySelector('main')||document.body;m.insertBefore(s,m.firstChild);}return s;}
 function medShow(){medSection();document.querySelectorAll('main > section').forEach(s=>s.classList.toggle('hidden',s.id!=='medCard'));window.scrollTo(0,0);}
-function medState(){const d=medDate(),o=medRead();if(o&&o.date===d&&!o.done&&Array.isArray(o.queue))return o;
-  const ti=medTopicIndex(d),T=medTopics()[ti];return {v:1,date:d,ti:ti,done:false,started:false,queue:T.q.map((x,i)=>i),log:[],first:{},repeats:0};}
-function medRender(){MED=medState();medShow();if(!MED.started)return medIntro();medQuestion();}
-function medHead(T){return '<div class="med-top"><span class="med-tag">🧘 Understanding your meditation</span></div><h2 class="med-title">'+medEsc(T.t)+'</h2>';}
+function medNewCard(ti){const T=medTopics()[ti];return {ti:ti,started:false,queue:T.q.map((x,i)=>i),log:[],first:{},repeats:0};}
+function medFresh(d){const cards=medDayTopics(d),c0=medNewCard(cards[0]);
+  return {v:2,date:d,cards:cards,ci:0,done:false,prev:[],ti:c0.ti,started:false,queue:c0.queue,log:[],first:{},repeats:0};}
+function medState(){const d=medDate(),o=medRead();
+  if(o&&o.date===d&&!o.done&&Array.isArray(o.queue)){
+    if(o.v===2&&Array.isArray(o.cards)&&o.cards.length)return o;
+    /* a card saved earlier today by the old 1-card version: keep its answers as card 1 if it is still today's first topic, else start today's 3 cards */
+    const f=medFresh(d);if(o.ti===f.cards[0]){f.started=!!o.started;f.queue=o.queue;f.log=Array.isArray(o.log)?o.log:[];f.first=o.first&&typeof o.first==='object'?o.first:{};f.repeats=o.repeats||0;}
+    return f;}
+  return medFresh(d);}
+function medRender(){MED=medState();medShow();if(MED.cardDone)return medCardDone();if(!MED.started)return medIntro();medQuestion();}
+function medCardNo(){return (MED.ci||0)+1;}
+function medNCards(){return (MED.cards&&MED.cards.length)||1;}
+function medHead(T){return '<div class="med-top"><span class="med-tag">🧘 Understanding your meditation</span>'+
+  (medNCards()>1?' <span class="med-tag med-count" id="medCount">Card '+medCardNo()+' of '+medNCards()+'</span>':'')+'</div><h2 class="med-title">'+medEsc(T.t)+'</h2>';}
 function medIntro(){const T=medTopics()[MED.ti],b=document.getElementById('medCardBody');
   b.innerHTML=medHead(T)+'<p class="med-explain">'+medEsc(T.e)+'</p><p class="small med-note">Now a few gentle questions. There is no score. Take your time.</p>'+
    '<div class="row" style="justify-content:center;margin-top:12px"><button class="btn huge" id="medStart" type="button">Start the questions ➜</button></div>';
   document.getElementById('medStart').onclick=()=>{MED.started=true;medWrite(MED);medT0=medT0||Date.now();medQuestion();};}
 function medChoices(q){return q.tf?['True','False']:q.c;}
-function medQuestion(){const T=medTopics()[MED.ti];if(!MED.queue.length)return medFinish();
+function medQuestion(){const T=medTopics()[MED.ti];if(!MED.queue.length)return medCardFinish();
   const qi=MED.queue[0],q=T.q[qi],b=document.getElementById('medCardBody'),again=MED.log.some(l=>l.qi===qi);
   let h=medHead(T)+'<p class="med-q">'+(again?'<span class="med-again">🔁 Try this one again</span><br>':'')+medEsc(q.p)+'</p>';
   if(q.o){h+='<textarea class="med-text" id="medText" rows="3" maxlength="300" aria-label="Your words" placeholder="Write here…"></textarea>'+
@@ -3055,32 +4679,49 @@ function medAnswer(qi,i,btn){const T=medTopics()[MED.ti],q=T.q[qi],ok=i===q.a,b=
 function medFeedback(ok,x,repeat,text){const fb=document.getElementById('medFb'),last=!MED.queue.length;
   fb.innerHTML='<div class="med-fb '+(ok?'good':'soft')+'"><b>'+(ok?(repeat?'':'Nice noticing! 🌟'):'Good try. Let\'s look at it together. 💛')+'</b> '+medEsc(x)+
     (text?'<div class="med-own">You wrote: <i>'+medEsc(text)+'</i></div>':'')+(repeat?'<div class="small">This question will come back once more at the end.</div>':'')+'</div>'+
-    '<div class="row" style="justify-content:center;margin-top:12px"><button class="btn huge green" id="medNext" type="button">'+(last?'Finish ➜':'Next ➜')+'</button></div>';
-  const n=document.getElementById('medNext');n.onclick=()=>{if(!MED.queue.length)medFinish();else medQuestion();};try{n.focus({preventScroll:true});}catch(e){}}
+    '<div class="row" style="justify-content:center;margin-top:12px"><button class="btn huge green" id="medNext" type="button">'+(last?(medCardNo()<medNCards()?'Next card ➜':'Finish ➜'):'Next ➜')+'</button></div>';
+  const n=document.getElementById('medNext');n.onclick=()=>{if(!MED.queue.length)medCardFinish();else medQuestion();};try{n.focus({preventScroll:true});}catch(e){}}
+/* end of one card: keep its answers, then show a short "card done" screen before the next card (or finish the session after the last card) */
+function medCardFinish(){if(MED.cardDone)return medCardDone();
+  if(!Array.isArray(MED.prev))MED.prev=[];
+  if(!MED.prev.some(p=>p.ci===(MED.ci||0)))MED.prev.push({ci:MED.ci||0,ti:MED.ti,log:MED.log.slice(),first:Object.assign({},MED.first),repeats:MED.repeats||0});
+  if(medCardNo()>=medNCards())return medFinish();
+  MED.cardDone=true;medWrite(MED);medCardDone();}
+function medCardDone(){const T=medTopics()[MED.ti],b=document.getElementById('medCardBody');medShow();
+  b.innerHTML='<div class="med-top"><span class="med-tag">🧘 Understanding your meditation</span> <span class="med-tag med-count" id="medCount">Card '+medCardNo()+' of '+medNCards()+'</span></div>'+
+   '<h2 class="med-title">Card '+medCardNo()+' done! 🌿</h2><p class="med-explain">You finished the card about <b>'+medEsc(T.t.toLowerCase())+'</b>.</p>'+
+   '<div class="row" style="justify-content:center;margin-top:12px"><button class="btn huge green" id="medNextCard" type="button">Next card ('+(medCardNo()+1)+' of '+medNCards()+') ➜</button></div>';
+  document.getElementById('medNextCard').onclick=()=>{const n=(MED.ci||0)+1;if(n>=medNCards())return medFinish();const c=medNewCard(MED.cards[n]);
+    MED.ci=n;MED.ti=c.ti;MED.started=false;MED.queue=c.queue;MED.log=[];MED.first={};MED.repeats=0;delete MED.cardDone;medWrite(MED);medIntro();};}
 function medIsTest(){try{if(navigator.webdriver===true)return true;}catch(e){}
   try{if(/HeadlessChrome|HeadlessChromium|PhantomJS/i.test(navigator.userAgent||''))return true;}catch(e){}
-  try{const q=new URLSearchParams(location.search);if(q.get('test')==='1'||q.get('nosync')==='1')return true;}catch(e){}
+  try{const q=new URLSearchParams(location.search).get('test')==='1'||new URLSearchParams(location.search).get('nosync')==='1';if(q)return true;}catch(e){}
   return false;}
 function medSyncUrl(){let u='';try{if(typeof resultsSyncUrl==='function')u=resultsSyncUrl()||'';}catch(e){u='';}
   if(!u){try{u=Object.prototype.hasOwnProperty.call(window,'KIDS_HUB_RESULTS_SYNC_URL')?(window.KIDS_HUB_RESULTS_SYNC_URL||''):((typeof RESULTS_SYNC_URL==='string'&&RESULTS_SYNC_URL)||'');}catch(e){u='';}}
   if(u&&/^https:\/\/script\.google\.com\//i.test(u)&&medIsTest())return '';return u;}
-function medSync(){try{const url=medSyncUrl();if(!url)return;const T=medTopics()[MED.ti],ids=T.q.map((q,i)=>i).filter(i=>!T.q[i].o);
-  const c=ids.filter(i=>MED.first[i]===1).length,n=ids.length;
-  const items=MED.log.map(l=>{const q=T.q[l.qi];if(l.open)return {k:'med.'+MED.ti+'.'+l.qi,open:1,a:String(l.text||'').slice(0,120)};
-    const ch=medChoices(q),o={k:'med.'+MED.ti+'.'+l.qi,ok:l.ok};if(!l.ok){o.a=String(ch[l.i]||'');o.c=String(ch[q.a]||'');}return o;});
+/* one results payload for the whole 3-card session: all 3 topics, total first-try score and all mistakes */
+function medSync(){try{const url=medSyncUrl();if(!url)return;const cards=(Array.isArray(MED.prev)?MED.prev:[]).slice().sort((a,b)=>a.ci-b.ci);
+  let c=0,n=0,repeats=0;const items=[],mistakes=[],topics=[];
+  cards.forEach(cd=>{const T=medTopics()[cd.ti],k0='med.'+cd.ti,ids=T.q.map((q,i)=>i).filter(i=>!T.q[i].o);
+    const cc=ids.filter(i=>cd.first[i]===1).length;c+=cc;n+=ids.length;repeats+=cd.repeats||0;
+    topics.push({id:k0,title:T.t,n:ids.length,correct:cc});
+    cd.log.forEach(l=>{const q=T.q[l.qi];if(!q)return;if(l.open){items.push({k:k0+'.'+l.qi,open:1,a:String(l.text||'').slice(0,120)});return;}
+      const ch=medChoices(q),o={k:k0+'.'+l.qi,ok:l.ok};if(!l.ok){o.a=String(ch[l.i]||'');o.c=String(ch[q.a]||'');}items.push(o);});
+    cd.log.filter(l=>!l.open&&!l.ok).forEach(l=>{const q=T.q[l.qi],ch=medChoices(q);mistakes.push({topic:T.t,question:q.p,childAnswer:String(ch[l.i]||''),correctAnswer:String(ch[q.a]||'')});});});
   const sid=PLAYER+'-meditation-'+MED.date;
   const obj={child:PLAYER,page:'meditation',path:PLAYER+'/meditation',date:MED.date,score:c,total:n,firstTryAccuracy:n?Math.round(1000*c/n)/10:0,
-    timeTakenSec:medT0?Math.round((Date.now()-medT0)/1000):0,kind:'meditation',extra:false,topics:[{id:'med.'+MED.ti,title:T.t,n:n,correct:c}],
-    mistakes:MED.log.filter(l=>!l.open&&!l.ok).map(l=>{const q=T.q[l.qi],ch=medChoices(q);return {topic:T.t,question:q.p,childAnswer:String(ch[l.i]||''),correctAnswer:String(ch[q.a]||'')};}),
-    sentAt:new Date().toISOString(),items:items,ctx:{repeats:MED.repeats||0,openedOn:MED_KIND},lessonId:sid,seq:1,v:3};
+    timeTakenSec:medT0?Math.round((Date.now()-medT0)/1000):0,kind:'meditation',extra:false,topics:topics,mistakes:mistakes,
+    sentAt:new Date().toISOString(),items:items,ctx:{repeats:repeats,openedOn:MED_KIND,cards:cards.length},lessonId:sid,seq:1,v:3};
   if(typeof obEnqueue==='function'){obEnqueue(obj,url);if(typeof flushOutbox==='function')flushOutbox('now');}
   else if(typeof fetch==='function'){fetch(url,{method:'POST',mode:'no-cors',keepalive:true,headers:{'Content-Type':'text/plain'},body:JSON.stringify(obj)}).catch(()=>{});}
 }catch(e){}}
-function medFinish(){const T=medTopics()[MED.ti];
-  if(!MED.done){MED.done=true;MED.queue=[];medWrite(MED);medSync();}
+function medFinish(){const names=((MED.cards&&MED.cards.length)?MED.cards:[MED.ti]).map(ti=>medTopics()[ti].t.toLowerCase());
+  if(!MED.done){MED.done=true;MED.queue=[];delete MED.cardDone;medWrite(MED);medSync();}
   const b=document.getElementById('medCardBody');medShow();
+  const list=names.length>1?names.slice(0,-1).join(', ')+' and '+names[names.length-1]:names[0];
   b.innerHTML='<div class="med-top"><span class="med-tag">🧘 Understanding your meditation</span></div><h2 class="med-title">Well done! 🌿</h2>'+
-   '<p class="med-explain">You finished today\'s card about <b>'+medEsc(T.t.toLowerCase())+'</b>. See if you notice it next time you sit.</p>'+
+   '<p class="med-explain">You finished today\'s '+names.length+' card'+(names.length>1?'s':'')+' about <b>'+medEsc(list)+'</b>. See if you notice them next time you sit.</p>'+
    '<div class="row" style="justify-content:center;margin-top:12px"><button class="btn huge green" id="medGo" type="button">Start my lesson ➜</button></div>';
   document.getElementById('medGo').onclick=()=>{const f=medNext;medNext=null;(typeof f==='function'?f:home)();};}
 function medGate(fn,args){if(!medNeeded())return false;medNext=()=>fn.apply(null,args||[]);medRender();return true;}
@@ -3091,7 +4732,7 @@ try{if(typeof startLesson==='function'){const _sl=startLesson;startLesson=functi
   if(medGate(function(){_sl.apply(null,a);},[]))return;}catch(e){}return _sl.apply(this,a);};}}catch(e){}
 /* the pages' own show() only knows their own sections: hide the card whenever another screen is shown */
 try{const _show=show;show=function(id){if(id!=='medCard'){const m=document.getElementById('medCard');if(m)m.classList.add('hidden');}return _show.apply(this,arguments);};}catch(e){}
-try{window.KIDS_HUB_MEDITATION={needed:medNeeded,doneToday:medDoneToday,date:medDate,topicIndex:medTopicIndex,topics:medTopics,key:medKey,state:()=>MED,render:medRender,kind:MED_KIND,start:MED_START};}catch(e){}
+try{window.KIDS_HUB_MEDITATION={needed:medNeeded,doneToday:medDoneToday,date:medDate,topicIndex:medTopicIndex,dayTopics:medDayTopics,cards:MED_CARDS,topics:medTopics,key:medKey,state:()=>MED,render:medRender,kind:MED_KIND,start:MED_START};}catch(e){}
 })();
 
 /* ---------- ST-15: embedded learning videos (staged, Dec 2026) ----------
