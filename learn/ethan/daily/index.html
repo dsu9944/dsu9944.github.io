@@ -4614,6 +4614,53 @@ if(typeof showHint==='function'){const _showHintVid=showHint;showHint=function()
 try{if(window.KIDS_HUB_VIDEOS){window.KIDS_HUB_VIDEOS.forQuestion=vidForQuestion;window.KIDS_HUB_VIDEOS.hintVideo=true;}}catch(e){}
 })();
 
+/* ST-17 fix: after the quick check, the tutor regenerates the "Learn it" questions for the skill it picks
+   (resolveTeach). That regeneration did not check the rest of the lesson, so in the longer holiday lessons a
+   regenerated Learn-it question could be the same as another question later in the lesson. Remove any such repeat. */
+(function(){
+  const full=(t,q)=>t+'|'+q.prompt+'|'+(q.kind==='choice'&&q.choices?String(q.choices[q.answer]):JSON.stringify(q.answer))+'|'+(q.vis||'');
+  function dedupeAfterTeach(R){
+    try{
+      if(typeof QS==='undefined'||!QS||!R||!Array.isArray(R.items)||QS.length!==R.items.length)return;
+      const items=R.items;
+      const owner=new Map();
+      const regen=(i)=>{
+        const it=items[i],seed0=it.lq!=null?it.lq:(it.qi!=null?it.qi:i),sub0=QS[i]&&QS[i].sub;
+        for(let pass=0;pass<2;pass++)for(let m=1;m<=200;m++){
+          let nq;try{nq=makeQ(it,R.date,R.variant,seed0+'|st17f'+pass+'_'+m,new Set());}catch(e){continue;}
+          if(!nq||nq.example)continue;
+          if(pass===0&&sub0&&nq.sub&&nq.sub!==sub0)continue;
+          const k=full(it.t,nq);if(owner.has(k))continue;
+          return [nq,k];}
+        return null;};
+      const replace=i=>{const rr=regen(i);if(!rr)return false;const old=full(items[i].t,QS[i]);if(owner.get(old)===i)owner.delete(old);QS[i]=rr[0];owner.set(rr[1],i);return true;};
+      items.forEach((it,i)=>{const q=QS[i];if(!it||!q||q.example)return;const k=full(it.t,q);if(!owner.has(k))owner.set(k,i);});
+      items.forEach((it,i)=>{
+        const q=QS[i];if(!it||!q||q.example)return;
+        const k=full(it.t,q);if(owner.get(k)===i)return;
+        const j=owner.get(k);
+        /* prefer replacing a regenerated Learn-it question, then a holiday copy; never change a question already answered */
+        const answered=new Set((R.res||[]).map(r=>r.qi));
+        const okI=!answered.has(it.qi), okJ=items[j]&&!answered.has(items[j].qi);
+        let target=-1;
+        if(it.teach&&okI)target=i; else if(items[j]&&items[j].teach&&okJ)target=j;
+        else if(it.lx&&okI)target=i; else if(items[j]&&items[j].lx&&okJ)target=j;
+        else if(okI)target=i;
+        if(target<0)return;
+        if(replace(target)&&target===j)owner.set(k,i);
+      });
+      /* no two identical questions back to back: move a replaceable later copy elsewhere in its section */
+    }catch(e){try{window.DAILY_ERRORS.push('dedupeAfterTeach '+e);}catch(_){}}
+  }
+  const _rtFix=resolveTeach;
+  resolveTeach=function(R){const r=_rtFix.apply(this,arguments);dedupeAfterTeach(R);return r;};
+  const _startFix=startLesson;
+  startLesson=function(){const r=_startFix.apply(this,arguments);
+    try{if(RUN&&RUN.teachSet&&!RUN.practice)dedupeAfterTeach(RUN);}catch(e){}
+    return r;};
+  try{window.DAILY.dedupeAfterTeach=dedupeAfterTeach;}catch(e){}
+})();
+
 home();
 try{obRecover();}catch(e){}
 try{flushOutbox('load');}catch(e){}
