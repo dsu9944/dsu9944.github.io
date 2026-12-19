@@ -1921,10 +1921,24 @@ function freezeOffsetForDate(date){
   if(!Object.prototype.hasOwnProperty.call(A.frozen,d))A.frozen[d]=offsetForDate(d);
   return A.frozen[d];
 }
+/* Dec 20 2026: Ethan moved up to Year 3 (notch 1), but his struggling topics, sight (Tricky Words / spelling &
+   homophones) and punct (Capitals, Full Stops & Speech Marks), stay at their current Year 2–3 level (never above 3). */
+const HOLD_LV3=new Set(['sight','punct']);
 function itemLvl(t,up,date){
   const base=(T(t)&&T(t).lvl)||0,nt=notchForDate(date||TODAY);
-  return Math.max(0,Math.min(3+NOTCH_LV*nt,base+offsetForDate(date||TODAY)+(up||0)+NOTCH_LV*nt));
+  const lv=Math.max(0,Math.min(3+NOTCH_LV*nt,base+offsetForDate(date||TODAY)+(up||0)+NOTCH_LV*nt));
+  return HOLD_LV3.has(t)?Math.min(3,lv):lv;
 }
+/* one-time level-up to Year 3 (notch 1): idempotent, runs once per profile (fresh profiles start at notch 1 too). */
+(function(){try{if(!NOTCH_MAX||CFG.player!=='ethan')return;const A=adaptState();if(A.bump20261220)return;
+  A.notch=Math.max(A.notch||0,1);A.offset=0;
+  const busy=S.run&&!S.run.finished&&S.run.date?S.run.date:null; /* an unfinished lesson keeps the level it started with */
+  [A.frozen,A.frozenN].forEach(F=>{Object.keys(F||{}).forEach(d=>{if(d!==busy)delete F[d];});});
+  if(A.lastStepDate&&A.lastStepDate!==busy){A.lastDelta=0;A.lastNotchDelta=0;}
+  if(busy)A.bumpHold=busy;A.bump20261220=true;save();}catch(e){}})();
+/* the lesson that was in progress during the level-up kept its old level; once it is finished (or gone), release that date too */
+(function(){try{const A=S.adapt;if(!A||!A.bumpHold)return;const busy=S.run&&!S.run.finished&&S.run.date===A.bumpHold;
+  if(busy)return;delete A.frozen[A.bumpHold];delete A.frozenN[A.bumpHold];if(A.lastStepDate===A.bumpHold){A.lastDelta=0;A.lastNotchDelta=0;}delete A.bumpHold;save();}catch(e){}})();
 function isNewTopicId(id,date){
   if(!id||!TOPICS[id]||TOPICS[id].warm)return false;
   const t=S.topics[id],prior=((t&&t.les)||[]).filter(L=>L&&L[2]&&L[2]<date).length;
@@ -2034,7 +2048,10 @@ function commitAdaptPending(){
   if(!p.already&&A.lastStepDate!==p.date){
     A.lastDelta=p.newOffset-(A.offset||0);
     A.offset=p.newOffset;
-    if(NOTCH_MAX&&p.newNotch!=null){A.lastNotchDelta=p.newNotch-(A.notch||0);A.notch=p.newNotch;}
+    if(NOTCH_MAX&&p.newNotch!=null){
+      /* a lesson started before the Dec 20 level-up was planned at the old notch; its result must not pull the notch back down */
+      if(A.bump20261220&&(p.notchUsed||0)<(A.notch||0)&&p.newNotch<(A.notch||0)){A.lastNotchDelta=0;}
+      else{A.lastNotchDelta=p.newNotch-(A.notch||0);A.notch=p.newNotch;}}
     A.lastStepDate=p.date;
     A.lastDecision=p.decision;
   }
@@ -5226,6 +5243,87 @@ try{if(window.KIDS_HUB_VIDEOS){window.KIDS_HUB_VIDEOS.forQuestion=vidForQuestion
     try{if(RUN&&RUN.teachSet&&!RUN.practice)dedupeAfterTeach(RUN);}catch(e){}
     return r;};
   try{window.DAILY.dedupeAfterTeach=dedupeAfterTeach;}catch(e){}
+})();
+
+
+/* ST-17 fix 2: whole-lesson duplicate check by what the child actually sees.
+   Holiday scaling repeats each section's slots, and after the quick check the tutor rebuilds the "Learn it" questions.
+   When a skill's question bank at the child's level is smaller than the number of slots asking for it (e.g. only 6
+   "main purpose" reading questions at level 3, or a handful of inference questions), the generator ran out of fresh
+   questions and repeated one already in the lesson. This pass runs on every lesson start (fresh or resumed) and after the
+   quick check, looks at every question in the lesson, and replaces any later repeat with a question the child has not
+   seen yet: first another question of the same skill, then another sub-skill of the same topic, then another topic. */
+(function(){
+  const strip=s=>String(s==null?'':s).replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/\s+/g,' ').trim().toLowerCase();
+  const ansText=q=>{try{return q.kind==='choice'&&Array.isArray(q.choices)?(typeof q.answer==='number'?String(q.choices[q.answer]):String(q.answer)):JSON.stringify(q.answer);}catch(e){return JSON.stringify(q&&q.answer);}};
+  const vkey=q=>{if(!q||q.example)return null;return strip(q.prompt)+'|'+strip(q.vis)+'|'+strip(q.passage||q.text||'')+'|'+strip(ansText(q));};
+  function dedupeVisible(R){
+    try{
+      if(typeof QS==='undefined'||!QS||!R||!Array.isArray(R.items)||QS.length!==R.items.length||R.practice)return;
+      const items=R.items;
+      const answeredQi=new Set((R.res||[]).map(r=>r&&r.qi));
+      const isAnswered=(i)=>{const it=items[i];return !!it&&(answeredQi.has(it.qi)||i<(R.i||0));};
+      const seen=new Map();
+      /* questions already shown to the child (recorded by the next() wrapper below, stored on the run so it survives reloads).
+         After the quick check the tutor rebuilds the Learn-it questions and buildAll regenerates the lesson; a holiday copy in the
+         check can then come out as a different question, so the question the child already answered is no longer anywhere in QS.
+         Remembering what was shown stops a later question from bringing it back. */
+      const shown=(R.shown&&typeof R.shown==='object')?R.shown:{};
+      const qiOf=i=>{const it=items[i];return String(it&&it.qi!=null?it.qi:i);};
+      const topicIds=Object.keys(TOPICS||{}).filter(t=>TOPICS[t]&&typeof TOPICS[t].gen==='function');
+      const lessonTopics=[];items.forEach(it=>{if(it&&it.t&&TOPICS[it.t]&&!lessonTopics.includes(it.t))lessonTopics.push(it.t);});
+      const subsOf=(t,lvl)=>{const top=TOPICS[t];if(!top||!top.subs)return [null];const out=[];[lvl,Math.min(3,lvl),top.maxL||3,3,2,1,0].forEach(L=>{try{(top.subs(L)||[]).forEach(s=>{if(!out.includes(s))out.push(s);});}catch(e){}});return out.length?out:[null];};
+      const tryMake=(cand,R,seed)=>{let nq;try{nq=makeQ(cand,R.date,R.variant,seed,new Set());}catch(e){return null;}if(!nq||nq.example)return null;return nq;};
+      const findFresh=(i)=>{
+        const it=items[i],q0=QS[i],seed0=it.lq!=null?it.lq:(it.qi!=null?it.qi:i),sub0=(q0&&q0.sub)||it.sub||null;
+        const accept=(nq,t,sub)=>{const k=vkey(nq);if(!k||seen.has(k))return null;return {nq,k,t,sub};};
+        /* 1) same skill */
+        for(let m=1;m<=240;m++){const nq=tryMake(it,R,seed0+'|vd'+m);if(!nq)continue;if(sub0&&nq.sub&&nq.sub!==sub0)continue;const r=accept(nq);if(r)return r;}
+        /* 2) another sub-skill of the same topic */
+        const subs=subsOf(it.t,it.lvl||0).filter(s=>s!==sub0);
+        for(const s of subs)for(let m=1;m<=60;m++){const cand=Object.assign({},it,{sub:s});const nq=tryMake(cand,R,seed0+'|vds'+s+m);if(!nq)continue;if(s&&nq.sub&&nq.sub!==s)continue;const r=accept(nq,it.t,s);if(r)return r;}
+        /* 3) another topic: topics already in this lesson first, then any other topic on the page */
+        const others=lessonTopics.filter(t=>t!==it.t).concat(topicIds.filter(t=>t!==it.t&&!lessonTopics.includes(t)));
+        for(const t of others){let lv=Math.min(it.lvl||0,TOPICS[t].maxL||3);try{if(typeof itemLvl==='function')lv=Math.min(lv,itemLvl(t,0,R.date));}catch(e){}for(const s of subsOf(t,lv))for(let m=1;m<=30;m++){const cand=Object.assign({},it,{t,sub:s,lvl:lv});delete cand.o;const nq=tryMake(cand,R,seed0+'|vdt'+t+(s||'')+m);if(!nq)continue;if(s&&nq.sub&&nq.sub!==s)continue;const r=accept(nq,t,s);if(r)return r;}}
+        return null;};
+      const lvFor=(t,lv,date)=>{let L=Math.min(lv,TOPICS[t].maxL||3);try{if(typeof itemLvl==='function')L=Math.min(L,itemLvl(t,0,date));}catch(e){}return L;};
+      const fix=(i)=>{const r=findFresh(i);if(!r)return false;const it=items[i];
+        if(r.t&&r.t!==it.t){it.t=r.t;it.sub=r.sub||null;it.lvl=lvFor(r.t,it.lvl||0,R.date);delete it.o;}
+        else if(r.sub!==undefined&&r.t){it.sub=r.sub||null;}
+        QS[i]=r.nq;seen.set(r.k,i);return true;};
+      for(let i=0;i<items.length;i++){
+        const it=items[i],q=QS[i];if(!it||!q||q.example)continue;
+        const k=vkey(q),sk=typeof shown[qiOf(i)]==='string'?shown[qiOf(i)]:null;
+        if(sk&&sk!==k&&!seen.has(sk))seen.set(sk,i); /* this slot showed a different question earlier: keep that one reserved */
+        if(isAnswered(i)){ /* already answered: never changed, reserve what is stored now */
+          if(!seen.has(k))seen.set(k,i); else if(seen.get(k)!==i)seen.set(k+'|dup'+i,i);
+          continue;}
+        if(!seen.has(k)){seen.set(k,i);continue;}
+        const j=seen.get(k);
+        if(!isAnswered(i)){ if(fix(i))continue; }
+        if(!isAnswered(j)){ seen.delete(k);seen.set(k,i); if(fix(j))continue; seen.delete(k);seen.set(k,j); }
+        /* nothing fresh found anywhere: leave as is */
+        seen.set(k+'|dup'+i,i);
+      }
+    }catch(e){try{window.DAILY_ERRORS.push('dedupeVisible '+e);}catch(_){}}
+  }
+  const _rtV=resolveTeach;
+  resolveTeach=function(R){const r=_rtV.apply(this,arguments);dedupeVisible(R);return r;};
+  const _startV=startLesson;
+  startLesson=function(){const r=_startV.apply(this,arguments);
+    try{if(RUN&&!RUN.practice)dedupeVisible(RUN);}catch(e){}
+    return r;};
+  /* record every main-lesson question as it is put on screen */
+  try{const _nextShown=next;
+    next=function(){const r=_nextShown.apply(this,arguments);
+      try{if(RUN&&!RUN.practice&&RUN.rd==null&&q&&!q.example&&Array.isArray(RUN.items)){
+        const it=RUN.items[RUN.i];
+        if(it){const k=vkey(q);if(k){if(!RUN.shown||typeof RUN.shown!=='object')RUN.shown={};const qi=String(it.qi!=null?it.qi:RUN.i);
+          if(RUN.shown[qi]!==k){RUN.shown[qi]=k;save();}}}}
+      }catch(e){}
+      return r;};
+  }catch(e){}
+  try{window.DAILY.dedupeVisible=dedupeVisible;window.DAILY.visibleKey=vkey;}catch(e){}
 })();
 
 home();
