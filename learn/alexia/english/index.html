@@ -2306,8 +2306,8 @@ function gradeEntry(){if(q.check)return !!q.check(q.f);return q.fields.every(f=>
 function showHint(guided){if(!q||q.done)return;if(!guided)q.usedHint=true;else q.guidedHint=true;$('#hintBox').innerHTML=(guided?'<span class="guided">🧭 Guided practice: here is a tip to get you started</span>':'')+'💡 <span class="h1">'+(q.hint||'Have a careful look at the picture.')+'</span>'+(q.hint2?'<div class="more"><button class="btn ghost" id="moreHint">🔎 '+(CFG.moreLabel||'Show me more help')+'</button></div>':'');
   const mb=$('#moreHint');if(mb)mb.onclick=()=>{if(!q||q.done)return;if(!q.guidedHint)q.usedHint=true;mb.parentNode.outerHTML='<div class="hint2">🔎 '+q.hint2+'</div>';sfx('tap');};$('#hintBox').classList.remove('hidden');$('#hintBtn').disabled=true;if(!guided)sfx('tap');}
 function answer(ok){if(!q||q.done)return;q.done=true;const it=q.it,rk=q.redo;RUN.asked=(RUN.asked||0)+1;RUN.awaitNext=true;
-  const planMissed=!rk&&!!q._planMissed;if(planMissed)ok=false;
-  let pts=0,fbNote=planMissed?'<div class="redonote">🧭 Step 1 planning needed a hint — we\'ll practise planning this one again in Fix-up!</div>':'';
+  /* ST-21: grade only the final answer (same fix as the maths pages). */
+  let pts=0,fbNote='';
   if(rk){/* Fix-up: never changes score, mastery or history; a fix earns a small bonus; miss → back of queue */
     if(ok){rk.ok=true;RUN.fixed++;pts=REDO_PTS;RUN.pts+=pts;S.points+=pts;sfx('good');}
     else{rk.tries++;backOfQueue(rk);try{const g=textOf(givenHTML(q)),c0=textOf(q.kind==='choice'?q.choices[q.answer]:q.kind==='text'?((q.answer&&q.answer.txt)||''):q.layout.replace(/\[\[(\w+)\]\]/g,(m,id)=>q.answer[id]||''));q.mx=mistakeOf(skillKey(it.t,q.sub),q,g,c0);}catch(e){}const left=pendingRedos().length;fbNote=`<div class="redonote">🔁 Not yet — back of the Fix-up queue. <b>${left} to fix</b>.</div>`;sfx('bad');}

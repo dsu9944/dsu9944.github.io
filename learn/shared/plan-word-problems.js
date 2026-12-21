@@ -90,9 +90,11 @@
         const ALEXIA_TEMPLATES = [
             // 1. Money: N items @ $P, $Bill change
             (rng) => {
-                const n = Math.floor(rng() * 5) + 3;
+                let n = Math.floor(rng() * 5) + 3;
                 const p = (Math.floor(rng() * 10) + 5) + (rng() > 0.5 ? 0.5 : 0.25);
                 const bill = 100;
+                /* ST-21: e.g. 7 books at $14.50 = $101.50 cost more than the $100 bill (negative change, untypable). Use fewer books. */
+                while (n > 1 && n * p >= bill) n--;
                 const total = n * p;
                 const change = (bill - total).toFixed(2);
                 return {
@@ -125,12 +127,12 @@
                 let endM = m + totalMins;
                 let endH = h + Math.floor(endM / 60);
                 endM = endM % 60;
-                const ans = `${endH}:${endM.toString().padStart(2, '0')}`;
+                const ans = `${endH}:${endM.toString().padStart(2, '0')}`; /* kept for reference; entry uses two boxes */
                 return {
                     prompt: `A movie starts at ${h}:${m.toString().padStart(2, '0')}. It lasts for ${d1} minutes, then there is a ${d2} minute short film. What time does it finish?`,
-                    layout: `[[a]]`,
-                    fields: [{ id: 'a', len: 5 }],
-                    answer: { a: ans },
+                    layout: `<span class="tentry">[[h]]<b>:</b>[[m]]</span>`,
+                    fields: [{ id: 'h', len: 2 }, { id: 'm', len: 2 }],
+                    answer: { h: String(endH), m: endM.toString().padStart(2, '0') },
                     planStep: {
                         question: 'Step 1: What do we work out first?',
                         choices: [
@@ -871,6 +873,19 @@
             });
         }
 
+        /* Older saved lessons / banked reviews stored clock-time answers as one box "h:mm",
+           but the keypad has no ':' key. Convert them to the hour : minute two-box entry. */
+        function normalizeTimeEntry(q) {
+            if (!q || !q.answer || !Array.isArray(q.fields) || q.fields.length !== 1 || q.fields[0].id !== 'a') return q;
+            const a = String(q.answer.a == null ? '' : q.answer.a).trim();
+            const m = a.match(/^(\d{1,2}):(\d{2})$/);
+            if (!m || String(q.layout || '').trim() !== '[[a]]') return q;
+            q.fields = [{ id: 'h', len: 2 }, { id: 'm', len: 2 }];
+            q.answer = { h: m[1], m: m[2] };
+            q.layout = '<span class="tentry">[[h]]<b>:</b>[[m]]</span>';
+            return q;
+        }
+
         function getQuestionsForLesson(child, date, variant, count = 3) {
             const seedStr = `${child}-${date}-${variant}`;
             const rng = getSeededRandom(seedStr);
@@ -891,9 +906,10 @@
                     if (!q.hint && q.planStep) q.hint = q.planStep.hint;
                     if (!q.hint2 && q.planStep) q.hint2 = q.planStep.hint2 || '';
                     if (!q.explain && q.planStep) {
-                        const ansTxt = q.layout.replace(/\[\[(\w+)\]\]/g, (m, id) => String((q.answer && q.answer[id]) || ''));
+                        const ansTxt = q.layout.replace(/<[^>]*>/g, '').replace(/\[\[(\w+)\]\]/g, (m, id) => String((q.answer && q.answer[id]) || ''));
                         q.explain = q.planStep.hint + (q.planStep.hint2 ? ' ' + q.planStep.hint2 : '') + ' Final answer: ' + ansTxt + '.';
                     }
+                    normalizeTimeEntry(q);
                     if (q.fields) {
                         q.fields.forEach(f => {
                             const ansLen = String((q.answer && q.answer[f.id]) || '').length;
@@ -1006,7 +1022,7 @@
             if (q._planMissed) {
                 const note = document.createElement('span');
                 note.className = 'plan-missed-note';
-                note.textContent = "Good catch — now finish solving! We'll practise this one again later.";
+                note.textContent = "Good catch — now finish solving!";
                 text.appendChild(note);
             }
             
@@ -1016,6 +1032,7 @@
 
         return {
             getQuestionsForLesson,
+            normalizeTimeEntry,
             renderPlanGate,
             maybeAttachPlan,
             injectStyles
