@@ -215,5 +215,49 @@ if(cur&&P[cur])openKid(cur);else renderPicker();
 window.HUB={get P(){return P;},openKid,renderPicker};
 })();
 </script>
+<script>
+/* One-time sync key setup: opening a page with ?syncKey=... (or #syncKey=...) saves the key in this
+   browser only (localStorage 'kidsHub.syncToken'); ?clearSyncKey=1 removes it. The key is never in the page source. */
+(function(){
+  var KEY='kidsHub.syncToken';
+  function toast(msg){
+    function show(){
+      try{
+        var old=document.getElementById('kidsHubSyncKeyToast'); if(old&&old.parentNode)old.parentNode.removeChild(old);
+        var t=document.createElement('div'); t.id='kidsHubSyncKeyToast';
+        t.setAttribute('role','status'); t.setAttribute('aria-live','polite'); t.textContent=msg;
+        t.style.cssText='position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:2147483647;background:#15803d;color:#fff;font:600 15px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:10px 16px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.25);max-width:90vw;text-align:center;pointer-events:none;opacity:1;transition:opacity .4s';
+        document.body.appendChild(t);
+        setTimeout(function(){t.style.opacity='0';},3600);
+        setTimeout(function(){if(t.parentNode)t.parentNode.removeChild(t);},4000);
+      }catch(e){}
+    }
+    if(document.body)show(); else document.addEventListener('DOMContentLoaded',show);
+  }
+  try{
+    var search=location.search||'', hash=location.hash||'';
+    var q=new URLSearchParams(search);
+    var hraw=hash.charAt(0)==='#'?hash.slice(1):hash;
+    var hp=new URLSearchParams(hraw);
+    var hasQ=q.has('syncKey')||q.has('clearSyncKey'), hasH=hp.has('syncKey')||hp.has('clearSyncKey');
+    if(!hasQ&&!hasH)return;
+    var key=q.has('syncKey')?q.get('syncKey'):(hp.has('syncKey')?hp.get('syncKey'):null);
+    var clear=(q.get('clearSyncKey')==='1')||(hp.get('clearSyncKey')==='1');
+    key=key==null?'':String(key).trim();
+    var msg='';
+    try{
+      if(clear){localStorage.removeItem(KEY);msg='Sync key cleared';}
+      if(key){localStorage.setItem(KEY,key);msg='Sync key saved on this device';}
+    }catch(e){msg='';}
+    if(hasQ){q.delete('syncKey');q.delete('clearSyncKey');var s=q.toString();search=s?'?'+s:'';}
+    if(hasH){
+      if(/^[^=&#]+=/.test(hraw)){hp.delete('syncKey');hp.delete('clearSyncKey');var hs=hp.toString();hash=hs?'#'+hs:'';}
+      else{hash=hash.replace(/([#&])(syncKey|clearSyncKey)=[^&]*/g,'$1').replace(/&+/g,'&').replace(/[#&]+$/,'');if(hash==='#')hash='';}
+    }
+    try{history.replaceState(history.state,'',location.pathname+search+hash);}catch(e){}
+    if(msg)toast(msg);
+  }catch(e){}
+})();
+</script>
 </body>
 </html>
