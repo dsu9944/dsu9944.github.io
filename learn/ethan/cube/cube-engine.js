@@ -1839,11 +1839,22 @@ function resultsSyncUrl(){
   if(u&&/^https:\/\/script\.google\.com\//i.test(String(u))&&isTestRun())return "";
   return u;
 }
+/* sync key (Option A): added to each outgoing payload only when this device saved one via the setup link */
+function withSyncToken(body){
+  try{
+    const t=String(localStorage.getItem("kidsHub.syncToken")||"").trim();
+    if(!t)return body;
+    const o=JSON.parse(body);
+    if(!o||typeof o!=="object"||Array.isArray(o))return body;
+    o.token=t;
+    return JSON.stringify(o);
+  }catch(e){return body;}
+}
 function syncCubeSession(payload){
   try{
     const url=resultsSyncUrl();
     if(!url||!payload)return false;
-    const body=JSON.stringify(payload);
+    const body=withSyncToken(JSON.stringify(payload));
     if(typeof fetch==="function")fetch(url,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},body}).catch(()=>{});
     return body;
   }catch(e){return false;}
