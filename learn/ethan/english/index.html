@@ -2523,7 +2523,7 @@ function answer(ok){if(!q||q.done)return;q.done=true;const it=q.it,rk=q.redo;RUN
   if(!ok){const k={of:RUN.i,tries:1,ok:false,out:false};backOfQueue(k);RUN.rq.push(k);const left=pendingRedos().length;fbNote=`<div class="redonote">🔁 We'll put this at the end and fix it then. <b>${left} to fix</b>.</div>`;}
   }
   save();
-  if(!rk&&!RUN.practice&&window.KidsHubMistakeBank){try{const mbSub=STORE.endsWith('.english')?'english':'maths';if(it.mbReview)window.KidsHubMistakeBank.recordReviewResult(PLAYER,mbSub,it.mbId||it.mbHash,ok,TODAY);else if(!ok)window.KidsHubMistakeBank.recordMistake(PLAYER,mbSub,q,it,TODAY);}catch(e){}}
+  if(!rk&&!RUN.practice&&window.KidsHubMistakeBank){try{const mbSub=STORE.endsWith('.english')?'english':'maths';if(it.mbReview)window.KidsHubMistakeBank.recordReviewResult(PLAYER,mbSub,it.mbId||it.mbHash,ok,TODAY);else if(!ok){let mbGiven=null;try{mbGiven=givenHTML(q);}catch(e){}window.KidsHubMistakeBank.recordMistake(PLAYER,mbSub,q,it,TODAY,mbGiven);}}catch(e){}}
   if(q.kind==='choice')document.querySelectorAll('.opt').forEach((b,i)=>{if(i===q.answer)b.classList.add('right');else if(i===q.chosen)b.classList.add('wrong');});
   else if(q.kind==='text'){if(window.KidsHubSentenceFix)window.KidsHubSentenceFix.lockStage($('#stage'),ok);}
   else{q.fields.forEach(f=>{const e=document.getElementById('f_'+f.id);if(e){e.classList.remove('active');e.classList.add(ok?'okb':'badb');}});const kp=document.querySelector('.keypad');if(kp)kp.remove();}
