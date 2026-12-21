@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#7c3aed">
+<title>Parent Review — Previous Mistakes</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%8B%3C/text%3E%3C/svg%3E">
+<script src="../shared/mistake-bank.js"></script>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{font-family:"Trebuchet MS","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;color:#1f2937;min-height:100vh;font-size:18px;background:linear-gradient(160deg,#fdf2ff,#e0f2fe 55%,#ecfdf5)}
+button{font-family:inherit;font-size:1rem;cursor:pointer;border:none;border-radius:14px;padding:10px 16px;min-height:48px;touch-action:manipulation}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:4px solid #fbbf24;outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+.hidden{display:none!important}
+header{display:flex;align-items:center;gap:10px;padding:12px 16px;background:linear-gradient(90deg,#7c3aed,#2563eb);color:#fff;box-shadow:0 3px 10px rgba(0,0,0,.15);flex-wrap:wrap}
+header h1{margin:0;font-size:1.2rem;flex:1}
+header a{background:rgba(255,255,255,.22);color:#fff;padding:8px 14px;border-radius:999px;font-weight:bold;text-decoration:none;font-size:.95rem}
+main{max-width:880px;margin:0 auto;padding:16px}
+.card{background:#fff;border-radius:22px;padding:18px;box-shadow:0 6px 20px rgba(37,99,235,.12);margin-bottom:16px}
+.filters{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+.seg{display:inline-flex;gap:4px;background:#f3f4f6;padding:4px;border-radius:14px;flex-wrap:wrap}
+.seg button{background:transparent;color:#4b5563;font-weight:bold;min-height:42px;padding:6px 14px;border-radius:11px}
+.seg button.on{background:#fff;color:#7c3aed;box-shadow:0 2px 6px rgba(0,0,0,.12)}
+.seg.kids button.on{background:#7c3aed;color:#fff}
+#summary{margin:12px 0 0;color:#4b5563;font-weight:bold}
+.badge{display:inline-block;border-radius:999px;padding:3px 11px;font-size:.82rem;font-weight:bold;margin:2px 6px 2px 0;vertical-align:middle}
+.badge.maths{background:#dbeafe;color:#1d4ed8}
+.badge.english{background:#ede9fe;color:#6d28d9}
+.badge.needs{background:#ffedd5;color:#9a3412}
+.badge.mastered{background:#dcfce7;color:#166534}
+.badge.topic{background:#f3f4f6;color:#374151}
+.meta{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:flex-start;color:#4b5563;font-size:.95rem}
+#walkPrompt{font-size:1.55rem;line-height:1.45;margin:16px 0;font-weight:500}
+.prompt-sm{font-size:1.05rem;line-height:1.4}
+.vis{margin:10px 0;text-align:center;overflow-x:auto}
+.vis svg{max-width:100%;height:auto}
+.choices{display:grid;gap:8px;margin:8px 0 14px}
+.choices div{border:2px solid #e5e7eb;border-radius:12px;padding:8px 12px;background:#fafafa}
+.ph{display:inline-block;min-width:1.6em;border-bottom:3px solid #94a3b8;text-align:center;color:#94a3b8}
+.frac{display:inline-block;vertical-align:middle;text-align:center;font-size:.9em;margin:0 .2em;line-height:1.15}
+.frac .num{display:block;border-bottom:2px solid currentColor;padding:0 3px}
+.frac .den{display:block;padding:0 3px}
+.btn{background:#7c3aed;color:#fff;font-weight:bold;box-shadow:0 4px 0 #5b21b6}
+.btn.ghost{background:#ede9fe;color:#7c3aed;box-shadow:0 4px 0 #c4b5fd}
+.btn.green{background:#16a34a;color:#fff;box-shadow:0 4px 0 #15803d}
+.btn.amber{background:#f59e0b;color:#fff;box-shadow:0 4px 0 #b45309}
+#revealBtn{width:100%;border:3px dashed #c4b5fd;background:#faf5ff;color:#6d28d9;font-weight:bold;font-size:1.1rem;margin:6px 0}
+#answerPanel{border-top:3px solid #f3f4f6;padding-top:12px;margin-top:6px}
+.ans{border-radius:14px;padding:10px 14px;margin:8px 0}
+.ans .lbl{font-size:.8rem;text-transform:uppercase;letter-spacing:.04em;font-weight:bold;opacity:.8}
+.ans .val{font-size:1.35rem;font-weight:bold;margin-top:2px;overflow-wrap:anywhere}
+.ans.child{background:#fef2f2;color:#991b1b}
+.ans.correct{background:#f0fdf4;color:#166534}
+.ans.work{background:#fffbeb;color:#78350f}
+.ans.work .val{font-size:1.05rem;font-weight:normal;line-height:1.5}
+.ans.work .val p{margin:6px 0}
+.planbox{margin-top:8px;padding:8px 10px;background:#fff;border-radius:10px;border:2px solid #fde68a}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.actions button{flex:1 1 200px;font-size:1.05rem}
+.nav{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:16px}
+#progress{font-weight:bold}
+#markedMsg{margin-top:10px;font-weight:bold;color:#166534;min-height:1.2em}
+.lrow{background:#fff;border-radius:16px;padding:12px 14px;margin-bottom:10px;box-shadow:0 3px 10px rgba(37,99,235,.10)}
+.lhead{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;align-items:center;font-size:.9rem;color:#4b5563}
+.lrow .prompt-sm{margin:6px 0}
+.lbtns{display:flex;gap:8px;flex-wrap:wrap}
+.lbtns button{min-height:40px;padding:6px 12px;font-size:.92rem}
+.lans{background:#f9fafb;border-radius:12px;padding:10px;margin-top:8px}
+.lans .ans{margin:4px 0;padding:6px 10px}
+.lans .val{font-size:1.1rem}
+#emptyNote{text-align:center;color:#374151}
+#emptyNote p{margin:8px 0}
+.backup{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:.92rem;color:#4b5563}
+.backup button,.backup label{min-height:40px;padding:6px 12px;font-size:.92rem;border-radius:12px;background:#fff;border:2px solid #ddd6fe;color:#6d28d9;font-weight:bold;cursor:pointer;display:inline-flex;align-items:center}
+#backupMsg{flex-basis:100%}
+footer{text-align:center;color:#6b7280;font-size:.85rem;padding:10px 16px 24px}
+@media (max-width:520px){#walkPrompt{font-size:1.3rem}main{padding:10px}.card{padding:14px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>📋 Parent Review — Previous Mistakes</h1>
+  <a href="../index.html" id="backLink">← Learning Games</a>
+</header>
+<main>
+  <section class="card" aria-label="Filters">
+    <div class="filters">
+      <div class="seg kids" role="group" aria-label="Child">
+        <button id="kidA" data-kid="ethan" type="button">Ethan</button>
+        <button id="kidB" data-kid="alexia" type="button">Alexia</button>
+      </div>
+      <div class="seg" role="group" aria-label="Subject">
+        <button data-subject="all" type="button">All</button>
+        <button data-subject="maths" type="button">Maths</button>
+        <button data-subject="english" type="button">English</button>
+      </div>
+      <div class="seg" role="group" aria-label="Status">
+        <button data-status="needs" type="button">Needs review</button>
+        <button data-status="all" type="button">All previous</button>
+        <button data-status="mastered" type="button">Mastered</button>
+      </div>
+      <div class="seg" role="group" aria-label="View">
+        <button id="modeWalk" type="button">👉 Walkthrough</button>
+        <button id="modeList" type="button">📋 List</button>
+      </div>
+    </div>
+    <div id="summary" aria-live="polite"></div>
+  </section>
+
+  <section id="walkthrough" class="hidden" aria-label="Walkthrough">
+    <div id="walkCard" class="card">
+      <div class="meta">
+        <div><span id="walkSub" class="badge"></span><span id="walkTopic" class="badge topic"></span><span id="walkStatus" class="badge"></span></div>
+        <div id="walkDate"></div>
+      </div>
+      <div id="walkPrompt"></div>
+      <div id="walkVis" class="vis"></div>
+      <div id="walkChoices" class="choices"></div>
+      <div id="walkLayout" class="prompt-sm"></div>
+      <button id="revealBtn" type="button">👀 Show answer &amp; working</button>
+      <div id="answerPanel" class="hidden">
+        <div class="ans child" id="childAnsSection"><div class="lbl">Child answered</div><div class="val" id="childAnswer"></div></div>
+        <div class="ans correct"><div class="lbl">Correct answer</div><div class="val" id="correctAnswer"></div></div>
+        <div class="ans work" id="workingSection"><div class="lbl">How to work it out</div><div class="val" id="working"></div></div>
+        <div class="actions">
+          <button class="btn green" id="gotItBtn" type="button">Got it together ✓</button>
+          <button class="btn amber" id="keepBtn" type="button">Keep for more practice</button>
+        </div>
+        <div id="markedMsg" aria-live="polite"></div>
+      </div>
+      <div class="nav">
+        <button class="btn ghost" id="prevBtn" type="button">◀ Previous</button>
+        <span id="progress"></span>
+        <button class="btn ghost" id="nextBtn" type="button">Next ▶</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="listView" class="hidden" aria-label="List of mistakes"></section>
+
+  <section id="emptyNote" class="card hidden"></section>
+
+  <section class="card backup" aria-label="Backup">
+    <span>Backup:</span>
+    <button id="exportBtn" type="button">⬇ Export mistakes</button>
+    <label for="importInput">⬆ Import backup</label>
+    <input type="file" id="importInput" class="hidden" accept="application/json,.json">
+    <div id="backupMsg" aria-live="polite"></div>
+  </section>
+</main>
+<footer>Mistakes are saved in this browser on this device only. Nothing on this page is sent anywhere.</footer>
+
+<script>
+(function(){
+'use strict';
+const MB = window.KidsHubMistakeBank;
+const KIDS = {ethan:'Ethan', alexia:'Alexia'};
+const $ = s => document.querySelector(s);
+const state = {kid:'ethan', subject:'all', status:null, mode:'walk', index:0, revealed:false, list:[], all:[], expanded:new Set(), msg:''};
+
+/* ---------- safe rendering ---------- */
+function esc(s){const d=document.createElement('div');d.textContent=s==null?'':String(s);return d.innerHTML;}
+const ALLOWED = new Set(['B','I','U','SMALL','BR','SPAN','SUP','SUB','EM','STRONG','DIV','P','TABLE','TR','TD','TH','TBODY','THEAD','OL','UL','LI','CODE']);
+const SVG_OK = new Set(['svg','g','rect','circle','ellipse','line','polyline','polygon','path','text','tspan','defs','lineargradient','radialgradient','stop','clippath','title','desc','pattern','marker']);
+function cleanNode(node){
+  Array.from(node.childNodes).forEach(ch=>{
+    if(ch.nodeType===3) return;
+    if(ch.nodeType!==1){ch.remove();return;}
+    const tag=ch.tagName;
+    const isSvg = ch.namespaceURI==='http://www.w3.org/2000/svg';
+    const ok = isSvg ? SVG_OK.has(tag.toLowerCase()) : ALLOWED.has(tag.toUpperCase());
+    if(!ok){
+      if(/^(SCRIPT|STYLE|IFRAME|OBJECT|EMBED|FOREIGNOBJECT|LINK|META|AUDIO|VIDEO|USE|IMAGE)$/i.test(tag)){ch.remove();return;}
+      cleanNode(ch); while(ch.firstChild) ch.parentNode.insertBefore(ch.firstChild,ch); ch.remove(); return;
+    }
+    Array.from(ch.attributes).forEach(a=>{
+      const n=a.name.toLowerCase(), v=String(a.value||'');
+      if(n.startsWith('on') || n==='href' || n==='xlink:href' || n==='src' || (n==='style' && /url\s*\(|expression/i.test(v))) ch.removeAttribute(a.name);
+    });
+    cleanNode(ch);
+  });
+}
+function cleanHTML(h){
+  if(h==null) return '';
+  let s=String(h);
+  try{
+    const doc=new DOMParser().parseFromString('<div>'+s+'</div>','text/html');
+    const root=doc.body.firstChild; cleanNode(root); s=root.innerHTML;
+  }catch(e){ s=esc(s.replace(/<[^>]*>/g,'')); }
+  return s.replace(/\[\[(\w+)\]\]/g,'<span class="ph">▢</span>');
+}
+function fmtDate(ymd){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(ymd||'')) return ymd||'';
+  const p=ymd.split('-').map(Number); const dt=new Date(p[0],p[1]-1,p[2]);
+  return dt.toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+}
+function topicName(m){
+  const t=String(m.topic||'').replace(/[._-]+/g,' ').trim();
+  return t ? t.charAt(0).toUpperCase()+t.slice(1) : '';
+}
+
+/* ---------- data ---------- */
+function loadKid(){
+  try{ state.all = MB && MB.getAllMistakes ? MB.getAllMistakes(state.kid) : []; }catch(e){ state.all=[]; }
+}
+function subjectList(){ return state.all.filter(m=>state.subject==='all'||m.subject===state.subject); }
+function filtered(){
+  let L=subjectList();
+  if(state.status==='needs') L=L.filter(m=>m.status!=='mastered');
+  else if(state.status==='mastered') L=L.filter(m=>m.status==='mastered');
+  return L;
+}
+
+/* ---------- render ---------- */
+function renderControls(){
+  document.querySelectorAll('[data-kid]').forEach(b=>{const on=b.dataset.kid===state.kid;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});
+  document.querySelectorAll('[data-subject]').forEach(b=>{const on=b.dataset.subject===state.subject;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});
+  document.querySelectorAll('[data-status]').forEach(b=>{const on=b.dataset.status===state.status;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});
+  $('#modeWalk').classList.toggle('on',state.mode==='walk'); $('#modeList').classList.toggle('on',state.mode==='list');
+  const S=subjectList(), needs=S.filter(m=>m.status!=='mastered').length, mast=S.length-needs;
+  $('#summary').textContent = `${KIDS[state.kid]}: ${S.length} mistake${S.length===1?'':'s'} · ${needs} needing review · ${mast} mastered` + (state.subject!=='all'?` (${state.subject==='maths'?'Maths':'English'})`:'');
+}
+function answerBlocks(m){
+  let h='';
+  if(m.childAnswer) h+=`<div class="ans child"><div class="lbl">Child answered</div><div class="val">${cleanHTML(m.childAnswer)}</div></div>`;
+  h+=`<div class="ans correct"><div class="lbl">Correct answer</div><div class="val">${cleanHTML(m.correctAnswerHTML)||'—'}</div></div>`;
+  let w='';
+  if(m.explain) w+=`<div>${cleanHTML(m.explain)}</div>`;
+  if(m.hint) w+=`<p>💡 Tip: ${cleanHTML(m.hint)}</p>`;
+  if(m.hint2) w+=`<p>🔎 More help: ${cleanHTML(m.hint2)}</p>`;
+  const ps=m.data&&m.data.planStep;
+  if(ps&&ps.question){const c=Array.isArray(ps.choices)?ps.choices[ps.answer]:null;w+=`<div class="planbox"><b>Step 1 plan:</b> ${cleanHTML(String(ps.question).replace(/^\s*step\s*1\s*[:.\-–]?\s*/i,''))}${c!=null?`<br><b>Best plan:</b> ${cleanHTML(c)}`:''}</div>`;}
+  h+=`<div class="ans work"><div class="lbl">How to work it out</div><div class="val">${w||'Talk through the question together: what is it asking, and what do we know?'}</div></div>`;
+  return h;
+}
+function render(){
+  loadKid();
+  if(!state.status){ state.status = state.all.some(m=>m.status!=='mastered') ? 'needs' : 'all'; }
+  state.list=filtered();
+  if(state.index>=state.list.length) state.index=Math.max(0,state.list.length-1);
+  if(state.index<0) state.index=0;
+  renderControls();
+  const none = state.list.length===0;
+  $('#walkthrough').classList.toggle('hidden', none || state.mode!=='walk');
+  $('#listView').classList.toggle('hidden', none || state.mode!=='list');
+  $('#emptyNote').classList.toggle('hidden', !none);
+  if(none){
+    const name=KIDS[state.kid];
+    if(state.all.length===0){
+      $('#emptyNote').innerHTML=`<p style="font-size:2.2rem;margin:0">🗂️</p><p><b>No mistakes are saved for ${esc(name)} on this device yet.</b></p>
+        <p>Mistakes are saved separately in each browser on each device. If ${esc(name)} did the lessons on a different iPad, tablet or computer, open this page on that device.</p>
+        <p>You can also move the history between devices with <b>Export mistakes</b> on the other device and <b>Import backup</b> here.</p>
+        <p style="color:#6b7280;font-size:.92rem">From now on, every mistake is kept here, including ones that are later mastered.</p>`;
+    }else{
+      const lab = state.status==='needs'?'needing review':state.status==='mastered'?'marked as mastered':'';
+      $('#emptyNote').innerHTML=`<p><b>No ${esc(name)} mistakes ${lab} ${state.subject!=='all'?'in '+(state.subject==='maths'?'Maths':'English'):''}.</b></p><p>Try <b>All previous</b> or another subject to see more.</p>`;
+    }
+    return;
+  }
+  if(state.mode==='walk') renderWalk(); else renderList();
+}
+function renderWalk(){
+  const m=state.list[state.index], d=m.data||{};
+  $('#walkSub').className='badge '+m.subject; $('#walkSub').textContent=m.subject==='maths'?'Maths':'English';
+  $('#walkTopic').textContent=topicName(m); $('#walkTopic').classList.toggle('hidden',!m.topic);
+  $('#walkStatus').className='badge '+(m.status==='mastered'?'mastered':'needs'); $('#walkStatus').textContent=m.status==='mastered'?'Mastered':'Needs review';
+  const times=m.missedCount>1?` · missed ${m.missedCount} times`:'';
+  const dates=(m.missedDates||[]).length>1?` (${m.missedDates.map(fmtDate).join(', ')})`:'';
+  $('#walkDate').textContent=`Missed ${fmtDate(m.lastMissed)}${times}${dates}` + (m.lastReviewed?` · reviewed ${fmtDate(m.lastReviewed)}`:'');
+  $('#walkPrompt').innerHTML=cleanHTML(m.prompt||d.prompt||'');
+  $('#walkVis').innerHTML=d.vis?cleanHTML(d.vis):'';
+  const ch=$('#walkChoices'); ch.innerHTML='';
+  if(d.kind==='choice'&&Array.isArray(d.choices)){ ch.innerHTML=d.choices.map((c,i)=>`<div><b>${String.fromCharCode(65+i)}.</b> ${cleanHTML(c)}</div>`).join(''); }
+  const lay=$('#walkLayout');
+  if(d.kind!=='choice'&&d.kind!=='text'&&typeof d.layout==='string'&&d.layout.indexOf('[[')!==-1){ lay.innerHTML='Answer: '+cleanHTML((d.layoutPre||'')+d.layout); }
+  else if(d.kind==='text'){ lay.innerHTML='<i>Typed answer</i>'; }
+  else lay.innerHTML='';
+  $('#answerPanel').classList.toggle('hidden',!state.revealed);
+  $('#revealBtn').classList.toggle('hidden',state.revealed);
+  if(state.revealed){
+    $('#childAnsSection').classList.toggle('hidden',!m.childAnswer);
+    $('#childAnswer').innerHTML=m.childAnswer?cleanHTML(m.childAnswer):'';
+    $('#correctAnswer').innerHTML=cleanHTML(m.correctAnswerHTML)||'—';
+    const tmp=document.createElement('div'); tmp.innerHTML=answerBlocks(m); $('#working').innerHTML=tmp.querySelector('.work .val').innerHTML;
+  }
+  $('#markedMsg').textContent=state.msg||'';
+  $('#progress').textContent=`Question ${state.index+1} of ${state.list.length}`;
+  $('#prevBtn').disabled=state.index<=0; $('#nextBtn').disabled=state.index>=state.list.length-1;
+  $('#walkCard').dataset.mistakeId=m.id;
+}
+function renderList(){
+  const box=$('#listView');
+  box.innerHTML=state.list.map((m,i)=>{
+    const open=state.expanded.has(m.id);
+    return `<article class="lrow" data-mistake-id="${esc(m.id)}">
+      <div class="lhead"><span><span class="badge ${m.subject}">${m.subject==='maths'?'Maths':'English'}</span><span class="badge ${m.status==='mastered'?'mastered':'needs'}">${m.status==='mastered'?'Mastered':'Needs review'}</span>${m.topic?`<span class="badge topic">${esc(topicName(m))}</span>`:''}</span>
+      <span>${esc(fmtDate(m.lastMissed))}${m.missedCount>1?` · missed ${m.missedCount}×`:''}</span></div>
+      <div class="prompt-sm">${cleanHTML(m.prompt||'')}</div>
+      <div class="lbtns"><button class="btn" type="button" data-open="${i}">👉 Open in walkthrough</button><button class="btn ghost" type="button" data-expand="${esc(m.id)}" aria-expanded="${open}">${open?'Hide answer':'Show answer'}</button></div>
+      ${open?`<div class="lans">${answerBlocks(m)}</div>`:''}</article>`;
+  }).join('');
+  box.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{state.index=+b.dataset.open;state.mode='walk';state.revealed=false;state.msg='';render();window.scrollTo(0,0);});
+  box.querySelectorAll('[data-expand]').forEach(b=>b.onclick=()=>{const id=b.dataset.expand;if(state.expanded.has(id))state.expanded.delete(id);else state.expanded.add(id);renderList();});
+}
+
+/* ---------- actions ---------- */
+function setKid(k){
+  if(!KIDS[k]) return;
+  state.kid=k; state.index=0; state.revealed=false; state.msg=''; state.status=null;
+  try{const u=new URL(location.href);u.searchParams.set('kid',k);history.replaceState(null,'',u);}catch(e){}
+  render();
+}
+function nav(dir){ state.index=Math.min(Math.max(0,state.index+dir),Math.max(0,state.list.length-1)); state.revealed=false; state.msg=''; render(); window.scrollTo(0,0); }
+function mark(mastered){
+  const m=state.list[state.index]; if(!m) return;
+  try{ MB.markReviewed(state.kid, m.id, mastered); }catch(e){}
+  const label = mastered ? 'Marked as mastered ✓' : 'Kept for more practice';
+  loadKid();
+  const L=filtered();
+  if(state.status==='needs' && mastered){
+    state.index=Math.min(state.index, Math.max(0,L.length-1));
+  }else{
+    const j=L.findIndex(x=>x.id===m.id);
+    state.index = j>=0 ? Math.min(j+1, L.length-1) : Math.min(state.index, Math.max(0,L.length-1));
+  }
+  state.revealed=false; state.msg=label + (L.length?'':' — nothing left in this list.');
+  render();
+  if(state.list.length===0){ $('#emptyNote').insertAdjacentHTML('afterbegin',`<p><b>${esc(label)}.</b></p>`); }
+}
+
+$('#kidA').onclick=()=>setKid('ethan'); $('#kidB').onclick=()=>setKid('alexia');
+document.querySelectorAll('[data-subject]').forEach(b=>b.onclick=()=>{state.subject=b.dataset.subject;state.index=0;state.revealed=false;state.msg='';render();});
+document.querySelectorAll('[data-status]').forEach(b=>b.onclick=()=>{state.status=b.dataset.status;state.index=0;state.revealed=false;state.msg='';render();});
+$('#modeWalk').onclick=()=>{state.mode='walk';state.revealed=false;render();};
+$('#modeList').onclick=()=>{state.mode='list';render();};
+$('#revealBtn').onclick=()=>{state.revealed=true;renderWalk();};
+$('#prevBtn').onclick=()=>nav(-1); $('#nextBtn').onclick=()=>nav(1);
+$('#gotItBtn').onclick=()=>mark(true); $('#keepBtn').onclick=()=>mark(false);
+
+$('#exportBtn').onclick=()=>{
+  try{
+    const txt=MB.exportJson();
+    const blob=new Blob([txt],{type:'application/json'});
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+    a.download=`kids-hub-mistakes-${MB.sydneyToday()}.json`;
+    document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);
+    const n=JSON.parse(txt); let c=0; Object.values(n.history||{}).forEach(v=>c+=(v||[]).length);
+    $('#backupMsg').textContent=`Backup exported (${c} mistake${c===1?'':'s'} for both children).`;
+  }catch(e){ $('#backupMsg').textContent='Could not export the backup.'; }
+};
+$('#importInput').onchange=e=>{
+  const f=e.target.files&&e.target.files[0]; if(!f) return;
+  const rd=new FileReader();
+  rd.onload=()=>{
+    const r=MB.importJson(String(rd.result||''));
+    $('#backupMsg').textContent = r.ok ? `Backup imported: ${r.added} added, ${r.updated} updated.` : `Import failed: ${r.error||'unknown error'}`;
+    state.status=null; render();
+  };
+  rd.onerror=()=>{ $('#backupMsg').textContent='Could not read that file.'; };
+  rd.readAsText(f); e.target.value='';
+};
+
+/* start */
+(function(){
+  const p=new URLSearchParams(location.search); const k=(p.get('kid')||'').toLowerCase();
+  if(KIDS[k]) state.kid=k;
+  if(!MB){ $('#emptyNote').classList.remove('hidden'); $('#emptyNote').textContent='The mistake bank could not be loaded.'; return; }
+  render();
+})();
+window.PARENT_REVIEW={state, render};
+})();
+</script>
+</body>
+</html>
