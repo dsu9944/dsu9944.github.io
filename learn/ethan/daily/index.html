@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#2563eb">
 <title>Ethan's Daily Lesson</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%85%3C/text%3E%3C/svg%3E">
@@ -1084,10 +1086,10 @@ const TOPICS_E=[
 
 {id:'muldiv',title:'Multiplication & Division',icon:'✖️',code:'MA1-FG-01 → MA2-MR-01',blurb:'Equal groups, arrays, sharing, then 2, 5, 10, 3 and 4 times tables.',
  subs:l=>l>=1?['groups','array','tables','share','missing']:['groups','array','tables','share'],
- gen(H,l,sub){const T=l===0?[2,5,10]:l===1?[2,3,4,5,10]:[2,3,4,5,6,10];const k=pick(T),g=rnd(2,l>=2?8:6);
+ gen(H,l,sub){const T=l===0?[2,5,10]:l===1?[2,3,4,5,5,10]:[2,3,4,5,5,6,6,9,9,10];const k=pick(T),g=rnd(2,l>=2?8:6);
   if(sub==='groups'){const ic=pick(['🍪','⚽','🐟','🍓']);const kk=Math.min(k,6);return Object.assign({sub,prompt:`There are ${g} plates with ${kk} ${ic} on each. How many altogether?`,vis:groupsSVG(g,kk,{icon:ic}),hint:`Count by ${kk}s, once for each plate.`,hint2:`Touch each plate as you count by ${kk}s. Stop at the last plate.`,explain:`${g} groups of ${kk} = ${g} × ${kk} = <b>${g*kk}</b>`},num(g*kk));}
   if(sub==='array'){const r=rnd(2,l>=2?6:5),c=pick(T.filter(x=>x<=10));return Object.assign({sub,prompt:`How many dots are in this array?`,vis:arraySVG(r,c),hint:`${r} rows of ${c}. Count by ${c}s, once for each row.`,hint2:`Touch each row as you count by ${c}s.`,explain:`${r} rows × ${c} = <b>${r*c}</b>`+arraySVG(r,c,{ring:1})},num(r*c));}
-  if(sub==='tables'){const a=rnd(2,10);return Object.assign({sub,prompt:`${a} × ${k} = ?`,hint:`Count by ${k}s, ${a} time${a>1?'s':''}.`,hint2:`Hold up a finger for each ${k} you say. Stop at ${a} finger${a>1?'s':''}.`,explain:`${range(a).map(i=>k*(i+1)).join(', ')} → <b>${a*k}</b>`},num(a*k));}
+  if(sub==='tables'){const a=rnd(2,10);const th=k===9?`Use 10s minus one group: ${a} × 10 = ${a*10}, then take away ${a}.`:k===6?`Split 6 into 5 + 1: ${a} × 5 = ${a*5}, then add ${a}.`:k===5?`Half of ${a} × 10 (${a*10}), or count by 5s ${a} times.`:`Count by ${k}s, ${a} time${a>1?'s':''}.`;const th2=k===9?`Work out ${a*10} − ${a}.`:k===6?`Work out ${a*5} + ${a}.`:k===5?`Count 5, 10, 15 … for ${a} jumps.`:`Hold up a finger for each ${k} you say. Stop at ${a} finger${a>1?'s':''}.`;return Object.assign({sub,prompt:`${a} × ${k} = ?`,hint:th,hint2:th2,explain:`${range(a).map(i=>k*(i+1)).join(', ')} → <b>${a*k}</b>`},num(a*k));}
   if(sub==='share'){const each=rnd(2,l>=2?8:5),n=g*each;return Object.assign({sub,prompt:`Share ${n} 🍓 equally between ${g} friends. How many does each get?`,hint:`Think: ${g} × ? = ${n}.`,hint2:`Or deal them out: one to each friend, again and again, until none are left.`,explain:`${n} ÷ ${g} = <b>${each}</b>`+groupsSVG(g,Math.min(each,10),{icon:'🍓'})},num(each));}
   const a=rnd(2,10);return Object.assign({sub:'missing',prompt:`? × ${k} = ${a*k}`,hint:`How many ${k}s make ${a*k}?`,hint2:`Count by ${k}s up to ${a*k}. Count how many jumps.`,explain:`${a} × ${k} = ${a*k}. Answer: <b>${a}</b>`},num(a));},
  example(){return {html:`${arraySVG(3,5)}<p>3 rows with 5 in each row. Count by 5s: 5, 10, <b>15</b>. We write it as <b>3 × 5 = 15</b>. Sharing goes the other way: 15 shared into 3 rows is 5 each (15 ÷ 3 = 5).</p>`};}},
@@ -1120,7 +1122,7 @@ const TOPICS_E=[
  subs:l=>l>=2?['read','read','later','digital','duration']:['read','later','digital'],
  gen(H,l,sub){const words=(h,m)=>m===0?`${h} o'clock`:m===30?`half past ${h}`:m===15?`quarter past ${h}`:m===45?`quarter to ${h%12+1}`:`${h}:${String(m).padStart(2,'0')}`;
   const M=l===0?[0,30]:l===1?[0,15,30,45]:range(12).map(i=>i*5);const h=rnd(1,12),m=pick(M);
-  if(sub==='read'){if(l>=2)return Object.assign({sub,prompt:'What time does the clock show?',vis:clockSVG(h,m),hint:'Short hand: the hour. Count the long hand by 5s from the 12.',hint2:'Use the last number the short hand passed. Each number is 5 minutes.',explain:`The minute hand is on ${m/5||12}, which is ${m} minutes. It is <b>${h}:${String(m).padStart(2,'0')}</b>.`},timeE(h,m));
+  if(sub==='read'){if(l>=2){const nxt=h%12+1,mn=m/5||12;const ch=m>=45?`Careful! The short hand is close to ${nxt}, but hasn't passed ${nxt} yet — the hour is still ${h}. Count the long hand by 5s from 12.`:`Short hand: the hour it just passed (${h}). Count the long hand by 5s from 12.`;const ch2=m>=45?`Long hand points to ${mn}: work out ${mn} × 5 minutes past ${h}.`:`Long hand points to ${mn}: count by 5s to ${mn} (each number = 5 minutes).`;return Object.assign({sub,prompt:'What time does the clock show?',vis:clockSVG(h,m),hint:ch,hint2:ch2,explain:`The short hand is past ${h}${m>=45?` (not yet at ${nxt})`:''} and the minute hand is on ${mn} (${m} min). It is <b>${h}:${String(m).padStart(2,'0')}</b>.`},timeE(h,m));}
     const ds=[words(h,(m+30)%60),words(h%12+1,m),words(h,m===15?45:15),words(h%12+1,0)];return Object.assign({sub,prompt:'What time does the clock show?',vis:clockSVG(h,m),hint:'Long hand: 12 = o\'clock, 6 = half past, 3 = quarter past, 9 = quarter to.',hint2:'Short hand: the hour it just passed. For quarter to, use the next hour.',explain:`It is <b>${words(h,m)}</b>.`},opts(words(h,m),ds,{cls:'txt'}));}
   if(sub==='later'){const add=pick(l===0?[30,60]:[15,30,60]);const t=h*60+m+add,H2=(Math.floor(t/60)-1)%12+1,M2=t%60;
     return Object.assign({sub,prompt:`It is ${words(h,m)}. What time will it be in ${add===60?'1 hour':add+' minutes'}?`,vis:clockSVG(h,m,{size:150}),hint:add===60?'Move the hour on by 1. The minutes stay the same.':add===30?'30 minutes is half an hour. Move the long hand half way round.':'15 minutes is a quarter hour. Move the long hand 3 numbers on.',hint2:'If the long hand goes past 12, the hour goes up by 1.',explain:`${words(h,m)} + ${add===60?'1 hour':add+' min'} = <b>${words(H2,M2)}</b>`},opts(words(H2,M2),[words(h,m),words(H2%12+1,M2),words(H2,(M2+30)%60),words(h,(m+15)%60)],{cls:'txt'}));}
@@ -1182,7 +1184,7 @@ const CFG_E={player:'ethan',name:'Ethan',theme:'ethan',year:'Year 2 → Year 3',
  const Y4={
  quick:{subs:l=>l>=7?['tables','divide','bond1000','double']:['tables','divide','double','bond100'],
   gen(H,l,sub){const {rnd,num}=H;
-   if(sub==='tables'){const a=rnd(l>=7?3:2,l>=7?10:9),b=rnd(2,10);return Object.assign({prompt:`${a} × ${b} = ?`,hint:`Think of ${b} groups of ${a}. Use a fact you know, like ${a} × ${b>5?5:2} = ${a*(b>5?5:2)}.`,explain:`${a} × ${b} = <b>${a*b}</b>`},num(a*b));}
+   if(sub==='tables'){const a=rnd(l>=7?3:2,l>=7?10:9),b=H.chance(0.45)?H.pick([5,6,9]):rnd(2,10);const th=b===9?`10s trick: ${a} × 10 = ${a*10}, then take away ${a}.`:b===6?`Split 6 into 5 + 1: ${a} × 5 = ${a*5}, then add ${a}.`:b===5?`Half of ${a} × 10 (${a*10}), or count by 5s ${a} times.`:`Think of ${b} groups of ${a}. Use a fact you know, like ${a} × ${b>5?5:2} = ${a*(b>5?5:2)}.`;return Object.assign({prompt:`${a} × ${b} = ?`,hint:th,explain:`${a} × ${b} = <b>${a*b}</b>`},num(a*b));}
    if(sub==='divide'){const a=rnd(2,10),b=rnd(2,l>=7?10:6);return Object.assign({prompt:`${a*b} ÷ ${a} = ?`,hint:`Think times: ${a} × ? = ${a*b}.`,explain:`${a} × ${b} = ${a*b}, so ${a*b} ÷ ${a} = <b>${b}</b>`},num(b));}
    if(sub==='bond1000'){const a=rnd(1,19)*50;return Object.assign({prompt:`${a} + ? = 1000`,hint:`Jump to the next hundred, then count hundreds to 1000.`,explain:`${a} + ${1000-a} = 1000. Answer: <b>${1000-a}</b>`},num(1000-a));}
    if(sub==='double'){const a=l>=7?rnd(26,99):rnd(15,49);return Object.assign({prompt:`Double ${a} = ?`,hint:`Double the tens (${a-a%10}), then double the ones (${a%10}). Add them.`,explain:`${2*(a-a%10)} + ${2*(a%10)} = <b>${2*a}</b>`},num(2*a));}
@@ -1458,7 +1460,7 @@ function prepareAdapt(R,c,n){
 }
 function setAdaptRating(rating){
   const A=adaptState();
-  if(!A.pending||A.pending.committed)return A.pending||null;
+  if(!A.pending||A.pending.committed||A.pending.rating===rating)return A.pending||null;
   const wasQ=!!A.pending.q;
   A.pending=buildAdaptPending(A.pending.R,A.pending.c,A.pending.n,rating);
   if(wasQ)A.pending.q=true;
@@ -2007,14 +2009,18 @@ function obFit(o){
   while(b.length>OB_MAX_CHARS&&o.mistakes.length>5){o.mistakes=o.mistakes.slice(0,Math.floor(o.mistakes.length/2));b=JSON.stringify(o);}
   return b;}
 function obEnqueue(obj,url){
-  const body=obFit(obj),o=obRead();
+  const id=obj.lessonId+'#'+obj.seq,o=obRead();
+  if(o.sent&&o.sent[id])return;
+  const body=obFit(obj),now=Date.now();
   /* a newer copy of the SAME lesson (rating added) replaces an older copy that has not gone out yet; another lesson is never touched */
-  o.q=o.q.filter(e=>!(e.lid===obj.lessonId&&!OB_INFLIGHT[e.id]));
-  o.q.push({id:obj.lessonId+'#'+obj.seq,lid:obj.lessonId,child:obj.child,page:obj.page,date:obj.date,url,body,t:Date.now(),tries:0});
+  o.q=o.q.filter(e=>!(e.lid===obj.lessonId&&!OB_INFLIGHT[e.id]&&!(e.fl&&now-e.fl<25000)));
+  if(o.q.some(e=>e.id===id))return;
+  o.q.push({id,lid:obj.lessonId,child:obj.child,page:obj.page,date:obj.date,url,body,t:now,tries:0,fl:0});
   obWrite(o);}
-function obDone(e){const o=obRead();o.q=o.q.filter(x=>x.id!==e.id);if(e.child&&e.page&&e.date)o.sent[e.child+'|'+e.page+'|'+e.date]=Date.now();obWrite(o);delete OB_INFLIGHT[e.id];}
+function obDone(e){const o=obRead();o.q=o.q.filter(x=>x.id!==e.id);if(e.id)o.sent[e.id]=Date.now();if(e.child&&e.page&&e.date)o.sent[e.child+'|'+e.page+'|'+e.date]=Date.now();obWrite(o);delete OB_INFLIGHT[e.id];}
 /* a failed attempt counts at most once per 2 minutes, and not while the device is offline, so an outage cannot use up the retries */
-function obFail(e){const o=obRead(),now=Date.now();o.q.forEach(x=>{if(x.id===e.id&&navigator.onLine!==false&&now-(x.ct||0)>120000){x.tries=(x.tries||0)+1;x.ct=now;}});obWrite(o);delete OB_INFLIGHT[e.id];}
+function obFail(e){const o=obRead(),now=Date.now();o.q.forEach(x=>{if(x.id===e.id){x.fl=0;if(navigator.onLine!==false&&now-(x.ct||0)>120000){x.tries=(x.tries||0)+1;x.ct=now;}}});obWrite(o);delete OB_INFLIGHT[e.id];}
+function obLock(e,now){const o=obRead();o.q.forEach(x=>{if(x.id===e.id)x.fl=now;});obWrite(o);}
 function obMark(e){const o=obRead();o.q.forEach(x=>{if(x.id===e.id)x.bt=Date.now();});obWrite(o);}
 function obBeacon(url,body){try{return !!(navigator.sendBeacon&&navigator.sendBeacon(url,new Blob([body],{type:'text/plain'})));}catch(e){return false;}}
 function flushOutbox(reason){
@@ -2023,14 +2029,14 @@ function flushOutbox(reason){
     obRead().q.slice().forEach(e=>{
       if(e.url!==url)return;
       const fl=OB_INFLIGHT[e.id];
-      if(!unload&&fl&&now-fl<20000)return;
+      const inFlight=(fl&&now-fl<25000)||(e.fl&&now-e.fl<25000);
+      if(inFlight)return;
       if(reason==='timer'&&(e.tries||0)>=3)return;
-      /* page going away: sendBeacon (true only means "queued by the browser", so the entry stays until a later fetch is confirmed). 6 counted fetch failures:
-         one last beacon and give up (a browser that rejects the cross-origin redirect even though the request ran would otherwise re-send for ever). */
-      if(unload){if(e.bt)return;if(obBeacon(url,e.body)){obMark(e);n++;return;}}
-      else if((e.tries||0)>=6&&obBeacon(url,e.body)){obDone(e);n++;return;}
+      /* page going away: if online and not already in flight via keepalive fetch, sendBeacon once and mark done to prevent cross-page duplicate rows */
+      if(unload){if(e.bt||navigator.onLine===false)return;if(obBeacon(url,e.body)){obMark(e);obDone(e);n++;return;}}
+      else if((e.tries||0)>=6&&navigator.onLine!==false&&obBeacon(url,e.body)){obDone(e);n++;return;}
       if(typeof fetch!=='function')return;
-      OB_INFLIGHT[e.id]=now;n++;
+      OB_INFLIGHT[e.id]=now;obLock(e,now);n++;
       let pr;try{pr=fetch(url,{method:'POST',mode:'no-cors',keepalive:true,headers:{'Content-Type':'text/plain'},body:e.body});}catch(err){obFail(e);return;}
       if(pr&&typeof pr.then==='function')pr.then(()=>obDone(e),()=>obFail(e));
     });return n;}catch(e){return 0;}}

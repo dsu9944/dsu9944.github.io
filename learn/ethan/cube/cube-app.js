@@ -1486,7 +1486,7 @@ function ytWatchUrl(v0){
   return v0&&v0.id?("https://www.youtube.com/watch?v="+v0.id):"";
 }
 function embedSrc(v0){
-  return (E.embedUrlFor?E.embedUrlFor(v0):("https://www.youtube.com/embed/"+(v0&&v0.id||"")+"?rel=0"));
+  return (E.embedUrlFor?E.embedUrlFor(v0):("https://www.youtube-nocookie.com/embed/"+encodeURIComponent(v0&&v0.id||"")+"?rel=0&modestbranding=1&playsinline=1"));
 }
 function watchCardHTML(v0,opts){
   opts=opts||{};
@@ -1502,13 +1502,12 @@ function watchCardHTML(v0,opts){
       <div>
         ${heading?`<p class="watch-kicker">${heading}</p>`:""}
         <p class="watch-title">${title}${watched?" <b>✓ watched</b>":""}</p>
-        <p class="vid-links"><a href="${open}" target="_blank" rel="noopener">Open on YouTube</a></p>
-        ${opts.hideToggle?"":`<button class="btn ghost" type="button" id="${opts.toggleId||"watchToggle"}" data-vid="${v0.id}">${openEmbed?"Hide video":"Watch here"}</button>`}
+            ${opts.hideToggle?"":`<button class="btn ghost" type="button" id="${opts.toggleId||"watchToggle"}" data-vid="${v0.id}">${openEmbed?"Hide video":"Watch here"}</button>`}
         ${opts.mark?`<button class="btn" type="button" id="markWatched" data-vid="${v0.id}">I've watched this</button>`:""}
       </div>
     </div>
     <div id="${opts.bodyId||"watchBody"}" class="${openEmbed?"":"hidden"}">
-      <div class="vid-frame"><iframe src="${openEmbed?src:""}" data-src="${src}" title="${v0.title||"Video"}" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div>
+      <div class="vid-frame"><iframe src="${openEmbed?src:""}" data-src="${src}" title="${String(v0.title||"Video").replace(/"/g,"&quot;")}" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen loading="lazy"></iframe></div>
     </div>`;
 }
 function videoPanelHTML(v){
@@ -1661,8 +1660,7 @@ function openLesson(id){
   const src=embedSrc(v0);
   const open=ytWatchUrl(v0);
   box.hidden=false;
-  box.innerHTML=`<div class="vid-frame"><iframe src="${src}" title="${v0.title||"Video"}" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div>
-    <p class="vid-links"><a href="${open}" target="_blank" rel="noopener">Open on YouTube</a></p>`;
+  box.innerHTML=`<div class="vid-frame"><iframe src="${src}" title="${String(v0.title||"Video").replace(/"/g,"&quot;")}" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen loading="lazy"></iframe></div>`;
   try{box.scrollIntoView({block:"nearest"});}catch(e){}
 }
 function fillSidePanels(v){

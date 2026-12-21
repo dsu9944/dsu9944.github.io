@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#2563eb">
 <title>Ethan's Memory Trainer</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A7%A0%3C/text%3E%3C/svg%3E">
@@ -615,12 +617,18 @@ function obFit(o){
   while(b.length>OB_MAX_CHARS&&o.mistakes.length>5){o.mistakes=o.mistakes.slice(0,Math.floor(o.mistakes.length/2));b=JSON.stringify(o);}
   return b;}
 function obEnqueue(obj,url){
-  const body=obFit(obj),o=obRead();
-  o.q=o.q.filter(e=>!(e.lid===obj.lessonId&&!OB_INFLIGHT[e.id]));
-  o.q.push({id:obj.lessonId+'#'+obj.seq,lid:obj.lessonId,child:obj.child,page:obj.page,date:obj.date,url,body,t:Date.now(),tries:0});
+  const id=obj.lessonId+'#'+obj.seq,o=obRead();
+  if(o.sent&&o.sent[id])return;
+  const body=obFit(obj),now=Date.now();
+  /* a newer copy of the SAME lesson (rating added) replaces an older copy that has not gone out yet; another lesson is never touched */
+  o.q=o.q.filter(e=>!(e.lid===obj.lessonId&&!OB_INFLIGHT[e.id]&&!(e.fl&&now-e.fl<25000)));
+  if(o.q.some(e=>e.id===id))return;
+  o.q.push({id,lid:obj.lessonId,child:obj.child,page:obj.page,date:obj.date,url,body,t:now,tries:0,fl:0});
   obWrite(o);}
-function obDone(e){const o=obRead();o.q=o.q.filter(x=>x.id!==e.id);if(e.child&&e.page&&e.date)o.sent[e.child+'|'+e.page+'|'+e.date+'|'+e.lid]=Date.now();obWrite(o);delete OB_INFLIGHT[e.id];}
-function obFail(e){const o=obRead(),now=Date.now();o.q.forEach(x=>{if(x.id===e.id&&navigator.onLine!==false&&now-(x.ct||0)>120000){x.tries=(x.tries||0)+1;x.ct=now;}});obWrite(o);delete OB_INFLIGHT[e.id];}
+function obDone(e){const o=obRead();o.q=o.q.filter(x=>x.id!==e.id);if(e.id)o.sent[e.id]=Date.now();if(e.child&&e.page&&e.date)o.sent[e.child+'|'+e.page+'|'+e.date]=Date.now();obWrite(o);delete OB_INFLIGHT[e.id];}
+/* a failed attempt counts at most once per 2 minutes, and not while the device is offline, so an outage cannot use up the retries */
+function obFail(e){const o=obRead(),now=Date.now();o.q.forEach(x=>{if(x.id===e.id){x.fl=0;if(navigator.onLine!==false&&now-(x.ct||0)>120000){x.tries=(x.tries||0)+1;x.ct=now;}}});obWrite(o);delete OB_INFLIGHT[e.id];}
+function obLock(e,now){const o=obRead();o.q.forEach(x=>{if(x.id===e.id)x.fl=now;});obWrite(o);}
 function obMark(e){const o=obRead();o.q.forEach(x=>{if(x.id===e.id)x.bt=Date.now();});obWrite(o);}
 function obBeacon(url,body){try{return !!(navigator.sendBeacon&&navigator.sendBeacon(url,new Blob([body],{type:'text/plain'})));}catch(e){return false;}}
 function flushOutbox(reason){
@@ -629,14 +637,14 @@ function flushOutbox(reason){
     obRead().q.slice().forEach(e=>{
       if(e.url!==url)return;
       const fl=OB_INFLIGHT[e.id];
-      if(!unload&&fl&&now-fl<20000)return;
+      const inFlight=(fl&&now-fl<25000)||(e.fl&&now-e.fl<25000);
+      if(inFlight)return;
       if(reason==='timer'&&(e.tries||0)>=3)return;
-      /* page going away: sendBeacon (true only means "queued by the browser", so the entry stays until a later fetch is confirmed).
-         After 6 counted fetch failures: one last beacon and give up. */
-      if(unload){if(e.bt)return;if(obBeacon(url,e.body)){obMark(e);n++;return;}}
-      else if((e.tries||0)>=6&&obBeacon(url,e.body)){obDone(e);n++;return;}
+      /* page going away: if online and not already in flight via keepalive fetch, sendBeacon once and mark done to prevent cross-page duplicate rows */
+      if(unload){if(e.bt||navigator.onLine===false)return;if(obBeacon(url,e.body)){obMark(e);obDone(e);n++;return;}}
+      else if((e.tries||0)>=6&&navigator.onLine!==false&&obBeacon(url,e.body)){obDone(e);n++;return;}
       if(typeof fetch!=='function')return;
-      OB_INFLIGHT[e.id]=now;n++;
+      OB_INFLIGHT[e.id]=now;obLock(e,now);n++;
       let pr;try{pr=fetch(url,{method:'POST',mode:'no-cors',keepalive:true,headers:{'Content-Type':'text/plain'},body:e.body});}catch(err){obFail(e);return;}
       if(pr&&typeof pr.then==='function')pr.then(()=>obDone(e),()=>obFail(e));
     });return n;}catch(e){return 0;}}

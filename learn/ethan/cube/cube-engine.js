@@ -1702,8 +1702,7 @@ function syncPayload(analysis,ctx){
 function embedUrlFor(video){
   if(!video||!video.id)return "";
   const start=video.start?("&start="+video.start):"";
-  /* Plain youtube.com/embed is the github.io-safe default; nocookie is offered as an alternate. */
-  return "https://www.youtube.com/embed/"+video.id+"?rel=0"+start;
+  return "https://www.youtube-nocookie.com/embed/"+encodeURIComponent(video.id)+"?rel=0&modestbranding=1&playsinline=1"+start;
 }
 function nocookieUrlFor(video){
   if(!video||!video.id)return "";
@@ -1829,9 +1828,16 @@ function saveRaw(S,ls){
   try{if(ls)ls.setItem(STORE,JSON.stringify(S));}catch(e){}
 }
 
+function isTestRun(){
+  try{if(typeof navigator!=="undefined"&&navigator.webdriver===true)return true;}catch(e){}
+  try{if(typeof navigator!=="undefined"&&/HeadlessChrome|HeadlessChromium|PhantomJS/i.test(navigator.userAgent||""))return true;}catch(e){}
+  try{if(typeof location!=="undefined"){const q=new URLSearchParams(location.search);if(q.get("test")==="1"||q.get("nosync")==="1")return true;}}catch(e){}
+  return false;
+}
 function resultsSyncUrl(){
-  if(typeof window!=="undefined"&&Object.prototype.hasOwnProperty.call(window,"KIDS_HUB_RESULTS_SYNC_URL"))return window.KIDS_HUB_RESULTS_SYNC_URL||"";
-  return (typeof RESULTS_SYNC_URL==="string"&&RESULTS_SYNC_URL)||"";
+  const u=(typeof window!=="undefined"&&Object.prototype.hasOwnProperty.call(window,"KIDS_HUB_RESULTS_SYNC_URL"))?(window.KIDS_HUB_RESULTS_SYNC_URL||""):((typeof RESULTS_SYNC_URL==="string"&&RESULTS_SYNC_URL)||"");
+  if(u&&/^https:\/\/script\.google\.com\//i.test(String(u))&&isTestRun())return "";
+  return u;
 }
 function syncCubeSession(payload){
   try{

@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#7c3aed">
 <title>Alexia's English Revision</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%96%3C/text%3E%3C/svg%3E">
@@ -1179,10 +1181,11 @@ const EN=(function(){
         return M(Object.assign({sub,prompt:'Which pair are <b>homophones</b> (they sound the same but have different spellings and meanings)?',vis:'',hint:'Say each pair out loud. Do they sound exactly the same?',
           explain:J(['Homophones sound exactly the same but are spelt differently and mean different things.',`<b>${y.join(' / ')}</b> sound the same.`,'The other pairs look alike, but they sound different when you say them.'])},H.opts(y.join(' / '),d,{cls:'txt'})),{type:'hpair'});}
       const [s,a,set]=pickL(H,HOM,l,3);const start=s.startsWith('___');const f=w=>A(start?cap(w):w);
-      return M(Object.assign({sub:'fill',prompt:'Which word fills the gap?',vis:sent(s.replace('___','<span class="gap">____</span>')),hint:set.includes("they're")?'they’re = they are. there = a place. their = belongs to them.':set.includes("you're")?'you’re = you are. your = belongs to you.':'Think about what the sentence means.',
+      const hHint=set.includes("they're")?'they’re = they are. there = a place. their = belongs to them.':set.includes("you're")?'you’re = you are. your = belongs to you.':(set.includes('practice')||set.includes('advice')||set.includes('licence'))?'Australian rule: C is the noun (the thing, like iCe); S is the verb (the doing word). Is the gap a thing or an action?':set.includes('stationery')?'Memory trick: stationEry (E = Envelopes & pens); stationAry (A = At a standstill, not moving).':set.includes('affect')?'Memory trick: Affect = Action (verb, to change); Effect = End result (noun, often after “the” or “a”).':'Read the whole sentence and check whether the gap is a naming word (noun) or a doing word (verb).';
+      return M(Object.assign({sub:'fill',prompt:'Which word fills the gap?',vis:sent(s.replace('___','<span class="gap">____</span>')),hint:hHint,
         explain:J([`The choices sound the same: ${set.map(A).join(', ')}.`,HMEAN[a]||'',`So: <b>${A(s.replace('___',start?cap(a):a))}</b>`].filter(Boolean))},H.opts(f(a),set.filter(w=>w!==a).map(f),{n:set.length,cls:'txt'})),{type:'hfill',a,set});
     },
-    example(){return {html:`<h3>👂 Homophones</h3><p>Homophones <b>sound the same</b> but are <b>spelt differently</b> and <b>mean different things</b>.</p><p><b>their</b> (belongs to them) · <b>there</b> (a place) · <b>they’re</b> (they are)<br><b>to</b> (towards) · <b>too</b> (also / too much) · <b>two</b> (2)</p><p>💡 Try swapping in the long form: if “they are” fits, write they’re.</p>`};}};
+    example(){return {html:`<h3>👂 Homophones</h3><p>Homophones <b>sound the same</b> but are <b>spelt differently</b> and <b>mean different things</b>.</p><p><b>their</b> (belongs to them) · <b>there</b> (a place) · <b>they’re</b> (they are)<br><b>to</b> (towards) · <b>too</b> (also / too much) · <b>two</b> (2)</p><p><b>C = noun (thing), S = verb (action):</b> practi<b>c</b>e/practi<b>s</b>e · advi<b>c</b>e/advi<b>s</b>e · licen<b>c</b>e/licen<b>s</b>e<br><b>stationEry</b> (E = Envelopes) vs <b>stationAry</b> (A = At a standstill) · <b>A</b>ffect (Action/verb) vs <b>E</b>ffect (End result/noun)</p><p>💡 Try swapping in the long form: if “they are” fits, write they’re.</p>`};}};
   const HMEAN={their:'<i>their</i> = belonging to them.',there:'<i>there</i> = in that place.',"they're":'<i>they’re</i> = they are.',two:'<i>two</i> = the number 2.',to:'<i>to</i> = towards (or part of a verb, like to eat).',too:'<i>too</i> = also, or more than enough.',
     your:'<i>your</i> = belonging to you.',"you're":'<i>you’re</i> = you are.',hear:'<i>hear</i> = with your ears (hEAR).',here:'<i>here</i> = this place.',sea:'<i>sea</i> = the ocean.',knew:'<i>knew</i> = past tense of know.',new:'<i>new</i> = not old.',
     write:'<i>write</i> = put words on paper.',right:'<i>right</i> = the direction (or correct).',witch:'<i>witch</i> = a person in stories who casts spells.',which:'<i>which</i> = asks about a choice.',piece:'<i>piece</i> = a part of something (a piece of pie).',
@@ -1310,7 +1313,7 @@ const EN=(function(){
 
     gen(H,l,sub){
       if(sub==='device'){const [sen,k]=H.pick(DEV);const labs=['Simile','Metaphor','Personification','Idiom'];
-        return M(Object.assign({sub,prompt:'What kind of figurative language is this?',vis:sent(sen),hint:'Simile uses like or as. Metaphor says one thing is another. Personification gives human qualities to something non-human. An idiom is a saying whose meaning is not literal.',
+        return M(Object.assign({sub,prompt:'What kind of figurative language is this?',vis:sent(sen),hint:'3-step check: (1) Uses “like” or “as”? → Simile. (2) Gives a non-human thing a human action/feeling? → Personification. (3) Says one thing IS another → Metaphor, OR is it a fixed everyday saying → Idiom.',hint2:'Metaphor vs Idiom: a metaphor directly compares two things (“the classroom was a zoo”); an idiom is a well-known saying whose words do not literally match its meaning (“spill the beans”).',
           explain:J(['A <b>simile</b> compares using like or as. A <b>metaphor</b> says one thing is another.','<b>Personification</b> gives human actions or feelings to something non-human. An <b>idiom</b> is a saying that does not mean exactly what the words say.',`“${sen}” → <b>${k}</b>.`])},H.fixedOpts(labs,labs.indexOf(k),'txt')),{type:'device'});}
       if(sub==='meaning'){const [s,a,d]=pickL(H,FMEAN,l,3);
         return M(Object.assign({sub,prompt:'What does this sentence really mean?',vis:sent(s),hint:'It is not meant literally. What picture is the writer trying to give you?',
@@ -1542,11 +1545,12 @@ const CFG_EN={notchMax:2,player:'alexia',name:'Alexia',theme:'alexia',year:'Year
     ['She paid me a lovely ___ about my drawing.','compliment',['complement'],'compliment = something nice said about someone',7],['The sauce is a perfect ___ to the pasta.','complement',['compliment'],'complement = something that goes well with or completes',7],
     ['The library is ___ quiet today.','quite',['quiet'],'quite = fairly or very',4],['Please be ___ during the test.','quiet',['quite'],'quiet = not noisy',4],
     ['The flag was flown at half-mast as a sign of ___.','mourning',['morning'],'mourning = sadness after someone dies',7],['I ate my ___ before school.','cereal',['serial'],'cereal = breakfast grains',4],
-    ['My uncle needs a ___ to drive a truck.','licence',['license'],'licence = the noun (Australian spelling)',7],['The doctor gave me good ___.','advice',['advise'],'advice = the noun (ice)',4]];
+    ['My uncle needs a ___ to drive a truck.','licence',['license'],'licence = the noun (C = thing)',7],['The council will ___ the new cafe.','license',['licence'],'license = the verb (S = action)',7],['The doctor gave me good ___.','advice',['advise'],'advice = the noun (C = thing, like ice)',4],['I ___ you to bring a warm jacket.','advise',['advice'],'advise = the verb (S = action)',4],['She goes to piano ___ every Tuesday.','practice',['practise'],'practice = the noun (C = thing)',4],['Remember to ___ your scales every day.','practise',['practice'],'practise = the verb (S = action)',4]];
   const homophones={subs:l=>l>=7?['fill5','fill5','both','near']:['fill5','fill5','near','pair'],
     gen(H,l,sub){
       if(sub==='fill5'||sub==='near'){const pool=sub==='near'?H5.filter(r=>/loose|lose|quite|quiet|breath|accept|except/.test(r[1])):H5;const [s,a,o,m]=L(H,pool,l,4);const st=s.startsWith('___');
-        return Q({sub,prompt:sub==='near'?'These words look and sound <b>almost</b> the same. Which fits?':'Which word fits the gap?',vis:sent(s.replace('___',gap)),hint:'Read the whole sentence. Is the gap a doing word (verb) or a naming word (noun)?',hint2:`Hint: ${m.split(' = ')[0]} = ${m.split(' = ')[1]}.`,
+        const h5Hint=(a==='practice'||a==='practise'||a==='advice'||a==='advise'||a==='licence'||a==='license')?'Australian rule: C is the noun (the thing, like iCe); S is the verb (the doing word). Is the gap a thing or an action?':(a==='stationery'||a==='stationary')?'Memory trick: stationEry (E = Envelopes & pens); stationAry (A = At a standstill).':(a==='affect'||a==='effect')?'Memory trick: Affect = Action (verb, to change); Effect = End result (noun).':'Read the whole sentence. Is the gap a doing word (verb) or a naming word (noun)?';
+        return Q({sub,prompt:sub==='near'?'These words look and sound <b>almost</b> the same. Which fits?':'Which word fits the gap?',vis:sent(s.replace('___',gap)),hint:h5Hint,hint2:`Check the role in the sentence: ${m.split(' = ')[0]} = ${m.split(' = ')[1]}.`,
           explain:J([m+'.',`<b>${s.replace('___',a)}</b>`]),why:m+'.'},H.opts(a,o.concat([mis(a,o)]),{cls:'txt'}),{type:sub});}
       if(sub==='both'){const r=H.pick(H5.filter(x=>H5.some(y=>y[1]===x[2][0]&&y[2][0]===x[1])));const [s,a,[o],m]=r;const twin=H5.find(x=>x[1]===o&&x[2][0]===a);if(!twin)return null;
         const right=`${s.replace('___',a)} ${twin[0].replace('___',o)}`,w1=`${s.replace('___',o)} ${twin[0].replace('___',a)}`,w2=`${s.replace('___',a)} ${twin[0].replace('___',a)}`,w3=`${s.replace('___',o)} ${twin[0].replace('___',o)}`;
@@ -1839,7 +1843,7 @@ function prepareAdapt(R,c,n){
 }
 function setAdaptRating(rating){
   const A=adaptState();
-  if(!A.pending||A.pending.committed)return A.pending||null;
+  if(!A.pending||A.pending.committed||A.pending.rating===rating)return A.pending||null;
   const wasQ=!!A.pending.q;
   A.pending=buildAdaptPending(A.pending.R,A.pending.c,A.pending.n,rating);
   if(wasQ)A.pending.q=true;
@@ -2386,14 +2390,18 @@ function obFit(o){
   while(b.length>OB_MAX_CHARS&&o.mistakes.length>5){o.mistakes=o.mistakes.slice(0,Math.floor(o.mistakes.length/2));b=JSON.stringify(o);}
   return b;}
 function obEnqueue(obj,url){
-  const body=obFit(obj),o=obRead();
+  const id=obj.lessonId+'#'+obj.seq,o=obRead();
+  if(o.sent&&o.sent[id])return;
+  const body=obFit(obj),now=Date.now();
   /* a newer copy of the SAME lesson (rating added) replaces an older copy that has not gone out yet; another lesson is never touched */
-  o.q=o.q.filter(e=>!(e.lid===obj.lessonId&&!OB_INFLIGHT[e.id]));
-  o.q.push({id:obj.lessonId+'#'+obj.seq,lid:obj.lessonId,child:obj.child,page:obj.page,date:obj.date,url,body,t:Date.now(),tries:0});
+  o.q=o.q.filter(e=>!(e.lid===obj.lessonId&&!OB_INFLIGHT[e.id]&&!(e.fl&&now-e.fl<25000)));
+  if(o.q.some(e=>e.id===id))return;
+  o.q.push({id,lid:obj.lessonId,child:obj.child,page:obj.page,date:obj.date,url,body,t:now,tries:0,fl:0});
   obWrite(o);}
-function obDone(e){const o=obRead();o.q=o.q.filter(x=>x.id!==e.id);if(e.child&&e.page&&e.date)o.sent[e.child+'|'+e.page+'|'+e.date]=Date.now();obWrite(o);delete OB_INFLIGHT[e.id];}
+function obDone(e){const o=obRead();o.q=o.q.filter(x=>x.id!==e.id);if(e.id)o.sent[e.id]=Date.now();if(e.child&&e.page&&e.date)o.sent[e.child+'|'+e.page+'|'+e.date]=Date.now();obWrite(o);delete OB_INFLIGHT[e.id];}
 /* a failed attempt counts at most once per 2 minutes, and not while the device is offline, so an outage cannot use up the retries */
-function obFail(e){const o=obRead(),now=Date.now();o.q.forEach(x=>{if(x.id===e.id&&navigator.onLine!==false&&now-(x.ct||0)>120000){x.tries=(x.tries||0)+1;x.ct=now;}});obWrite(o);delete OB_INFLIGHT[e.id];}
+function obFail(e){const o=obRead(),now=Date.now();o.q.forEach(x=>{if(x.id===e.id){x.fl=0;if(navigator.onLine!==false&&now-(x.ct||0)>120000){x.tries=(x.tries||0)+1;x.ct=now;}}});obWrite(o);delete OB_INFLIGHT[e.id];}
+function obLock(e,now){const o=obRead();o.q.forEach(x=>{if(x.id===e.id)x.fl=now;});obWrite(o);}
 function obMark(e){const o=obRead();o.q.forEach(x=>{if(x.id===e.id)x.bt=Date.now();});obWrite(o);}
 function obBeacon(url,body){try{return !!(navigator.sendBeacon&&navigator.sendBeacon(url,new Blob([body],{type:'text/plain'})));}catch(e){return false;}}
 function flushOutbox(reason){
@@ -2402,14 +2410,14 @@ function flushOutbox(reason){
     obRead().q.slice().forEach(e=>{
       if(e.url!==url)return;
       const fl=OB_INFLIGHT[e.id];
-      if(!unload&&fl&&now-fl<20000)return;
+      const inFlight=(fl&&now-fl<25000)||(e.fl&&now-e.fl<25000);
+      if(inFlight)return;
       if(reason==='timer'&&(e.tries||0)>=3)return;
-      /* page going away: sendBeacon (true only means "queued by the browser", so the entry stays until a later fetch is confirmed). 6 counted fetch failures:
-         one last beacon and give up (a browser that rejects the cross-origin redirect even though the request ran would otherwise re-send for ever). */
-      if(unload){if(e.bt)return;if(obBeacon(url,e.body)){obMark(e);n++;return;}}
-      else if((e.tries||0)>=6&&obBeacon(url,e.body)){obDone(e);n++;return;}
+      /* page going away: if online and not already in flight via keepalive fetch, sendBeacon once and mark done to prevent cross-page duplicate rows */
+      if(unload){if(e.bt||navigator.onLine===false)return;if(obBeacon(url,e.body)){obMark(e);obDone(e);n++;return;}}
+      else if((e.tries||0)>=6&&navigator.onLine!==false&&obBeacon(url,e.body)){obDone(e);n++;return;}
       if(typeof fetch!=='function')return;
-      OB_INFLIGHT[e.id]=now;n++;
+      OB_INFLIGHT[e.id]=now;obLock(e,now);n++;
       let pr;try{pr=fetch(url,{method:'POST',mode:'no-cors',keepalive:true,headers:{'Content-Type':'text/plain'},body:e.body});}catch(err){obFail(e);return;}
       if(pr&&typeof pr.then==='function')pr.then(()=>obDone(e),()=>obFail(e));
     });return n;}catch(e){return 0;}}
