@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="theme-color" content="#7c3aed">
 <title>Alexia's Daily Lesson</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%85%3C/text%3E%3C/svg%3E">
@@ -1025,7 +1027,7 @@ const TOPICS_A=[
  subs:l=>l>=2?['total','change','times','discount']:l>=1?['total','change','times','unit']:['total','change','times'],
  gen(H,l,sub){const ITEMS=['a book','a hat','a puzzle','a ball','a kite','a torch','a sticker book','a drink bottle'];const it=shuffle(ITEMS.slice());const price=()=>l===0?rnd(10,95)*10:rnd(105,l>=2?2499:1499);
   if(sub==='total'){const n=l>=2?3:2,ps=range(n).map(price),t=ps.reduce((a,b)=>a+b,0);return Object.assign({sub,prompt:`<span class="story">🛍️ ${NAME} buys ${ps.map((p,i)=>`${it[i]} for <b>${money(p)}</b>`).join(' and ')}. How much altogether?</span>`,hint:steps(`Add the dollars first: $${ps.map(p=>Math.floor(p/100)).join(' + $')}.`,`Then add the cents: ${ps.map(p=>p%100+'c').join(' + ')}. Every 100c is one more dollar.`),
-    hint2:steps('Write the prices in a column with the decimal points lined up.','Add the cents column first and carry if it makes 100c or more.','Then add the dollars, plus anything you carried.'),explain:`${ps.map(money).join(' + ')} = <b>${money(t)}</b>`},decE(money(t).slice(1),{pre:'$'}));}
+    hint2:(()=>{const cs=ps.reduce((a,p)=>a+p%100,0),ds=ps.reduce((a,p)=>a+Math.floor(p/100),0);return steps(`Step 1 — Cents: ${ps.map(p=>p%100+'c').join(' + ')} = ${cs}c${cs>=100?` (that is $${Math.floor(cs/100)} and ${cs%100}c — carry $${Math.floor(cs/100)}!)`:'.'}`,`Step 2 — Dollars: $${ps.map(p=>Math.floor(p/100)).join(' + $')} = $${ds}${cs>=100?`, plus the $${Math.floor(cs/100)} carried.`:'.'}`,'Put the dollars and remaining cents together.');})(),explain:`${ps.map(money).join(' + ')} = <b>${money(t)}</b>`},decE(money(t).slice(1),{pre:'$'}));}
   if(sub==='change'){const p=price(),note=[500,1000,2000,5000].find(x=>x>p);const c1=(100-p%100)%100;return Object.assign({sub,prompt:`<span class="story">💵 ${NAME} buys ${it[0]} for <b>${money(p)}</b> and pays with a <b>${money(note).replace('.00','')}</b> note. How much change?</span>`,hint:c1?steps(`Count up from ${money(p)} to the next whole dollar, ${money(p+c1)}.`,`Then count up from ${money(p+c1)} to ${money(note)}, and add the two jumps.`):steps(`${money(p)} is a whole number of dollars.`,`Count up from ${money(p)} to ${money(note)} in dollars.`),
     hint2:c1?steps(`${money(p)} → ${money(p+c1)} is ${c1}c.`,`${money(p+c1)} → ${money(note)} is $${(note-p-c1)/100}.`,'Add the two jumps together.'):steps(`Take away the dollars: ${note/100} − ${p/100}.`,'Write it with .00 cents.'),explain:`${money(note)} − ${money(p)} = <b>${money(note-p)}</b>`},decE(money(note-p).slice(1),{pre:'$'}));}
   if(sub==='times'){const p=l===0?rnd(2,9)*50:rnd(105,950),k=rnd(3,l>=1?9:5);const PVp=String(p).split('').map((c,i,s)=>+c*10**(s.length-1-i)).filter(x=>x>0);return Object.assign({sub,prompt:`<span class="story">🧁 Cupcakes cost <b>${money(p)}</b> each. How much do ${k} cupcakes cost?</span>`,hint:steps(`Work in cents: ${money(p)} = ${p}c.`,`Work out ${k} × ${p}c, then change back to dollars (100c = $1).`),
@@ -1046,7 +1048,7 @@ const TOPICS_A=[
   if(sub==='to12'){const H=rnd(13,23),m=rnd(0,11)*5;const r=`${hm(H-12,m)} pm`;return Object.assign({sub,prompt:`What is <b>${h24(H,m)}</b> in 12-hour time?`,hint:steps(`${H} is more than 12, so it is after midday (pm).`,`Take 12 away from the hours: ${H} − 12. Keep the minutes.`),hint2:steps(`Count on from 12: ${H<=15?18:13} is ${H<=15?6:1} pm, ${H<=15?19:14} is ${H<=15?7:2} pm …`,`Keep going to ${H}.`),explain:`${H} − 12 = ${H-12}, so ${h24(H,m)} is <b>${r}</b>.`},opts(r,[`${hm(H-12,m)} am`,`${hm(H-10,m)} pm`,`${hm(H%10||10,m)} pm`,`${hm(H-11,m)} pm`],{cls:'txt'}));}
   if(sub==='duration'){const sH=rnd(7,l>=2?20:16),sM=rnd(0,11)*5;const dur=l===0?rnd(2,11)*5:rnd(7,l>=2?40:20)*5;const e=sH*60+sM+dur;const E=[Math.floor(e/60),e%60];const fmt=l>=2?h24:(h,m)=>`${hm(h>12?h-12:h,m)} ${h>=12?'pm':'am'}`;
     const st=fmt(sH,sM),en=fmt(E[0],E[1]),nh=fmt(sH+1,0),j1=60-sM,j2=e-(sH+1)*60,p2=n=>String(n).padStart(2,'0');
-    const dH=sM===0?[[`It starts on the hour, at ${st}.`,`Count on in whole hours, then the extra minutes, to ${en}.`],[`Count the whole hours from ${st} first (60 minutes each).`,`Then add the minutes after the last o'clock.`]]
+    const dH=sM===0?[[`It starts on the hour, at ${st}. Remember: 1 hour = 60 minutes (not 100!).`,`Count the whole hours to ${fmt(E[0],0)}, then add the ${E[1]} extra minutes.`],[`Whole hours from ${st} to ${fmt(E[0],0)}: ${E[0]-sH} × 60 = ${(E[0]-sH)*60} minutes.`,`Now add the extra ${E[1]} minutes: ${(E[0]-sH)*60} + ${E[1]}.`]]
       :E[0]===sH?[['Both times are in the same hour.',`Count on in 5s from :${p2(sM)} to :${p2(E[1])}.`],[`Start at ${st} and count 5, 10, 15 … until you reach ${en}.`,'How many minutes did you count?']]
       :j2===0?[[`It ends on the o'clock, ${en}.`,`How many minutes from :${p2(sM)} to the next hour?`],['There are 60 minutes in an hour.',`Work out 60 − ${sM}.`]]
       :[[`Count on from ${st} to the next o'clock, ${nh}.`,`Then count on to ${en}, and add the two jumps.`],[`${st} → ${nh} is ${j1} minutes.`,`${nh} → ${en} is ${j2} minutes.`,'Add the two jumps together.']];
@@ -1574,7 +1576,7 @@ function prepareAdapt(R,c,n){
 }
 function setAdaptRating(rating){
   const A=adaptState();
-  if(!A.pending||A.pending.committed)return A.pending||null;
+  if(!A.pending||A.pending.committed||A.pending.rating===rating)return A.pending||null;
   const wasQ=!!A.pending.q;
   A.pending=buildAdaptPending(A.pending.R,A.pending.c,A.pending.n,rating);
   if(wasQ)A.pending.q=true;
@@ -2122,14 +2124,18 @@ function obFit(o){
   while(b.length>OB_MAX_CHARS&&o.mistakes.length>5){o.mistakes=o.mistakes.slice(0,Math.floor(o.mistakes.length/2));b=JSON.stringify(o);}
   return b;}
 function obEnqueue(obj,url){
-  const body=obFit(obj),o=obRead();
+  const id=obj.lessonId+'#'+obj.seq,o=obRead();
+  if(o.sent&&o.sent[id])return;
+  const body=obFit(obj),now=Date.now();
   /* a newer copy of the SAME lesson (rating added) replaces an older copy that has not gone out yet; another lesson is never touched */
-  o.q=o.q.filter(e=>!(e.lid===obj.lessonId&&!OB_INFLIGHT[e.id]));
-  o.q.push({id:obj.lessonId+'#'+obj.seq,lid:obj.lessonId,child:obj.child,page:obj.page,date:obj.date,url,body,t:Date.now(),tries:0});
+  o.q=o.q.filter(e=>!(e.lid===obj.lessonId&&!OB_INFLIGHT[e.id]&&!(e.fl&&now-e.fl<25000)));
+  if(o.q.some(e=>e.id===id))return;
+  o.q.push({id,lid:obj.lessonId,child:obj.child,page:obj.page,date:obj.date,url,body,t:now,tries:0,fl:0});
   obWrite(o);}
-function obDone(e){const o=obRead();o.q=o.q.filter(x=>x.id!==e.id);if(e.child&&e.page&&e.date)o.sent[e.child+'|'+e.page+'|'+e.date]=Date.now();obWrite(o);delete OB_INFLIGHT[e.id];}
+function obDone(e){const o=obRead();o.q=o.q.filter(x=>x.id!==e.id);if(e.id)o.sent[e.id]=Date.now();if(e.child&&e.page&&e.date)o.sent[e.child+'|'+e.page+'|'+e.date]=Date.now();obWrite(o);delete OB_INFLIGHT[e.id];}
 /* a failed attempt counts at most once per 2 minutes, and not while the device is offline, so an outage cannot use up the retries */
-function obFail(e){const o=obRead(),now=Date.now();o.q.forEach(x=>{if(x.id===e.id&&navigator.onLine!==false&&now-(x.ct||0)>120000){x.tries=(x.tries||0)+1;x.ct=now;}});obWrite(o);delete OB_INFLIGHT[e.id];}
+function obFail(e){const o=obRead(),now=Date.now();o.q.forEach(x=>{if(x.id===e.id){x.fl=0;if(navigator.onLine!==false&&now-(x.ct||0)>120000){x.tries=(x.tries||0)+1;x.ct=now;}}});obWrite(o);delete OB_INFLIGHT[e.id];}
+function obLock(e,now){const o=obRead();o.q.forEach(x=>{if(x.id===e.id)x.fl=now;});obWrite(o);}
 function obMark(e){const o=obRead();o.q.forEach(x=>{if(x.id===e.id)x.bt=Date.now();});obWrite(o);}
 function obBeacon(url,body){try{return !!(navigator.sendBeacon&&navigator.sendBeacon(url,new Blob([body],{type:'text/plain'})));}catch(e){return false;}}
 function flushOutbox(reason){
@@ -2138,14 +2144,14 @@ function flushOutbox(reason){
     obRead().q.slice().forEach(e=>{
       if(e.url!==url)return;
       const fl=OB_INFLIGHT[e.id];
-      if(!unload&&fl&&now-fl<20000)return;
+      const inFlight=(fl&&now-fl<25000)||(e.fl&&now-e.fl<25000);
+      if(inFlight)return;
       if(reason==='timer'&&(e.tries||0)>=3)return;
-      /* page going away: sendBeacon (true only means "queued by the browser", so the entry stays until a later fetch is confirmed). 6 counted fetch failures:
-         one last beacon and give up (a browser that rejects the cross-origin redirect even though the request ran would otherwise re-send for ever). */
-      if(unload){if(e.bt)return;if(obBeacon(url,e.body)){obMark(e);n++;return;}}
-      else if((e.tries||0)>=6&&obBeacon(url,e.body)){obDone(e);n++;return;}
+      /* page going away: if online and not already in flight via keepalive fetch, sendBeacon once and mark done to prevent cross-page duplicate rows */
+      if(unload){if(e.bt||navigator.onLine===false)return;if(obBeacon(url,e.body)){obMark(e);obDone(e);n++;return;}}
+      else if((e.tries||0)>=6&&navigator.onLine!==false&&obBeacon(url,e.body)){obDone(e);n++;return;}
       if(typeof fetch!=='function')return;
-      OB_INFLIGHT[e.id]=now;n++;
+      OB_INFLIGHT[e.id]=now;obLock(e,now);n++;
       let pr;try{pr=fetch(url,{method:'POST',mode:'no-cors',keepalive:true,headers:{'Content-Type':'text/plain'},body:e.body});}catch(err){obFail(e);return;}
       if(pr&&typeof pr.then==='function')pr.then(()=>obDone(e),()=>obFail(e));
     });return n;}catch(e){return 0;}}
