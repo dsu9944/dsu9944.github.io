@@ -88,7 +88,8 @@
             explain: q.explain,
             sub: q.sub,
             textMeta: q.textMeta,
-            planStep: q.planStep
+            planStep: q.planStep,
+            keys: q.keys
         };
         if (q.vis && JSON.stringify(q.vis).length < 30000) {
             data.vis = q.vis;
@@ -180,9 +181,16 @@
     function hydrateQuestion(bankData, mbId, mbHash) {
         const q = JSON.parse(JSON.stringify(bankData));
         q._mbReview = true;
+        /* older banked spelling questions were saved without their letter keys; rebuild a letter keypad from the answer */
+        if (!q.keys && q.kind !== 'choice' && q.kind !== 'text' && q.answer && typeof q.answer.a === 'string' && /^[a-z]+$/i.test(q.answer.a)) {
+            const fill = 'aeioustrnlhy'.split('');
+            const own = Array.from(new Set(q.answer.a.toLowerCase().split('')));
+            q.keys = own.concat(fill.filter(c => !own.includes(c)).slice(0, 4)).sort();
+        }
         q._mbId = mbId;
         q._mbHash = mbHash;
         
+        try { if (q.planStep && window.KidsHubPlanWordProblems && typeof window.KidsHubPlanWordProblems.normalizeTimeEntry === 'function') window.KidsHubPlanWordProblems.normalizeTimeEntry(q); } catch (e) {}
         if (q.kind === 'text' && window.KidsHubSentenceFix && typeof window.KidsHubSentenceFix.attachCheck === 'function') {
             window.KidsHubSentenceFix.attachCheck(q);
         }
