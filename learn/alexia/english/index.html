@@ -308,6 +308,8 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;padding:12px 1
 </main>
 <!-- "From school today" entries and extra topic modules live in focus.js (see README.md). -->
 <script src="focus.js"></script>
+<script src="../../shared/mistake-bank.js"></script>
+<script src="../../shared/sentence-fix.js"></script>
 <script>
 (function(){
 'use strict';
@@ -2098,7 +2100,7 @@ function planLesson(date,variant=0){
 function WEEKOF(d){const m=monday(d);return range(7).map(i=>addDays(m,i));}
 /* ---------- question generation (deterministic per lesson + index) ---------- */
 window.DAILY_ERRORS=[];
-function makeQ(it,date,variant,idx,sigs){const top=TOPICS[it.t]||TOPICS[CFG.warm];
+function makeQ(it,date,variant,idx,sigs){if(it.mbReview&&it.mbData&&window.KidsHubMistakeBank){return window.KidsHubMistakeBank.hydrateQuestion(it.mbData,it.mbId,it.mbHash);}if(it.sfData&&window.KidsHubSentenceFix){return window.KidsHubSentenceFix.attachCheck(JSON.parse(JSON.stringify(it.sfData)));}if(it.pwData){return JSON.parse(JSON.stringify(it.pwData));}const top=TOPICS[it.t]||TOPICS[CFG.warm];
   if(it.kind==='example'&&it.teach)return teachExample(it,date);
   if(it.kind==='example'){let ex;try{RNG=mulberry32(hashStr(`${PLAYER}|${date}|ex|${it.t}`));ex=top.example?top.example(H):null;}catch(e){window.DAILY_ERRORS.push(String(e));}
     return {example:true,html:ex&&ex.html?ex.html:`<p>${esc(top.blurb||'')}</p>`};}
@@ -2132,7 +2134,7 @@ function redoQ(k){const base=QS[k.of],it=RUN.items[k.of];
     const v=makeQ(Object.assign({},it,{sub:base.sub||it.sub}),RUN.date,RUN.variant,`${k.of}|redo${k.tries}`,new Set([qSig(it.t,base)]));
     if(v&&!v.example&&(v.sub||'')===(base.sub||''))return v;}
   /* the same question with the answer options in a new order */
-  if(base.kind!=='choice'||!base.choices||base.choices.length<2)return base;
+  if(base.kind!=='choice'||!base.choices||base.choices.length<2){const cl=Object.assign({},base);delete cl._planUnlocked;delete cl._planMissed;delete cl._planWrongChoices;delete cl._planWrongChoice;return cl;}
   RNG=mulberry32(hashStr(`${PLAYER}|${RUN.date}|${RUN.variant}|shuf|${k.of}|${k.tries}`));
   const ids=base.choices.map((c,i)=>i);let p=ids;for(let j=0;j<12&&p.join()===ids.join();j++)p=shuffle(ids.slice());if(p.join()===ids.join())p=ids.slice(1).concat(0);
   return Object.assign({},base,{choices:p.map(i=>base.choices[i]),answer:p.indexOf(base.answer)});}
@@ -2256,7 +2258,7 @@ function startLesson(extra){
   else{freezeOffsetForDate(TODAY);const variant=extra?((S.days[TODAY]&&S.days[TODAY].extra)||0)+1:0;const p=lessonPlan(TODAY,variant);
     RUN=S.run=newRun(variant,extra,p);save();}
   QS=buildAll(RUN);show('play');startTimer();next(true);}
-function newRun(variant,extra,p){const keep=!!p.tutor;p.items.forEach((it,i)=>{if(!keep||it.qi==null)it.qi=i;});return {date:TODAY,variant,extra:!!extra,kind:p.kind,items:p.items,i:0,res:[],pts:0,streak:0,best:0,el:0,told:0,finished:false,rq:[],rd:null,asked:0,fixed:0,awaitNext:false};}
+function newRun(variant,extra,p){const keep=!!p.tutor;p.items.forEach((it,i)=>{if(!keep||it.qi==null)it.qi=i;});let nextQi=p.items.reduce((m,it)=>Math.max(m,it.qi!=null?it.qi:0),p.items.length)+100;const pre=[];try{if(window.KidsHubMistakeBank){const mbSub=STORE.endsWith('.english')?'english':'maths';const due=window.KidsHubMistakeBank.getDue(PLAYER,mbSub,TODAY,5);due.forEach(bi=>{pre.push(window.KidsHubMistakeBank.toLessonItem(bi,nextQi++));});}}catch(e){}try{if(window.KidsHubSentenceFix){const sfs=window.KidsHubSentenceFix.getQuestionsForLesson(PLAYER,TODAY,variant,4);sfs.forEach(sq=>{pre.push({sec:'mix',t:CFG.warm,lvl:1,qi:nextQi++,sfData:sq});});}}catch(e){}const allItems=pre.length?pre.concat(p.items):p.items;return {date:TODAY,variant,extra:!!extra,kind:p.kind,items:allItems,i:0,res:[],pts:0,streak:0,best:0,el:0,told:0,finished:false,rq:[],rd:null,asked:0,fixed:0,awaitNext:false};}
 function startTimer(){clearInterval(tick);let lastT=Date.now(),k=0;tick=setInterval(()=>{const now=Date.now();if(!document.hidden&&RUN)RUN.el+=Math.min(5000,now-lastT);lastT=now;if(++k%5===0)save();timeUI();},1000);timeUI();}
 function timeUI(){if(!RUN)return;const left=Math.max(0,LESSON_MS-RUN.el),mm=Math.floor(left/60000),ss=Math.floor(left%60000/1000);
   $('#timeTxt').textContent=left?`⏱️ ${mm}:${pad(ss)}`:'⏱️ 0:00';const tb=$('#timeBar');tb.firstElementChild.style.width=Math.min(100,100*RUN.el/LESSON_MS)+'%';tb.classList.toggle('over',!left);
@@ -2275,7 +2277,7 @@ function next(resume,noRedo){
   const rk=RUN.rd!=null?RUN.rq[RUN.rd]:null,it=rk?RUN.items[rk.of]:RUN.items[RUN.i];
   q=Object.assign({},rk?redoQ(rk):QS[RUN.i],{it,done:false,usedHint:false,f:{},redo:rk});
   const pr=pendingRedos().length;const sn0=rk&&RUN.i>=RUN.items.length?['🔧','Fix-up round']:(it.sr&&TUTOR.on?[(SECN[it.sec]||['',''])[0],(SECN[it.sec]||['',''])[1]+' · 🔁 Back for review']:(SECN[it.sec]||['',''])),sn=RUN.practice?[sn0[0],sn0[1]+' · extra practice']:sn0;const tname=TOPICS[it.t]?TOPICS[it.t].title:'';
-  $('#secName').innerHTML=`${sn[0]} ${sn[1]} <span class="tag">${TOPICS[it.t]?TOPICS[it.t].icon:''} ${esc(tname)}</span>${rk?` <span class="tag redo" id="redoBadge">🔧 Fix-up · try ${rk.tries+1}${rk.tries>=2?' · new numbers':''} · ${pr} to fix</span>`:''}${!rk&&(it.sec==='challenge'||it.up)?' <span class="tag new">⚡ harder</span>':''}`;
+  $('#secName').innerHTML=`${sn[0]} ${sn[1]} <span class="tag">${TOPICS[it.t]?TOPICS[it.t].icon:''} ${esc(tname)}</span>${rk?` <span class="tag redo" id="redoBadge">🔧 Fix-up · try ${rk.tries+1}${rk.tries>=2?' · new numbers':''} · ${pr} to fix</span>`:''}${it.mbReview?' <span class="tag mb-badge" id="mbBadge" style="background:#fef3c7;color:#92400e;border:1px solid #f59e0b">🔁 Review from earlier</span>':''}${!rk&&(it.sec==='challenge'||it.up)?' <span class="tag new">⚡ harder</span>':''}`;
   $('#hintBox').classList.add('hidden');$('#feedback').classList.add('hidden');$('#controls').classList.remove('hidden');$('#hintBtn').disabled=false;
   progUI();topbar();
   if(q.example){$('#prompt').classList.remove('bigp');$('#prompt').innerHTML=`👀 Worked example: ${esc(tname)}`;$('#qvis').innerHTML='';
@@ -2283,6 +2285,7 @@ function next(resume,noRedo){
     $('#controls').classList.add('hidden');$('#gotIt').onclick=()=>{sfx('tap');RUN.i++;save();next(true);};return;}
   $('#prompt').innerHTML=q.prompt;$('#prompt').classList.toggle('bigp',!/</.test(q.prompt)&&q.prompt.length<24);$('#qvis').innerHTML=q.vis||'';
   if(q.kind==='choice'){$('#stage').innerHTML=`<div class="opts ${q.cls||''}">${q.choices.map((c,i)=>`<button class="opt" data-opt="${i}">${c}</button>`).join('')}</div>`;}
+  else if(q.kind==='text'&&window.KidsHubSentenceFix){q.fields=[{id:'txt',len:400}];q.f.txt='';window.KidsHubSentenceFix.renderStage(q,$('#stage'),()=>updCheck(),()=>{const cb=$('#checkBtn');if(cb&&!cb.disabled)cb.click();});}
   else{q.active=q.fields[0].id;q.fields.forEach(f=>q.f[f.id]='');
     const lay=(q.layoutPre||'')+q.layout.replace(/\[\[(\w+)\]\]/g,(m,id)=>`<span class="ebox" data-field="${id}" id="f_${id}" role="button" aria-label="answer box">&nbsp;</span>`);
     $('#stage').innerHTML=`<div class="entryrow">${lay}</div><div class="keypad">${[1,2,3,4,5,6,7,8,9,0].map(n=>`<button data-key="${n}">${n}</button>`).join('')}${q.dot?'<button data-key=".">.</button>':''}<button data-key="del" class="wide">⌫ Delete</button>${q.fields.length>1?'<button data-key="next" class="wide">Next box ➜</button>':''}</div>`;refresh();}
@@ -2297,22 +2300,23 @@ function key(k){if(!q||q.done||!q.fields)return;const A=q.active,i=q.fields.find
   else if(k==='.'){if(q.dot&&!q.f[A].includes('.'))q.f[A]+=(q.f[A]?'.':'0.');}
   else if(q.f[A].length<fl.len)q.f[A]+=k;
   sfx('tap');refresh();}
-function updCheck(){const c=$('#checkBtn');if(!q||q.example)return;c.classList.toggle('hidden',q.kind==='choice'||q.done);c.disabled=!(q.fields&&q.fields.every(f=>q.f[f.id]!==''));}
+function updCheck(){const c=$('#checkBtn');if(!q||q.example)return;const locked=!!(q.planStep&&!q._planUnlocked);c.classList.toggle('hidden',q.kind==='choice'||q.done||locked);if(q.kind==='text'){c.disabled=!(q.f&&String(q.f.txt||'').trim().length>0);return;}c.disabled=!(q.fields&&q.fields.every(f=>q.f[f.id]!==''));}
 const same=(a,b)=>{a=String(a).trim();b=String(b).trim();if(/^-?\d*\.?\d+$/.test(a)&&/^-?\d*\.?\d+$/.test(b))return Math.abs(+a- +b)<1e-9;return a===b;};
 function gradeEntry(){if(q.check)return !!q.check(q.f);return q.fields.every(f=>same(q.f[f.id],q.answer[f.id]));}
 function showHint(guided){if(!q||q.done)return;if(!guided)q.usedHint=true;else q.guidedHint=true;$('#hintBox').innerHTML=(guided?'<span class="guided">🧭 Guided practice: here is a tip to get you started</span>':'')+'💡 <span class="h1">'+(q.hint||'Have a careful look at the picture.')+'</span>'+(q.hint2?'<div class="more"><button class="btn ghost" id="moreHint">🔎 '+(CFG.moreLabel||'Show me more help')+'</button></div>':'');
   const mb=$('#moreHint');if(mb)mb.onclick=()=>{if(!q||q.done)return;if(!q.guidedHint)q.usedHint=true;mb.parentNode.outerHTML='<div class="hint2">🔎 '+q.hint2+'</div>';sfx('tap');};$('#hintBox').classList.remove('hidden');$('#hintBtn').disabled=true;if(!guided)sfx('tap');}
 function answer(ok){if(!q||q.done)return;q.done=true;const it=q.it,rk=q.redo;RUN.asked=(RUN.asked||0)+1;RUN.awaitNext=true;
-  let pts=0,fbNote='';
+  const planMissed=!rk&&!!q._planMissed;if(planMissed)ok=false;
+  let pts=0,fbNote=planMissed?'<div class="redonote">🧭 Step 1 planning needed a hint — we\'ll practise planning this one again in Fix-up!</div>':'';
   if(rk){/* Fix-up: never changes score, mastery or history; a fix earns a small bonus; miss → back of queue */
     if(ok){rk.ok=true;RUN.fixed++;pts=REDO_PTS;RUN.pts+=pts;S.points+=pts;sfx('good');}
-    else{rk.tries++;backOfQueue(rk);try{const g=textOf(givenHTML(q)),c0=textOf(q.kind==='choice'?q.choices[q.answer]:q.layout.replace(/\[\[(\w+)\]\]/g,(m,id)=>q.answer[id]||''));q.mx=mistakeOf(skillKey(it.t,q.sub),q,g,c0);}catch(e){}const left=pendingRedos().length;fbNote=`<div class="redonote">🔁 Not yet — back of the Fix-up queue. <b>${left} to fix</b>.</div>`;sfx('bad');}
+    else{rk.tries++;backOfQueue(rk);try{const g=textOf(givenHTML(q)),c0=textOf(q.kind==='choice'?q.choices[q.answer]:q.kind==='text'?((q.answer&&q.answer.txt)||''):q.layout.replace(/\[\[(\w+)\]\]/g,(m,id)=>q.answer[id]||''));q.mx=mistakeOf(skillKey(it.t,q.sub),q,g,c0);}catch(e){}const left=pendingRedos().length;fbNote=`<div class="redonote">🔁 Not yet — back of the Fix-up queue. <b>${left} to fix</b>.</div>`;sfx('bad');}
   }else{RUN.doneIdx=RUN.i;
   if(ok){RUN.streak++;RUN.best=Math.max(RUN.best,RUN.streak);pts=q.usedHint?5:10;if(RUN.streak>=3)pts+=5;RUN.pts+=pts;S.points+=pts;sfx('good');}else{RUN.streak=0;sfx('bad');}
   /* detailed record (Dec 2026): level, guided, active time on the question (hidden time not counted), and the answer given when wrong */
   const ms=q.t0?Math.max(0,Math.min(Date.now()-q.t0,(RUN.el||0)-(q.el0||0)+1000,600000)):0;
   const rec={t:it.t,s:q.sub,sec:it.sec,ok,h:q.usedHint,qi:it.qi,l:it.lvl,g:it.guided?1:0,ms};
-  if(!ok){try{rec.a=textOf(givenHTML(q)).slice(0,120);rec.c=textOf(q.kind==='choice'?q.choices[q.answer]:q.layout.replace(/\[\[(\w+)\]\]/g,(m,id)=>q.answer[id]||'')).slice(0,120);}catch(e){}}
+  if(!ok){try{rec.a=textOf(givenHTML(q)).slice(0,120);rec.c=textOf(q.kind==='choice'?q.choices[q.answer]:q.kind==='text'?((q.answer&&q.answer.txt)||''):q.layout.replace(/\[\[(\w+)\]\]/g,(m,id)=>q.answer[id]||'')).slice(0,120);}catch(e){}}
   if(!ok&&rec.c!=null){const mx=mistakeOf(skillKey(it.t,q.sub),q,rec.a,rec.c);if(mx){rec.m=mx.id;q.mx=mx;}}
   if(it.chk)rec.chk=1;if(it.tg)rec.tg=1;if(it.sr)rec.sr=1;
   RUN.res.push(rec);
@@ -2321,10 +2325,12 @@ function answer(ok){if(!q||q.done)return;q.done=true;const it=q.it,rk=q.redo;RUN
   if(!ok){const k={of:RUN.i,tries:1,ok:false,out:false};backOfQueue(k);RUN.rq.push(k);const left=pendingRedos().length;fbNote=`<div class="redonote">🔁 We'll put this at the end and fix it then. <b>${left} to fix</b>.</div>`;}
   }
   save();
+  if(!rk&&!RUN.practice&&window.KidsHubMistakeBank){try{const mbSub=STORE.endsWith('.english')?'english':'maths';if(it.mbReview)window.KidsHubMistakeBank.recordReviewResult(PLAYER,mbSub,it.mbId||it.mbHash,ok,TODAY);else if(!ok)window.KidsHubMistakeBank.recordMistake(PLAYER,mbSub,q,it,TODAY);}catch(e){}}
   if(q.kind==='choice')document.querySelectorAll('.opt').forEach((b,i)=>{if(i===q.answer)b.classList.add('right');else if(i===q.chosen)b.classList.add('wrong');});
+  else if(q.kind==='text'){if(window.KidsHubSentenceFix)window.KidsHubSentenceFix.lockStage($('#stage'),ok);}
   else{q.fields.forEach(f=>{const e=document.getElementById('f_'+f.id);if(e){e.classList.remove('active');e.classList.add(ok?'okb':'badb');}});const kp=document.querySelector('.keypad');if(kp)kp.remove();}
   const PRAISE=[`Great work, ${NAME}!`,`Brilliant, ${NAME}!`,'Spot on!','Fantastic!',`Awesome thinking, ${NAME}!`,'Nailed it!','Super job!'];
-  const correct=q.kind==='choice'?q.choices[q.answer]:q.layout.replace(/\[\[(\w+)\]\]/g,(m,id)=>`<b>${esc(q.answer[id]||'')}</b>`);
+  const correct=q.kind==='choice'?q.choices[q.answer]:q.kind==='text'?`<b>${esc((q.answer&&q.answer.txt)||'')}</b>`:q.layout.replace(/\[\[(\w+)\]\]/g,(m,id)=>`<b>${esc(q.answer[id]||'')}</b>`);
   if(!RUN.practice)revRecord(q,it,rk,ok,correct);
   const fb=$('#feedback');fb.className='feedback '+(ok?'good':'bad');
   const mainDone=rk?RUN.i>=RUN.items.length:RUN.i>=RUN.items.length-1,pend=pendingRedos().length;
@@ -2688,7 +2694,7 @@ function confetti(){const cols=['#7c3aed','#ec4899','#f59e0b','#22c55e','#0ea5e9
    the question (prompt, picture, options/boxes, answer, explanation), the child's first answer,
    and each later redo attempt. Extra-practice runs are not recorded. */
 const REV_DAYS=14,REV_MAX=60;
-const givenHTML=q=>q.kind==='choice'?(q.chosen!=null?q.choices[q.chosen]:'–'):q.layout.replace(/\[\[(\w+)\]\]/g,(m,id)=>`<b>${esc((q.f&&q.f[id])||'')||'–'}</b>`);
+const givenHTML=q=>q.kind==='choice'?(q.chosen!=null?q.choices[q.chosen]:'–'):q.kind==='text'?`<b>${esc((q.f&&q.f.txt)||'–')}</b>`:q.layout.replace(/\[\[(\w+)\]\]/g,(m,id)=>`<b>${esc((q.f&&q.f[id])||'')||'–'}</b>`);
 function revPayload(q){const o={};['prompt','vis','kind','choices','answer','cls','layout','layoutPre','fields','dot','hint','hint2','explain','sub'].forEach(k=>{if(q[k]!==undefined)o[k]=q[k];});
   if(o.vis&&o.vis.length>40000)o.vis='';return JSON.parse(JSON.stringify(o));}
 function revPrune(){if(!S.rev)S.rev={};const lim=addDays(TODAY,-(REV_DAYS-1));Object.keys(S.rev).forEach(d=>{if(d<lim)delete S.rev[d];});}
@@ -2768,8 +2774,8 @@ $('#hintBtn').onclick=()=>showHint(false);
 $('#checkBtn').onclick=()=>{if(!q||q.done||q.kind==='choice')return;answer(gradeEntry());};
 $('#stage').addEventListener('click',e=>{if(!q||q.done)return;const o=e.target.closest('[data-opt]');if(o&&q.kind==='choice'){q.chosen=+o.dataset.opt;answer(q.chosen===q.answer);return;}
   const k=e.target.closest('[data-key]');if(k){key(k.dataset.key);return;}const f=e.target.closest('[data-field]');if(f){q.active=f.dataset.field;refresh();}});
-document.addEventListener('keydown',e=>{if(!q)return;if(q.done&&e.key==='Enter'){const n=$('#nextBtn');if(n){e.preventDefault();n.click();}return;}
-  if(q.fields&&!q.done){if(/^[0-9]$/.test(e.key))key(e.key);else if(e.key==='.')key('.');else if(e.key==='Backspace')key('del');else if(e.key==='Tab'||e.key===':'||e.key==='/'){e.preventDefault();key('next');}else if(e.key==='Enter')$('#checkBtn').click();}});
+document.addEventListener('keydown',e=>{const ae=document.activeElement;if(ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA'))return;if(!q)return;if(q.done&&e.key==='Enter'){const n=$('#nextBtn');if(n){e.preventDefault();n.click();}return;}
+  if(q.fields&&q.kind!=='text'&&!(q.planStep&&!q._planUnlocked)&&!q.done){if(/^[0-9]$/.test(e.key))key(e.key);else if(e.key==='.')key('.');else if(e.key==='Backspace')key('del');else if(e.key==='Tab'||e.key===':'||e.key==='/'){e.preventDefault();key('next');}else if(e.key==='Enter')$('#checkBtn').click();}});
 window.addEventListener('pagehide',()=>{try{flushAdaptSync();}catch(e){}try{flushOutbox('pagehide');}catch(e){}if(RUN)save();});
 /* iOS often skips pagehide (app switch, screen lock, swipe away): hidden is the last reliable moment */
 document.addEventListener('visibilitychange',()=>{try{if(document.visibilityState==='hidden'){flushOutbox('hide');if(RUN)save();}else flushOutbox('visible');}catch(e){}});
@@ -2777,8 +2783,8 @@ window.addEventListener('pageshow',()=>{try{flushOutbox('pageshow');}catch(e){}}
 window.addEventListener('online',()=>{try{flushOutbox('online');}catch(e){}});
 setInterval(()=>{try{flushOutbox('timer');}catch(e){}},60000);
 window.DAILY={get S(){return S;},get q(){return q;},get RUN(){return RUN;},get QS(){return QS;},TOPICS,PATH,STORE,TODAY,planLesson,makeQ,buildAll,home,answer:ok=>answer(ok),
-  correctFill(){if(!q||q.example)return;if(q.kind==='choice'){q.chosen=q.answer;answer(true);return;}q.fields.forEach(f=>q.f[f.id]=String(q.answer[f.id]));refresh();answer(gradeEntry());},
-  wrongFill(){if(!q||q.example)return;if(q.kind==='choice'){q.chosen=(q.answer+1)%q.choices.length;answer(false);return;}q.fields.forEach(f=>q.f[f.id]='999');answer(gradeEntry());},
+  correctFill(){if(!q||q.example)return;if(q.kind==='choice'){q.chosen=q.answer;answer(true);return;}if(q.kind==='text'){q.f.txt=String(q.answer.txt||'');answer(gradeEntry());return;}q.fields.forEach(f=>q.f[f.id]=String(q.answer[f.id]));refresh();answer(gradeEntry());},
+  wrongFill(){if(!q||q.example)return;if(q.kind==='choice'){q.chosen=(q.answer+1)%q.choices.length;answer(false);return;}if(q.kind==='text'){q.f.txt='wrong sentence';answer(gradeEntry());return;}q.fields.forEach(f=>q.f[f.id]='999');answer(gradeEntry());},
   H,redoQ,pendingRedos,openReview,revList,revRecord,goSection,practiseSection,secProgress,setRNG:s=>{RNG=mulberry32(s);},gen:(id,l,sub)=>TOPICS[id].gen.call(TOPICS[id],H,l,sub),gradeEntry,same,activeFocus,weekFocus,syncLessonResult,resultsSyncUrl,flushOutbox,obRead,obRecover,OB_KEY,REC_SKIP,sydneyYmd,remindDate,showDadReminder,dadReminderHTML,needsBodyScanGate,bodyScanDoneFor,markBodyScanDone,bodyScanElapse,renderBodyScanGate,adaptState,clampOffset,offsetForDate,notchForDate,NOTCH_MAX,skillUpdate,rankWeak,tutorPlan,lessonPlan,resolveTeach,TUTOR,mistakeOf,skillKey,givenHTML,skillInfoK,srsDue,srsMissed,SRS_GAPS,canAsk,freezeOffsetForDate,itemLvl,adaptDecide,rollingFrom,lessonAdaptStats,prepareAdapt,setAdaptRating,flushAdaptSync,buildAdaptPending,LESSON_MS,textOf,resultItems,resultCtx};
 /* ---------- Alexia's focus, review and weak-skill hold (results review, 9 Dec 2026) ----------
    Only added to Alexia's pages by the build scripts (Ethan's pages stay byte-for-byte unchanged).
