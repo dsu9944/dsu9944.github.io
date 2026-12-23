@@ -109,6 +109,212 @@
         }
     }
 
+    /* ---------- base-ten block pictures in saved mistakes ----------
+       Block pictures (SVG with data-thousands/data-hundreds/data-tens/data-ones/data-value) can be
+       30,000-56,000 characters, so the old size limit dropped them and a reviewed block question
+       came back with no picture. Saved copies now keep only the four block counts (a tiny
+       placeholder), and the picture is redrawn when the question is shown again. Saved copies
+       that already lost their picture are rebuilt from the saved explanation / answer. */
+    const bkMAB_U=7,bkMAB_FACE=70,bkMAB_DEPTH=18;
+    function bkmabParse(a,b,c,d){
+      let th,h,t,o;
+      if(arguments.length<4||d==null){th=0;h=+a||0;t=+b||0;o=+c||0;}
+      else{th=+a||0;h=+b||0;t=+c||0;o=+d||0;}
+      return {th:Math.max(0,th|0),h:Math.max(0,h|0),t:Math.max(0,t|0),o:Math.max(0,o|0)};
+    }
+    /* one candidate layout: R = most rows any kind of block may use, maxW = widest a line of groups may be before wrapping to a new line */
+    function bkmabLayout(P,R,maxW,build){
+      const u=bkMAB_U,face=bkMAB_FACE,depth=bkMAB_DEPTH,pad=6,gap=8,ggap=24,lgap=14;
+      const need3d=P.th>0,top=need3d?depth:0;
+      const th=P.th,h=P.h,t=P.t,o=P.o;
+      const G=[];
+      const add=(n,cw,ch,gp,rowsMax,draw,vgp)=>{vgp=vgp==null?gp:vgp;if(!n)return;const cols=Math.ceil(n/rowsMax),rows=Math.ceil(n/cols);
+        G.push({n,cols,rows,cw,ch,gp,w:cols*cw+(cols-1)*gp,h:rows*ch+(rows-1)*vgp,vgp,draw});};
+      const thD=(x,y)=>{const f=face,dp=depth;let s='';
+        s+=`<polygon points="${x},${y} ${x+dp},${y-dp} ${x+f+dp},${y-dp} ${x+f},${y}" fill="#fdba74" stroke="#9a3412" stroke-width="1.5" stroke-linejoin="round"/>`;
+        for(let k=1;k<10;k++){
+          s+=`<line x1="${x+k*u}" y1="${y}" x2="${x+k*u+dp}" y2="${y-dp}" stroke="#c2410c" stroke-width=".5" opacity=".55"/>`;
+          const p=k/10;
+          s+=`<line x1="${x+p*dp}" y1="${y-p*dp}" x2="${x+f+p*dp}" y2="${y-p*dp}" stroke="#c2410c" stroke-width=".5" opacity=".55"/>`;
+        }
+        s+=`<polygon points="${x+f},${y} ${x+f+dp},${y-dp} ${x+f+dp},${y-dp+f} ${x+f},${y+f}" fill="#c2410c" stroke="#9a3412" stroke-width="1.5" stroke-linejoin="round"/>`;
+        for(let k=1;k<10;k++){
+          s+=`<line x1="${x+f}" y1="${y+k*u}" x2="${x+f+dp}" y2="${y+k*u-dp}" stroke="#7c2d12" stroke-width=".45" opacity=".55"/>`;
+          const p=k/10;
+          s+=`<line x1="${x+f+p*dp}" y1="${y-p*dp}" x2="${x+f+p*dp}" y2="${y-p*dp+f}" stroke="#7c2d12" stroke-width=".45" opacity=".55"/>`;
+        }
+        s+=`<rect x="${x}" y="${y}" width="${f}" height="${f}" fill="#fb923c" stroke="#9a3412" stroke-width="2"/>`;
+        for(let k=1;k<10;k++)s+=`<line x1="${x+k*u}" y1="${y}" x2="${x+k*u}" y2="${y+f}" stroke="#c2410c" stroke-width=".7"/><line x1="${x}" y1="${y+k*u}" x2="${x+f}" y2="${y+k*u}" stroke="#c2410c" stroke-width=".7"/>`;
+        return s;};
+      const hD=(x,y)=>{let s=`<rect x="${x}" y="${y}" width="${face}" height="${face}" fill="#fde68a" stroke="#92400e" stroke-width="2"/>`;
+        for(let k=1;k<10;k++)s+=`<line x1="${x+k*u}" y1="${y}" x2="${x+k*u}" y2="${y+face}" stroke="#d97706" stroke-width=".7"/><line x1="${x}" y1="${y+k*u}" x2="${x+face}" y2="${y+k*u}" stroke="#d97706" stroke-width=".7"/>`;
+        return s;};
+      const tD=(x,y)=>`<rect x="${x}" y="${y}" width="${u+2}" height="${face}" fill="#93c5fd" stroke="#1e40af" stroke-width="2"/>`;
+      const oD=(x,y)=>{const s=u+3;return `<rect x="${x}" y="${y}" width="${s}" height="${s}" fill="#86efac" stroke="#166534" stroke-width="2"/>`;};
+      add(th,face+depth,face,gap,R,thD,depth+7);
+      add(h,face,face,gap,R,hD);
+      add(t,u+2,face,6,R,tD);
+      add(o,u+3,u+3,5,Math.min(R,3),oD);
+      /* flow the groups into lines no wider than maxW */
+      const lines=[];let cur=null;
+      for(const g of G){
+        if(cur&&cur.w+ggap+g.w<=maxW){cur.g.push(g);cur.w+=ggap+g.w;}
+        else{cur={g:[g],w:g.w};lines.push(cur);}
+      }
+      let vbW=0;lines.forEach(l=>{vbW=Math.max(vbW,l.w);});
+      vbW=Math.max(vbW+2*pad,80);
+      let y=pad,s='';
+      lines.forEach((l,li)=>{
+        const lh=Math.max(...l.g.map(g=>g.h));
+        let x=(vbW-l.w)/2;
+        l.g.forEach(g=>{
+          const gy=y+top+(lh-g.h); /* bottoms line up along the line */
+          if(build)for(let i=0;i<g.n;i++){const r=Math.floor(i/g.cols),c=i%g.cols;
+            s+=g.draw(x+c*(g.cw+g.gp),gy+r*(g.ch+g.vgp));}
+          x+=g.w+ggap;
+        });
+        y+=top+lh+(li<lines.length-1?lgap:0);
+      });
+      const vbH=Math.max(y+pad,face*0.5+pad*2);
+      return {R,maxW,vbW:Math.round(vbW*10)/10,vbH:Math.round(vbH*10)/10,s,lines:lines.length};
+    }
+    function bkmabLayouts(P){
+      const out=[],seen=new Set();
+      for(const R of [1,2,3,4,5,6])for(const maxW of [1e9,820,640,500,400,310]){
+        const L=bkmabLayout(P,R,maxW,false),k=L.vbW+'x'+L.vbH;
+        if(seen.has(k))continue;seen.add(k);out.push(L);}
+      return out;
+    }
+    /* best candidate for a box availW x availH (css px). Biggest scale wins, but never judged smaller than 0.7 because of height
+       (a very short screen scrolls a little rather than shrinking the blocks to dots); scale is capped at 1.4 as before. */
+    function bkmabPick(P,availW,availH){
+      let best=null;
+      for(const L of bkmabLayouts(P)){
+        const sw=availW/L.vbW,sh=availH/L.vbH,sc=Math.min(1.4,Math.min(sw,Math.max(sh,0.7)));
+        const score=sc-L.lines*0.001-L.vbH*1e-6;
+        if(!best||score>best.score)best={L,scale:sc,score};
+      }
+      best.L=bkmabLayout(P,best.L.R,best.L.maxW,true);
+      return best;
+    }
+    function bkmabHTML(P,L,scale,fitKey){
+      const val=P.th*1000+P.h*100+P.t*10+P.o,need3d=P.th>0;
+      const label=`base ten blocks: ${P.th} thousands, ${P.h} hundreds, ${P.t} tens, ${P.o} ones`;
+      const w=Math.round(L.vbW*scale),hh=Math.round(L.vbH*scale);
+      const svg=`<svg class="graph mab" viewBox="0 0 ${L.vbW} ${L.vbH}" width="${w}" height="${hh}" style="width:${w}px;height:${hh}px" aria-label="${label}" data-thousands="${P.th}" data-hundreds="${P.h}" data-tens="${P.t}" data-ones="${P.o}" data-value="${val}"${fitKey?` data-fit="${fitKey}"`:''}>${L.s}</svg>`;
+      const key=need3d?`<p class="mabkey"><span>big cube = 1,000</span><span>flat = 100</span><span>long = 10</span><span>little cube = 1</span></p>`:'';
+      return `<div class="mabwrap">${svg}${key}</div>`;
+    }
+    function bkmabSVG(a,b,c,d){
+      const P=bkmabParse.apply(null,arguments);
+      const best=bkmabPick(P,640,250);
+      return bkmabHTML(P,best.L,best.scale,'');
+    }
+
+    const MAB_PH = /<div class="mabwrap" data-mab-blocks="(\d+),(\d+),(\d+),(\d+)"><\/div>/g;
+    function hasMabPic(h) { return typeof h === 'string' && h.indexOf('data-thousands=') !== -1; }
+    function hasMabPlaceholder(h) { return typeof h === 'string' && h.indexOf('data-mab-blocks=') !== -1; }
+
+    /* replace every drawn block picture with a small placeholder holding its counts */
+    function compactBlocks(html) {
+        if (!hasMabPic(html) || typeof DOMParser === 'undefined') return html;
+        try {
+            const doc = new DOMParser().parseFromString('<div id="bkRoot">' + html + '</div>', 'text/html');
+            const root = doc.getElementById('bkRoot');
+            let changed = false;
+            Array.from(root.querySelectorAll('svg[data-thousands]')).forEach(svg => {
+                const c = ['thousands', 'hundreds', 'tens', 'ones'].map(k => parseInt(svg.getAttribute('data-' + k), 10) || 0);
+                const ph = doc.createElement('div');
+                ph.className = 'mabwrap';
+                ph.setAttribute('data-mab-blocks', c.join(','));
+                const wrap = svg.closest('.mabwrap');
+                (wrap && root.contains(wrap) ? wrap : svg).replaceWith(ph);
+                changed = true;
+            });
+            return changed ? root.innerHTML : html;
+        } catch (e) { return html; }
+    }
+
+    /* draw every placeholder again with the page's own mabSVG when it has one, else with the copy above */
+    function expandBlocks(html) {
+        if (!hasMabPlaceholder(html)) return html;
+        return html.replace(MAB_PH, (m, th, h, t, o) => {
+            try {
+                if (typeof window !== 'undefined' && typeof window.mabSVG === 'function') return window.mabSVG(+th, +h, +t, +o);
+            } catch (e) {}
+            return bkmabSVG(+th, +h, +t, +o);
+        });
+    }
+
+    function plain(s) {
+        return stripHtml(typeof s === 'string' ? s : (s == null ? '' : String(s))).replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+    }
+
+    function isBlockQuestion(d) {
+        return !!d && /blocks show/i.test(plain(d.prompt));
+    }
+
+    /* work out the block counts of a saved block question whose picture was not kept */
+    function recoverBlockCounts(d) {
+        const prompt = plain(d.prompt);
+        const ex = plain(d.explain);
+        const hint = plain(d.hint) + ' ' + plain(d.hint2);
+        let m;
+        if (/^What number do the blocks show/i.test(prompt)) {
+            /* non-standard grouping (10+ hundreds or tens): keep the grouping the explanation describes */
+            m = ex.match(/(\d+) hundreds = 1 thousand and \d+ hundreds\. So (\d+) thousands?, /);
+            if (m) {
+                const w = ex.match(/So (\d+) thousands?, (\d+) hundreds?, (\d+) tens? and (\d+) ones?/);
+                if (w) return { th: Math.max(0, +w[1] - 1), h: +m[1], t: +w[3], o: +w[4] };
+            }
+            m = ex.match(/(\d+) tens = 1 hundred and \d+ tens\. So /);
+            if (m) {
+                const w = ex.match(/So (\d+) thousands?, (\d+) hundreds?, (\d+) tens? and (\d+) ones?/);
+                if (w) return { th: +w[1], h: Math.max(0, +w[2] - 1), t: +m[1], o: +w[4] };
+            }
+            m = hint.match(/You have (\d+) (hundreds|tens), so trade/);
+            const w = ex.match(/^(\d+) thousands?, (\d+) hundreds?, (\d+) tens? and (\d+) ones? =/);
+            if (w) return { th: +w[1], h: +w[2], t: +w[3], o: +w[4] };
+            let n = null;
+            if (d.answer && typeof d.answer === 'object' && d.answer.a != null) n = parseInt(String(d.answer.a).replace(/,/g, ''), 10);
+            else if (d.answer != null && typeof d.answer !== 'object') n = parseInt(String(d.answer).replace(/,/g, ''), 10);
+            if (n == null || !isFinite(n)) { const b = ex.match(/= (\d+)\s*\.?$/); if (b) n = +b[1]; }
+            if (n == null || !isFinite(n) || n < 0) return null;
+            const std = { th: Math.floor(n / 1000), h: Math.floor(n / 100) % 10, t: Math.floor(n / 10) % 10, o: n % 10 };
+            if (m) { /* non-standard grouping known only from the hint */
+                if (m[2] === 'hundreds' && std.th >= 1) return { th: std.th - 1, h: +m[1], t: std.t, o: std.o };
+                if (m[2] === 'tens') return { th: std.th, h: Math.max(0, std.h - 1), t: +m[1], o: std.o };
+            }
+            return std;
+        }
+        /* "These blocks show a number..." and "Which is the expanded form of the number the blocks show?" */
+        m = ex.match(/The blocks show ([\d,]+)/) || ex.match(/^([\d,]+) is (\d+) thousands?/);
+        if (!m) return null;
+        const n = parseInt(m[1].replace(/,/g, ''), 10);
+        if (!isFinite(n)) return null;
+        return { th: Math.floor(n / 1000), h: Math.floor(n / 100) % 10, t: Math.floor(n / 10) % 10, o: n % 10 };
+    }
+
+    /* returns a copy of saved question data with its block picture(s) present */
+    function restoreBlocks(data) {
+        if (!data || typeof data !== 'object') return data;
+        let d;
+        try { d = JSON.parse(JSON.stringify(data)); } catch (e) { return data; }
+        try {
+            if (hasMabPlaceholder(d.vis)) d.vis = expandBlocks(d.vis);
+            if (Array.isArray(d.choices)) d.choices = d.choices.map(c => hasMabPlaceholder(c) ? expandBlocks(c) : c);
+            if (isBlockQuestion(d) && !/^Which blocks show/i.test(plain(d.prompt)) && !hasMabPic(d.vis)) {
+                const c = recoverBlockCounts(d);
+                if (c) {
+                    let pic = null;
+                    try { if (typeof window !== 'undefined' && typeof window.mabSVG === 'function') pic = window.mabSVG(c.th, c.h, c.t, c.o); } catch (e) {}
+                    d.vis = pic || bkmabSVG(c.th, c.h, c.t, c.o);
+                }
+            }
+        } catch (e) {}
+        return d;
+    }
+
     function snapshot(q) {
         const data = {
             prompt: q.prompt,
@@ -128,8 +334,14 @@
             planStep: q.planStep,
             keys: q.keys
         };
-        if (q.vis && JSON.stringify(q.vis).length < 30000) {
-            data.vis = q.vis;
+        if (q.vis) {
+            const vis = compactBlocks(q.vis);
+            if (vis !== q.vis || JSON.stringify(q.vis).length < 30000) {
+                data.vis = vis;
+            }
+        }
+        if (Array.isArray(q.choices) && q.choices.some(hasMabPic)) {
+            data.choices = q.choices.map(c => compactBlocks(c));
         }
         return data;
     }
@@ -332,7 +544,7 @@
         const all = [];
         SUBJECTS.forEach(subject => {
             loadHistory(kid, subject).forEach(h => {
-                const data = h.data || {};
+                const data = restoreBlocks(h.data || {});
                 all.push({
                     id: h.id,
                     qHash: h.qHash,
@@ -573,7 +785,7 @@
     }
 
     function hydrateQuestion(bankData, mbId, mbHash) {
-        const q = JSON.parse(JSON.stringify(bankData));
+        const q = restoreBlocks(JSON.parse(JSON.stringify(bankData)));
         q._mbReview = true;
         /* older banked spelling questions were saved without their letter keys; rebuild a letter keypad from the answer */
         if (!q.keys && q.kind !== 'choice' && q.kind !== 'text' && q.answer && typeof q.answer.a === 'string' && /^[a-z]+$/i.test(q.answer.a)) {
@@ -606,6 +818,8 @@
         getDue: getDue,
         toLessonItem: toLessonItem,
         hydrateQuestion: hydrateQuestion,
+        compactBlocks: compactBlocks,
+        restoreBlocks: restoreBlocks,
         stripHtml: stripHtml,
         loadHistory: loadHistory,
         syncLegacy: syncLegacy,
