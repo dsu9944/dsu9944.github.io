@@ -2319,7 +2319,11 @@ function confetti(){const cols=['#7c3aed','#ec4899','#f59e0b','#22c55e','#0ea5e9
 const REV_DAYS=14,REV_MAX=60;
 const givenHTML=q=>q.kind==='choice'?(q.chosen!=null?q.choices[q.chosen]:'–'):q.kind==='text'?`<b>${esc((q.f&&q.f.txt)||'–')}</b>`:q.layout.replace(/\[\[(\w+)\]\]/g,(m,id)=>`<b>${esc((q.f&&q.f[id])||'')||'–'}</b>`);
 function revPayload(q){const o={};['prompt','vis','kind','choices','answer','cls','layout','layoutPre','fields','dot','hint','hint2','explain','sub'].forEach(k=>{if(q[k]!==undefined)o[k]=q[k];});
+  /* block pictures can be over 40,000 characters: keep just their block counts; they are redrawn when the review is shown */
+  const MB=window.KidsHubMistakeBank;
+  try{if(MB&&typeof MB.compactBlocks==='function'){if(o.vis)o.vis=MB.compactBlocks(o.vis);if(Array.isArray(o.choices)&&o.choices.some(c=>typeof c==='string'&&c.indexOf('data-thousands=')!==-1))o.choices=o.choices.map(c=>MB.compactBlocks(c));}}catch(e){}
   if(o.vis&&o.vis.length>40000)o.vis='';return JSON.parse(JSON.stringify(o));}
+function revShown(q){try{const MB=window.KidsHubMistakeBank;if(q&&MB&&typeof MB.restoreBlocks==='function')return MB.restoreBlocks(q);}catch(e){}return q;}
 function revPrune(){if(!S.rev)S.rev={};const lim=addDays(TODAY,-(REV_DAYS-1));Object.keys(S.rev).forEach(d=>{if(d<lim)delete S.rev[d];});}
 function revRecord(q,it,rk,ok,correct){try{revPrune();const L=S.rev[RUN.date]||(S.rev[RUN.date]=[]);const id=`${RUN.variant}|${it.qi}`;
   if(!rk){if(!ok&&L.length<REV_MAX)L.push({id,v:RUN.variant,qi:it.qi,it:{t:it.t,lvl:it.lvl,sub:it.sub||null,sec:it.sec,up:it.up||0},kind:RUN.kind,q:revPayload(q),a:givenHTML(q),c:correct,mis:q.mx?{id:q.mx.id,label:q.mx.label,note:q.mx.note}:null,tries:[],fixed:false,out:false});}
@@ -2339,13 +2343,13 @@ const revCount=d=>revList(d).length;
 let RV={sel:TODAY,mode:'list',i:0,from:'home'};
 function revSteps(ex){if(!ex)return '';const parts=String(ex).replace(/([.!?])\s+(?=[A-Z])/g,'$1\u0001').split(/<br\s*\/?>|\u0001/).map(x=>x.trim()).filter(Boolean);
   return parts.length>1?`<ol class="steps">${parts.map(p=>`<li>${p}</li>`).join('')}</ol>`:`<div>${parts[0]||''}</div>`;}
-function revItem(e,n,N){const T0=TOPICS[e.it.t],sn=SECN[e.it.sec]||['',''],pend=!e.fixed&&!e.out&&e.d===TODAY&&S.run&&S.run.date===TODAY&&!S.run.finished;
+function revItem(e,n,N){const rq=revShown(e.q)||e.q;const T0=TOPICS[e.it.t],sn=SECN[e.it.sec]||['',''],pend=!e.fixed&&!e.out&&e.d===TODAY&&S.run&&S.run.date===TODAY&&!S.run.finished;
   const tries=e.tries.map((t,j)=>`<div class="chip ${t.ok?'ok':'bad'}">${t.ok?'✅':'❌'} Try ${j+2}${t.p?` <span class="small">· same type, new numbers:</span><div class="rvvar">${t.p}</div>`:''}${t.p?'Answer: ':': '}${t.a}${!t.ok&&t.p?` <span class="small">(correct: ${t.c})</span>`:''}</div>`).join('');
   const nFix=1+(e.tries||[]).length;const st=e.fixed?`🔧 Fixed after ${nFix} tr${nFix===1?'y':'ies'}!`:pend?'⏳ Still in the Fix-up round.':e.legacy&&e.ntries?`Tried again ${e.ntries} time${e.ntries>1?'s':''}.`:'Not tried again yet.';
   return `<article class="card rv" data-rv="${n}" aria-label="Mistake ${n+1} of ${N}">
    <div class="rvhead"><b>Mistake ${n+1} of ${N}</b><span class="tag">${sn[0]} ${sn[1]}</span><span class="tag">${T0?T0.icon+' '+esc(T0.title):''}</span>${RV.sel==='week'?`<span class="small">${weekday(e.d)}</span>`:''}</div>
    <div class="prompt rvprompt"><span class="rvp">${e.q.prompt}</span><button class="say rvsay" aria-label="Read the question aloud">🔈</button></div>
-   ${e.q.vis?`<div class="vis">${e.q.vis}</div>`:''}
+   ${rq.vis?`<div class="vis">${rq.vis}</div>`:''}
    <div class="rvans"><div class="chip bad">❌ ${esc(NAME)}'s first answer: ${e.a!=null?e.a:'<i>not recorded (this lesson started before the review screen was added)</i>'}</div>${tries}
     <div class="rvst">${st}</div><div class="chip ok">✅ Correct answer: ${e.c}</div>${e.mis&&TUTOR.on?`<div class="rvwrong">🧐 <b>What went wrong:</b> ${esc(e.mis.note)}</div>`:''}</div>
    <div class="rvexp"><b>👣 Step by step</b>${revSteps(e.q.explain)}${e.q.hint?`<div class="small">💡 Tip: ${e.q.hint}</div>`:''}${e.q.hint2?`<div class="small">🔎 More help: ${e.q.hint2}</div>`:''}</div>
@@ -2369,7 +2373,7 @@ function renderReview(){const L=revList(RV.sel),N=L.length;if(RV.i>=N)RV.i=Math.
   document.querySelectorAll('#reviewBody [data-sayexp]').forEach(b=>b.onclick=()=>say(spoken(b.closest('.rv').querySelector('.rvexp'))));
   document.querySelectorAll('#reviewBody [data-try]').forEach(b=>b.onclick=()=>revTry(L[+b.dataset.try],+b.dataset.try));}
 /* "Try it again": a small stand-alone question player inside the card (options reshuffled, no points, no score change) */
-function revTry(e,n){const box=document.getElementById('rvplay'+n);if(!box)return;let Q=Object.assign({},e.q);
+function revTry(e,n){const box=document.getElementById('rvplay'+n);if(!box)return;let Q=Object.assign({},revShown(e.q)||e.q);
   try{const it=Object.assign({},e.it);const g=makeQ(it,e.d,e.v,e.qi,new Set());if(g&&g.prompt===e.q.prompt&&JSON.stringify(g.answer)===JSON.stringify(e.q.answer)&&g.check)Q.check=g.check;}catch(err){}
   const f={};let active=null,done=false;
   const draw=()=>{if(Q.kind==='choice'){const ids=Q.choices.map((c,i)=>i),p=shuffle(ids.slice());if(p.length>1&&p.join()===ids.join())p.push(p.shift());
