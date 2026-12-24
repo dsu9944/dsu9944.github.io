@@ -81,6 +81,7 @@ h2{color:#7c3aed;text-align:center;font-size:1.9rem;margin:10px 0 18px}
 .today.mem .go{background:#0d9488;padding:8px 14px;font-size:.95rem}
 footer{text-align:center;font-size:.85rem;color:#6b7280;padding:10px 0 24px}
 </style>
+<link rel="stylesheet" href="shared/refresh.css?v=preview1">
 </head>
 <body>
 <header>
@@ -95,13 +96,11 @@ footer{text-align:center;font-size:.85rem;color:#6b7280;padding:10px 0 24px}
   </section>
   <!-- child home -->
   <section id="kid" class="hidden">
-    <div class="who"><div id="kidAvatar"></div><div><h2 id="kidHello" style="margin:0;text-align:left"></h2><div style="color:#6b7280">Pick a game to play!</div></div></div>
+    <div class="who"><div id="kidAvatar"></div><div><h2 id="kidHello" style="margin:0;text-align:left"></h2></div></div>
     <div id="todayCard"></div>
     <div class="games" id="games"></div>
-    <div class="center" style="margin-top:22px"><button class="btn ghost" id="switchBtn2">👥 Not you? Switch player</button></div>
   </section>
 </main>
-<footer>Progress is saved separately for each player, in this browser on this device only.</footer>
 <div class="center" style="text-align:center;margin:0 0 18px;font-size:.9rem"><a href="review/index.html" id="parentReviewLink" style="color:#6b7280">📋 Parent Review — previous mistakes</a></div>
 
 
@@ -119,11 +118,8 @@ const DEFAULTS={
 };
 const ORDER=['alexia','ethan'];
 const GAMES={
-  alexia:[{id:'decimals',href:'alexia/decimals/index.html',icon:'🔎',title:'Decimal Zoom',sub:'Tenths to thousandths, rounding & money',levels:15,core:9,isNew:true},
-          {id:'addfractions',href:'alexia/adding/index.html',icon:'➕',title:'Fraction Add-venture',sub:'Adding, mixed numbers & two-step stories',levels:12,core:8},
-          {id:'fractions',href:'alexia/index.html',icon:'🍕',title:'Fraction Quest',sub:'Equivalent fractions, simplifying & comparing',levels:11,core:7,legacy:'alexiaFractionQuest.v1'}],
-  ethan:[{id:'data',href:'ethan/data/index.html',icon:'📊',title:'Data Dash',sub:'Tallies, graphs with scales, tables & pie charts',levels:16,core:8,isNew:true},
-       {id:'numberfacts',href:'ethan/index.html',icon:'🧩',title:'Number Facts Sprint',sub:'Facts to 20, two-digit jumps & more',levels:14,core:7,legacy:'ethanNumberFacts.v1'}],
+  alexia:[],
+  ethan:[],
 };
 const ls={get(k){try{return localStorage.getItem(k);}catch(e){return null;}},set(k,v){try{localStorage.setItem(k,v);}catch(e){}},del(k){try{localStorage.removeItem(k);}catch(e){}}};
 
@@ -148,7 +144,7 @@ function show(id){['picker','kid'].forEach(s=>$('#'+s).classList.toggle('hidden'
 function renderPicker(){
   $('#profiles').innerHTML=ORDER.map(id=>{const p=P[id];const st=GAMES[id].map(g=>gameStats(id,g)).filter(Boolean);
     const stars=st.reduce((a,s)=>a+s.stars,0);
-    return `<button class="prof" data-profile="${id}" style="border-color:${p.color}">${avatarHTML(p)}<span class="nm">${esc(p.name)}</span><span class="sub"><span class="stars">★</span> ${stars} star${stars===1?'':'s'}</span></button>`;}).join('');
+    return `<button class="prof" data-profile="${id}" style="border-color:${p.color}">${avatarHTML(p)}<span class="nm">${esc(p.name)}</span></button>`;}).join('');
   show('picker');
 }
 function todayCard(id){
@@ -158,18 +154,34 @@ function todayCard(id){
   const mon=new Date(d);mon.setDate(d.getDate()-((wd+6)%7));
   const week=['M','T','W','T','F'].map((l,i)=>{const x=new Date(mon);x.setDate(mon.getDate()+i);const k=ymd(x);return `<span class="${days[k]&&days[k].done?'on':''}${k===today?' now':''}">${l}<b>${days[k]&&days[k].done?'✅':'·'}</b></span>`;}).join('');
   const done=days[today]&&days[today].done,going=run&&run.date===today&&!run.finished;
-  const st=done?'✅ Done for today! Great work.':going?'▶️ Keep going where you left off':review?'🏆 Week Review day':'🔀 A fresh mix of your topics';
-  return `<a class="today" href="${id}/daily/index.html?player=${id}" data-today="${id}"><span class="ti">${review?'🏆':'📚'}</span><span><div class="tt">Today's Lesson (15 min)</div><div class="ts">${d.toLocaleDateString('en-AU',{weekday:'long',day:'numeric',month:'long'})} · ${st}</div><div class="tw">${week}</div></span><span class="go">${done?'Extra practice':going?'Continue ➜':'Start ➜'}</span></a>`;
+  const SHORT=id==='alexia'
+    ?{"quick":["facts"],"eqfrac":["fractions"],"addfrac":["fractions"],"decline":["decimals"],"thou":["decimals"],"multdiv":["multiplication","division"],"fracqty":["fractions"],"percent":["percentages"],"money":["money"],"time24":["time"],"areaper":["area","perimeter"],"angles":["angles"],"chance":["chance"],"data":["data"],"nets":["shapes"]}
+    :{"quick":["facts"],"facts":["adding","subtracting"],"placeval":["place value"],"data":["data"],"muldiv":["multiplication","division"],"fractions":["fractions"],"money":["money"],"time":["time"],"measure":["measurement"],"shapes":["shapes"],"chance":["chance"]};
+  const words=[];
+  const add=w=>{if(w&&!words.includes(w))words.push(w);};
+  const items=(run&&run.date===today&&Array.isArray(run.items))?run.items:[];
+  items.forEach(it=>{if(it&&it.pwData){add('problems');return;}const t=it&&it.t;if(!t)return;(SHORT[t]||[]).forEach(add);});
+  if(!words.length)(id==='alexia'?['decimals','fractions','multiplication','division','money','time']:['multiplication','division','place value','adding','subtracting','facts','data']).forEach(add);
+  const st=words.join(' • ');
+  return `<a class="today" href="${id}/daily/index.html?player=${id}" data-today="${id}"><span class="ti">${review?'🏆':'📚'}</span><span class="kh-copy"><div class="tt">Maths</div><div class="tm">15 min</div><div class="ts">${esc(st)}</div></span><span class="go">${done?'Extra practice':going?'Continue':'Start'}</span></a>`;
 }
 /* Alexia's 5-minute English revision (its own progress key, separate from the maths Daily Lesson) */
 function englishCard(id){
   if(id!=='alexia'&&id!=='ethan')return '';
-  const E=id==='ethan'?{t:'English Practice (10 min)',sub:'✏️ Sounds, spelling and reading'}:{t:'English Revision (10 min)',sub:'✏️ Words, grammar and reading'};
+  const E=id==='ethan'?{t:"English",sub:'✏️ Sounds, spelling and reading'}:{t:"English",sub:'✏️ Words, grammar and reading'};
   const d=new Date(),pad=n=>String(n).padStart(2,'0'),today=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`,wd=d.getDay(),review=wd===5||wd===6||wd===0;
   let s=null;try{s=JSON.parse(ls.get(`kidsHub.p.${id}.english`)||'null');}catch(e){}
   const days=(s&&s.days)||{},run=s&&s.run,done=days[today]&&days[today].done,going=run&&run.date===today&&!run.finished;
-  const st=done?'✅ Done for today!':going?'▶️ Keep going where you left off':review?'🏆 Week review':E.sub;
-  return `<a class="today eng" href="${id}/english/index.html?player=${id}" data-english="${id}"><span class="ti">📖</span><span><div class="tt">${E.t}</div><div class="ts">${st}</div></span><span class="go">${done?'Extra practice':going?'Continue ➜':'Start ➜'}</span></a>`;
+  const SHORT=id==='ethan'
+    ?{"quick":["sounds"],"phonics":["sounds"],"sight":["words"],"wordclass":["grammar"],"punct":["punctuation"],"compound":["compounds"],"plurals":["plurals"],"past":["past tense"],"synant":["opposites"],"conj":["joining"],"affix":["endings"],"contract":["apostrophes"],"comp":["reading"]}
+    :{"quick":["words"],"wordclass":["grammar"],"sentences":["sentences"],"apostrophe":["apostrophes"],"homophones":["homophones"],"affixes":["prefixes"],"speech":["speech"],"figurative":["similes"],"comprehension":["reading"]};
+  const words=[];
+  const add=w=>{if(w&&!words.includes(w))words.push(w);};
+  const items=(run&&run.date===today&&Array.isArray(run.items))?run.items:[];
+  items.forEach(it=>{const t=it&&it.t;if(!t)return;(SHORT[t]||[]).forEach(add);});
+  if(!words.length)(id==='ethan'?['sounds','words']:['grammar','reading']).forEach(add);
+  const st=words.join(' • ');
+  return `<a class="today eng" href="${id}/english/index.html?player=${id}" data-english="${id}"><span class="ti">📖</span><span class="kh-copy"><div class="tt">${E.t}</div><div class="tm">10 min</div><div class="ts">${st}</div></span><span class="go">${done?'Extra practice':going?'Continue':'Start'}</span></a>`;
 }
 function cubeCard(id){
   if(id!=='ethan')return '';
@@ -177,8 +189,8 @@ function cubeCard(id){
   let s=null;try{s=JSON.parse(ls.get('kidsHub.p.ethan.cube')||'null');}catch(e){}
   const days=(s&&s.days)||{},sess=s&&s.session,done=days[today]&&days[today].done,going=sess&&sess.date===today&&!sess.finished;
   const pb=s&&s.pb?` · PB ${formatHubTime(s.pb)}`:'';
-  const st=done?'✅ Session done!':going?'▶️ Keep going':('🧊 GAN 356 i3 · timer & lessons'+pb);
-  return `<a class="today cube" href="ethan/cube/index.html?player=ethan" data-cube="ethan"><span class="ti">🧊</span><span><div class="tt">Speedcubing</div><div class="ts">${st}</div></span><span class="go">${done?'Practise':going?'Continue ➜':'Start ➜'}</span></a>`;
+  const st=done?'✅ Session done!':going?'▶️ Keep going':('timer • lessons'+pb);
+  return `<a class="today cube" href="ethan/cube/index.html?player=ethan" data-cube="ethan"><span class="ti">🧊</span><span class="kh-copy"><div class="tt">Speedcubing</div><div class="ts">${st}</div></span><span class="go">${done?'Practise':going?'Continue':'Start'}</span></a>`;
 }
 /* Memory trainer (5 minutes a day): its own progress key, separate from the lessons */
 function memoryCard(id){
@@ -187,24 +199,25 @@ function memoryCard(id){
   let s=null;try{s=JSON.parse(ls.get(`kidsHub.p.${id}.memory`)||'null');}catch(e){}
   const tr=s&&s.tr&&s.tr.main,days=(tr&&tr.days)||{},run=s&&s.run,done=days[today]&&days[today].done,going=run&&run.date===today&&run.track==='main';
   const st=done?'✅ Done for today!':going?'▶️ Keep going where you left off':(tr?`🧠 Level ${tr.lvl} · 5 minutes`:'🧠 Pegs, pictures & stories · 5 minutes');
-  return `<a class="today mem" href="${id}/memory/index.html?player=${id}" data-memory="${id}"><span class="ti">🧠</span><span><div class="tt">Memory 🧠 (5 min)</div><div class="ts">${st}</div></span><span class="go">${done?'Practise':going?'Continue ➜':'Start ➜'}</span></a>`;
+  const memWords=done?'done':going?'keep going':(tr&&tr.lvl?`level ${tr.lvl}`:'pegs • pictures • stories');
+  return `<a class="today mem" href="${id}/memory/index.html?player=${id}" data-memory="${id}"><span class="ti">🧠</span><span class="kh-copy"><div class="tt">Memory</div><div class="tm">5 min</div><div class="ts">${memWords}</div></span><span class="go">${done?'Practise':going?'Continue':'Start'}</span></a>`;
 }
 function formatHubTime(ms){if(ms==null||!isFinite(ms))return '';const a=Math.round(ms),m=Math.floor(a/60000),sec=Math.floor((a%60000)/1000),cs=Math.floor((a%1000)/10);return (m?m+':'+String(sec).padStart(2,'0'):String(sec))+'.'+String(cs).padStart(2,'0');}
 function openKid(id){
   ls.set(CKEY,id);const p=P[id];
   $('#kidAvatar').innerHTML=avatarHTML(p);
-  $('#kidHello').textContent=`Hi ${p.name}! 👋`;
+  $('#kidHello').textContent=`Hi ${p.name}!`;
   document.title=`${p.name}'s Learning Games`;
   {const ec=englishCard(id),cc=cubeCard(id),mc=memoryCard(id);const minor=(cc||mc)?`<div class="minor${cc&&mc?' pair':''}">${cc}${mc}</div>`:'';$('#todayCard').innerHTML=todayCard(id)+ec+minor;$('#todayCard').classList.toggle('two',!!ec&&!minor);$('#todayCard').classList.toggle('three',!!(ec&&minor));}
   $('#games').innerHTML=GAMES[id].map(g=>{const s=gameStats(id,g);
     return `<a class="game${s&&s.complete?' done':''}" href="${g.href}?player=${id}" data-game="${g.id}"><span class="gi">${g.icon}</span><span><div class="gt">${esc(g.title)}</div><div class="gs">${esc(g.sub)}</div>
-      <div class="gp">${s&&s.complete?'<span class="badge">✅ Complete!</span> ':''}${s&&s.complete&&!s.allDone&&g.core?'<span class="badge new">⚡ New challenge levels</span> ':''}${!s&&g.isNew?'<span class="badge new">🆕 New game</span> ':''}${s?`<span class="stars">★</span> ${s.stars} / ${g.levels*3} · ⭐ ${s.points} points · 🔥 best ${s.best}`:'Tap to start ➜'}</div></span></a>`;}).join('');
+      <div class="gp">${s&&s.complete?'<span class="badge">✅ Complete!</span> ':''}${s&&s.complete&&!s.allDone&&g.core?'<span class="badge new">⚡ New challenge levels</span> ':''}${!s&&g.isNew?'<span class="badge new">🆕 New game</span> ':''}${s?'':'Tap to start ➜'}</div></span></a>`;}).join('');
   show('kid');
 }
 function choose(id){openKid(id);}
 
 const doSwitch=()=>{ls.del(CKEY);renderPicker();};
-$('#switchBtn').onclick=doSwitch;$('#switchBtn2').onclick=doSwitch;
+$('#switchBtn').onclick=doSwitch;
 $('#profiles').addEventListener('click',e=>{const b=e.target.closest('[data-profile]');if(b)choose(b.dataset.profile);});
 
 /* ---------- start ---------- */
@@ -259,5 +272,9 @@ window.HUB={get P(){return P;},openKid,renderPicker};
   }catch(e){}
 })();
 </script>
+<script src="shared/weekrow.js?v=preview1" defer></script>
+<script src="shared/graphics-icons.js?v=gfx1" defer></script>
+<script src="shared/graphics.js?v=gfx1" defer></script>
+<script src="shared/easter.js?v=preview1" defer></script>
 </body>
 </html>

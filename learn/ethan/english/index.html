@@ -295,13 +295,11 @@ body.ethan .esent b,body.ethan .esent u{color:#1d4ed8}
 .hintvid .btn{padding:4px 12px;font-size:.95rem}
 .hintvid .vidmeta{font-size:.78rem}
 </style>
+<link rel="stylesheet" href="../../shared/refresh.css?v=preview1">
 </head>
 <body class="ethan">
 <header class="topbar">
   <h1 id="homeLink" title="Today's lesson">📖 <span id="titleName">Ethan</span>'s English Practice</h1>
-  <span class="pill" id="ptsPill" title="Points">⭐ 0</span>
-  <span class="pill" id="streakPill" title="Days in a row">🔥 0</span>
-  <button class="iconbtn" id="soundBtn" aria-label="Sound on or off">🔊</button>
   <a class="iconbtn" id="gamesBtn" href="../../index.html" title="My games">🏠<span class="lbl"> Games</span></a>
   <a class="iconbtn" id="switchBtn" href="../../index.html?switch=1" title="Switch player">👥<span class="lbl"> Switch</span></a>
 </header>
@@ -314,7 +312,7 @@ body.ethan .esent b,body.ethan .esent u{color:#1d4ed8}
     <span>⏱️ Time</span><div class="pbar time" id="timeBar"><div style="width:0"></div></div><span id="timeTxt"></span></div>
   <div class="timesup hidden" id="timesUp">⏰ 10 minutes are up! Great effort. You can finish the last questions, or pause and come back later.</div>
   <div class="card">
-    <div class="prompt"><span id="prompt"></span><button class="say" id="sayBtn" aria-label="Read the question aloud">🔈</button></div>
+    <div class="prompt"><span id="prompt"></span></div>
     <div class="vis" id="qvis"></div>
     <div class="stage" id="stage"></div>
     <div class="controls" id="controls"><button class="btn ghost" id="hintBtn">💡 Hint</button><button class="btn green" id="checkBtn">Check ✓</button></div>
@@ -329,6 +327,7 @@ body.ethan .esent b,body.ethan .esent u{color:#1d4ed8}
 <script src="focus.js"></script>
 <script src="../../shared/mistake-bank.js"></script>
 <script src="../../shared/sentence-fix.js"></script>
+<script src="../../shared/fluency-sprint.js"></script>
 <script>
 (function(){
 'use strict';
@@ -2346,7 +2345,7 @@ function initRedo(R){if(!R.res)R.res=[];if(!R.rq)R.rq=[];if(R.rd===undefined)R.r
 }
 /* ---------- audio / speech (same as the games) ---------- */
 let actx=null;
-function sfx(kind){if(!S.sound)return;try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+function sfx(kind){return;/* sound effects removed */if(!S.sound)return;try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();
   const N={good:[660,880],bad:[330,247],tap:[600],win:[523,659,784,1047]}[kind]||[];const t=actx.currentTime,vol=kind==='tap'?0.05:0.14;
   N.forEach((f,i)=>{const o=actx.createOscillator(),g=actx.createGain();o.type='sine';o.frequency.value=f;const s=t+i*0.12;
     g.gain.setValueAtTime(0.0001,s);g.gain.exponentialRampToValueAtTime(vol,s+0.02);g.gain.exponentialRampToValueAtTime(0.0001,s+0.2);o.connect(g);g.connect(actx.destination);o.start(s);o.stop(s+0.22);});}catch(e){}}
@@ -2365,14 +2364,28 @@ function show(id){['bodyScanGate','home','play','results','review'].forEach(s=>{
 const starsFor=p=>p>=0.95?3:p>=0.8?2:p>=0.6?1:0;
 function dayStreak(){let n=0,d=TODAY;if(!(S.days[d]&&S.days[d].done))d=addDays(d,-1);
   for(let i=0;i<60;i++){const w=dow(d);if(S.days[d]&&S.days[d].done)n++;else if(w!==0&&w!==6)break;d=addDays(d,-1);}return n;}
-function topbar(){$('#ptsPill').textContent='⭐ '+S.points;$('#streakPill').textContent='🔥 '+dayStreak();$('#streakPill').title='Days in a row';$('#soundBtn').textContent=S.sound?'🔊':'🔇';}
+function topbar(){}
 function weekHTML(){const L=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
-  return `<div class="week">${WEEK.map((d,i)=>{const r=S.days[d];return `<div class="wd${r&&r.done?' done':''}${d===TODAY?' today':''}${i===4?' fri':''}" data-day="${d}"><div class="dn">${L[i]}</div><div class="st">${r&&r.done?(r.kind==='review'?'🏆':'✅'):d<TODAY&&i<5?'·':i===4?'🔁':'○'}</div><div>${r&&r.done?'★'.repeat(r.stars||0)||'–':''}</div></div>`;}).join('')}</div>`;}
+  return `<div class="week">${WEEK.map((d,i)=>{const r=S.days[d];return `<div class="wd${r&&r.done?' done':''}${d===TODAY?' today':''}${i===4?' fri':''}" data-day="${d}"><div class="dn">${L[i]}</div><div class="st">${r&&r.done?(r.kind==='review'?'🏆':'✅'):d<TODAY&&i<5?'·':i===4?'🔁':'○'}</div></div>`;}).join('')}</div>`;}
 /* ---------- home ---------- */
 let RUN=null,QS=null,q=null,tick=null;
+
+function khTopicLine(plan){
+  const SHORT={"quick": ["sounds"], "phonics": ["sounds"], "sight": ["words"], "wordclass": ["grammar"], "punct": ["punctuation"], "compound": ["compounds"], "plurals": ["plurals"], "past": ["past tense"], "synant": ["opposites"], "conj": ["joining"], "affix": ["endings"], "contract": ["apostrophes"], "comp": ["reading"]};
+  const words=[];
+  const add=w=>{if(w&&!words.includes(w))words.push(w);};
+  ((plan&&plan.items)||[]).forEach(it=>{
+    if(it&&it.pwData){add('problems');return;}
+    const t=it&&it.t; if(!t)return;
+    (SHORT[t]||[]).forEach(add);
+  });
+  if(!words.length)return '';
+  return `<div class="kh-topicline">${words.map(esc).join(' • ')}</div>`;
+}
+
 function home(){flushAdaptSync();if(needsBodyScanGate()){renderBodyScanGate();return;}RUN=null;q=null;clearInterval(tick);
   document.title=`${NAME}'s English Practice`;$('#titleName').textContent=NAME;
-  const review=isReviewDay(TODAY),done=S.days[TODAY]&&S.days[TODAY].done,inprog=S.run&&S.run.date===TODAY&&!S.run.finished;
+  const review=isReviewDay(TODAY),done=S.days[TODAY]&&S.days[TODAY].done,inprog=S.run&&!S.run.mini&&S.run.date===TODAY&&!S.run.finished;
   const tr=S.run&&S.run.date===TODAY?initRun(S.run):null;
   const plan=inprog?S.run:lessonPlan(TODAY,0);const counts={};plan.items.forEach(it=>{if(it.kind!=='example')counts[it.sec]=(counts[it.sec]||0)+1;});
   const nq=Object.values(counts).reduce((a,b)=>a+b,0);const cur=curTopic(),ct=cur?T(cur):null,af=activeFocus(TODAY);
@@ -2380,23 +2393,17 @@ function home(){flushAdaptSync();if(needsBodyScanGate()){renderBodyScanGate();re
   const kindLabel=review?(dow(TODAY)===5?'🏆 Week Review':'🏆 Week Review (catch-up)'):'🔀 Daily Mix';
   $('#homeBody').innerHTML=`
   <div class="card hero"><div class="big">${review?'🏆':'📚'}</div><div style="flex:1;min-width:220px">
-    <h2 id="hello">Hi ${NAME}! 👋</h2><div style="font-size:1.25rem" id="todayDate"><b>${weekday(TODAY)}</b>, ${longDate(TODAY).replace(weekday(TODAY)+' ','').replace(/^,\s*/,'')}</div>
-    <div class="row" style="margin-top:6px"><span class="tag" id="kindTag">${kindLabel}</span><span class="tag">⏱️ about 10 minutes · ${nq} questions</span>${done?'<span class="tag ok">✅ Done today!</span>':''}</div></div></div>
+    <h2 id="hello">Hi ${NAME}! 👋</h2>
+    <div class="kh-metaline">${review?kindLabel.replace(/^\S+\s/,'')+' · ':''}about 10 min · ${nq} questions${done?' · ✅ Done today':''}</div></div></div>
   ${af.length?`<div class="focus" id="focusBox">🏫 <b>From school today: ${esc(af[0].title||TOPICS[af[0].topicId].title)}</b>${af[0].note?`<div class="small">${esc(af[0].note)}</div>`:''}</div>`:''}
-  <div class="card"><b>Today's lesson</b><div class="secs" id="secTiles">${Object.keys(SECN).filter(k=>counts[k]).map(k=>{const pr=tr?secProgress(tr,k):{n:counts[k],d:0},full=pr.n&&pr.d>=pr.n,doneAll=done&&!inprog;
-      const st=full?'✅ done':pr.d?`${pr.d}/${pr.n} done`:`${pr.n} question${pr.n>1?'s':''}`,act=doneAll||full?'Tap to practise again':pr.d?'Tap to carry on here':inprog||tr?'Tap to go here':'Tap to start here';
-      return `<button type="button" class="sec${full?' full':''}" data-sec="${k}" aria-label="${SECN[k][1]}: ${st}. ${act}"><b>${SECN[k][0]} ${SECN[k][1]}</b><span class="secst">${st}</span>${k==='new'&&cur?`<span class="small">${TOPICS[cur].icon} ${esc(TOPICS[cur].title)}</span>`:''}${k==='school'?`<span class="small">${esc(schoolTitle)}</span>`:''}<span class="secgo">${act} ➜</span></button>`;}).join('')}</div>
-    <div class="small">${review?`Friday is review day: questions come from what you practised Monday to Thursday, with extra practice on the ones you found tricky. Then you'll see your week summary.`:`A warm-up, ${cur?'a new topic, ':''}a mix of everything you've learned, a Fix-it round for things you got wrong recently, and a challenge to finish.`} You can keep going if the timer runs out.</div>
+  <div class="card" id="todayLessonCard"><b>English</b>    
     ${done||tr?`<div class="row" style="margin-top:12px;justify-content:center"><button class="btn orange" id="revBtn">👨‍👦 Review mistakes together (${revCount(TODAY)})</button></div>`:''}
-    <div class="row" style="margin-top:12px;justify-content:center">${done?`<button class="btn ghost huge" id="againBtn">🔁 Do an extra lesson</button>`:`<button class="btn huge" id="startBtn">${inprog?(S.run.res.length>=S.run.items.filter(x=>x.kind!=='example').length?'▶️ Keep going (fix-up round)':`▶️ Keep going (question ${Math.min(S.run.res.length+1,S.run.items.filter(x=>x.kind!=='example').length)} of ${S.run.items.filter(x=>x.kind!=='example').length})`):'▶️ Start today\'s lesson'}</button>`}</div></div>
-  <div class="card"><div class="row" style="justify-content:space-between"><b>📆 This week</b><span class="small">🔥 ${dayStreak()} day streak · best ${S.bestStreak}</span></div><div style="margin-top:8px">${weekHTML()}</div></div>
-  ${cur?`<div class="card" id="nowCard"><b>🧭 Now learning:</b> ${TOPICS[cur].icon} ${esc(TOPICS[cur].title)} <span class="small">(${esc(TOPICS[cur].code)})</span>
-     <div class="small" style="margin-top:4px">${ct.les.length?`Last lessons: ${ct.les.slice(-2).map(l=>Math.round(100*l[1]/l[0])+'%').join(', ')}. `:''}Score 80% or more in 2 lessons to unlock the next topic${PATH[S.cur+1]?`: <b>${TOPICS[PATH[S.cur+1]].icon} ${esc(TOPICS[PATH[S.cur+1]].title)}</b>`:''}.</div></div>`:`<div class="card">🏁 You've finished every topic on your path! Daily lessons now mix and review everything.</div>`}
-  ${adultHTML()}`;
+    <div class="row" style="margin-top:12px;justify-content:center">${done?`<button class="btn ghost huge" id="againBtn">🔁 Do an extra lesson</button>`:`<button class="btn huge" id="startBtn">${inprog?(S.run.res.length>=S.run.items.filter(x=>x.kind!=='example').length?'▶️ Keep going (fix-up round)':`▶️ Keep going (question ${Math.min(S.run.res.length+1,S.run.items.filter(x=>x.kind!=='example').length)} of ${S.run.items.filter(x=>x.kind!=='example').length})`):'▶️ Start'}</button>`}</div>${khTopicLine(plan)}</div>
+`;
   {const rb=$('#revBtn');if(rb)rb.onclick=()=>openReview(TODAY,'home');}
-  document.querySelectorAll('#secTiles [data-sec]').forEach(b=>b.onclick=()=>{sfx('tap');goSection(b.dataset.sec);});
   const sb=$('#startBtn');if(sb)sb.onclick=()=>startLesson(false);const ab=$('#againBtn');if(ab)ab.onclick=()=>startLesson(true);
-  bindAdult();topbar();show('home');
+  try{if(window.KidsHubFluencySprint)window.KidsHubFluencySprint.mountHomeCard($('#homeBody'),PLAYER,{mini:true,minutes:miniMinutes(),continueMini:!!(S.miniRun&&S.miniRun.date===TODAY&&!S.miniRun.finished),onStart:startMiniLesson});}catch(e){}
+  topbar();show('home');
 }
 function adultHTML(){
   return `<div class="card"><details id="adult"><summary>👨‍👩‍👧 For grown-ups: topic path &amp; settings</summary>
@@ -2424,7 +2431,7 @@ function firstOpen(R){return R.i+(R.awaitNext&&R.rd==null?1:0);} /* first positi
 function secProgress(R,k){const n=R.items.filter(it=>it.sec===k&&it.kind!=='example').length,d=R.res.filter(r=>r.sec===k).length;return {n,d:Math.min(d,n)};}
 function todaysRun(){return S.run&&S.run.date===TODAY?initRun(S.run):null;}
 function goSection(k){
-  const done=S.days[TODAY]&&S.days[TODAY].done,cur=todaysRun(),inprog=cur&&!cur.finished;
+  const done=S.days[TODAY]&&S.days[TODAY].done,cur=todaysRun(),inprog=cur&&!cur.mini&&!cur.finished;
   if(!inprog&&done)return practiseSection(k,null);
   RUN=inprog?cur:(S.run=newRun(0,false,lessonPlan(TODAY,0)));
   const st=firstOpen(RUN),rest=RUN.items.slice(st),mine=rest.filter(it=>it.sec===k);
@@ -2444,14 +2451,64 @@ function practiseSection(k,src){
   save();QS=buildAll(RUN);show('play');startTimer();next(true);}
 function finishPractice(){clearInterval(tick);const R=RUN,n=R.res.length,c=R.res.filter(r=>r.ok).length,sn=SECN[R.practice]||['',''];R.finished=true;save();
   $('#resultsCard').innerHTML=`<div class="stars">💪</div><h2>Extra practice done, ${NAME}!</h2>
-   <p style="font-size:1.3rem" id="practiceScore">${sn[0]} ${sn[1]}: <b>${c} out of ${n}</b> · +${R.pts} points</p>
+   <p style="font-size:1.3rem" id="practiceScore">${sn[0]} ${sn[1]}: <b>${c} out of ${n}</b></p>
    ${R.rq.length?`<p class="fixedline">🔧 You fixed <b>${R.fixed} of ${R.rq.length}</b> question${R.rq.length>1?'s':''} you missed</p>`:''}
    <p class="small">Extra practice doesn't change today's lesson score.</p>
    ${dadReminderHTML()}
    <div class="row" style="justify-content:center;margin-top:14px"><button class="btn ghost" id="rHome">📅 Back to today</button><a class="btn" href="../../index.html">🏠 My games</a></div>`;
   show('results');q=null;topbar();sfx('win');$('#rHome').onclick=home;}
+
+function miniMinutes(){return (typeof LEN_MULT==='number' && LEN_MULT>1)?10:5;}
+function miniTargetCount(n){
+  if(!n) return 0;
+  const mins=miniMinutes();
+  const holiday=typeof LEN_MULT==='number' && LEN_MULT>1;
+  const sec=holiday?(PLAYER==='alexia'?18:29):(PLAYER==='alexia'?9:9);
+  let target=Math.round(mins*60/sec);
+  const cap=Math.max(4, Math.round(n*0.9));
+  target=Math.min(target, cap, n);
+  if(target>=n && n>6) target=Math.max(4, Math.round(n*0.67));
+  return Math.max(1, Math.min(n, target));
+}
+function shortenForMini(R){
+  const qs=[]; R.items.forEach((it,i)=>{if(it.kind!=='example') qs.push(i);});
+  const target=miniTargetCount(qs.length);
+  const keep=new Set();
+  if(target>=qs.length){qs.forEach(i=>keep.add(i));}
+  else{
+    for(let k=0;k<target;k++){
+      const idx=target===1?0:Math.round(k*(qs.length-1)/(target-1));
+      keep.add(qs[idx]);
+    }
+  }
+  R.items.forEach((it,i)=>{
+    if(it.kind!=='example') return;
+    const nextQ=qs.find(j=>j>i);
+    if(nextQ!=null && keep.has(nextQ)) keep.add(i);
+  });
+  R.items=R.items.filter((_,i)=>keep.has(i));
+  R.mini=true; R.i=0; R.res=[]; R.rq=[]; R.rd=null; R.finished=false;
+  return R;
+}
+function startMiniLesson(){
+  if(needsBodyScanGate()){renderBodyScanGate();return;}
+  freezeOffsetForDate(TODAY);
+  if(S.miniRun && S.miniRun.date===TODAY && !S.miniRun.finished){
+    if(S.run && S.run.date===TODAY && !S.run.finished && !S.run.mini) S.fullRun=S.run;
+    S.run=S.miniRun; RUN=initRun(S.run); syncRunCursor(RUN);
+  }else{
+    if(S.run && S.run.date===TODAY && !S.run.finished && !S.run.mini) S.fullRun=S.run;
+    const p=lessonPlan(TODAY,0);
+    RUN=shortenForMini(newRun(0,false,p));
+    S.miniRun=RUN; S.run=RUN; save();
+  }
+  QS=buildAll(RUN); show('play'); startTimer(); next(true);
+}
+
+
 function startLesson(extra){
   if(needsBodyScanGate()){renderBodyScanGate();return;}
+  if(!extra&&S.run&&S.run.mini){if(S.run.date===TODAY&&!S.run.finished)S.miniRun=S.run;S.run=(S.fullRun&&S.fullRun.date===TODAY&&!S.fullRun.finished)?S.fullRun:null;}
   if(!extra&&S.run&&S.run.date===TODAY&&!S.run.finished){freezeOffsetForDate(TODAY);RUN=initRun(S.run);syncRunCursor(RUN);}
   else{freezeOffsetForDate(TODAY);const variant=extra?((S.days[TODAY]&&S.days[TODAY].extra)||0)+1:0;const p=lessonPlan(TODAY,variant);
     RUN=S.run=newRun(variant,extra,p);save();}
@@ -2462,7 +2519,7 @@ function timeUI(){if(!RUN)return;const left=Math.max(0,LESSON_MS-RUN.el),mm=Math
   $('#timeTxt').textContent=left?`⏱️ ${mm}:${pad(ss)}`:'⏱️ 0:00';const tb=$('#timeBar');tb.firstElementChild.style.width=Math.min(100,100*RUN.el/LESSON_MS)+'%';tb.classList.toggle('over',!left);
   $('#timesUp').classList.toggle('hidden',!!left);}
 const NQ=()=>RUN.items.filter(x=>x.kind!=='example').length;
-function progUI(){const n=NQ(),d=RUN.res.length,pr=pendingRedos().length;$('#progTxt').textContent=`${d} / ${n}`+(pr?` · 🔧 ${pr} to fix`:'');$('#progTxt').title=pr?`${pr} still to fix`:'';$('#progBar').firstElementChild.style.width=(100*Math.min(1,d/n))+'%';}
+function progUI(){const n=NQ(),d=RUN.res.length,pr=pendingRedos().length;$('#progTxt').textContent=`${d} / ${n}`;$('#progTxt').title='';$('#progBar').firstElementChild.style.width=(100*Math.min(1,d/n))+'%';}
 function next(resume,noRedo){
   if(!resume){if(RUN.rd!=null)RUN.rd=null;else RUN.i++;}
   RUN.awaitNext=false;
@@ -2475,7 +2532,7 @@ function next(resume,noRedo){
   const rk=RUN.rd!=null?RUN.rq[RUN.rd]:null,it=rk?RUN.items[rk.of]:RUN.items[RUN.i];
   q=Object.assign({},rk?redoQ(rk):QS[RUN.i],{it,done:false,usedHint:false,f:{},redo:rk});
   const pr=pendingRedos().length;const sn0=rk&&RUN.i>=RUN.items.length?['🔧','Fix-up round']:(it.sr&&TUTOR.on?[(SECN[it.sec]||['',''])[0],(SECN[it.sec]||['',''])[1]+' · 🔁 Back for review']:(SECN[it.sec]||['',''])),sn=RUN.practice?[sn0[0],sn0[1]+' · extra practice']:sn0;const tname=TOPICS[it.t]?TOPICS[it.t].title:'';
-  $('#secName').innerHTML=`${sn[0]} ${sn[1]} <span class="tag">${TOPICS[it.t]?TOPICS[it.t].icon:''} ${esc(tname)}</span>${rk?` <span class="tag redo" id="redoBadge">🔧 Fix-up · try ${rk.tries+1}${rk.tries>=2?' · new numbers':''} · ${pr} to fix</span>`:''}${it.mbReview?' <span class="tag mb-badge" id="mbBadge" style="background:#fef3c7;color:#92400e;border:1px solid #f59e0b">🔁 Review from earlier</span>':''}${!rk&&(it.sec==='challenge'||it.up)?' <span class="tag new">⚡ harder</span>':''}`;
+  $('#secName').innerHTML=`${rk?` <span class="tag redo" id="redoBadge">🔧 Fix-up · try ${rk.tries+1}${rk.tries>=2?' · new numbers':''}</span>`:''}${it.mbReview?' <span class="tag mb-badge" id="mbBadge" style="background:#fef3c7;color:#92400e;border:1px solid #f59e0b">🔁 Review from earlier</span>':''}${!rk&&(it.sec==='challenge'||it.up)?' <span class="tag new">⚡ harder</span>':''}`;
   $('#hintBox').classList.add('hidden');$('#feedback').classList.add('hidden');$('#controls').classList.remove('hidden');$('#hintBtn').disabled=false;
   progUI();topbar();
   if(q.example){$('#prompt').classList.remove('bigp');$('#prompt').innerHTML=`👀 Worked example: ${esc(tname)}`;$('#qvis').innerHTML='';
@@ -2508,7 +2565,7 @@ function answer(ok){if(!q||q.done)return;q.done=true;const it=q.it,rk=q.redo;RUN
   let pts=0,fbNote='';
   if(rk){/* Fix-up: never changes score, mastery or history; a fix earns a small bonus; miss → back of queue */
     if(ok){rk.ok=true;RUN.fixed++;pts=REDO_PTS;RUN.pts+=pts;S.points+=pts;sfx('good');}
-    else{rk.tries++;backOfQueue(rk);try{const g=textOf(givenHTML(q)),c0=textOf(q.kind==='choice'?q.choices[q.answer]:q.kind==='text'?((q.answer&&q.answer.txt)||''):q.layout.replace(/\[\[(\w+)\]\]/g,(m,id)=>q.answer[id]||''));q.mx=mistakeOf(skillKey(it.t,q.sub),q,g,c0);}catch(e){}const left=pendingRedos().length;fbNote=`<div class="redonote">🔁 Not yet — back of the Fix-up queue. <b>${left} to fix</b>.</div>`;sfx('bad');}
+    else{rk.tries++;backOfQueue(rk);try{const g=textOf(givenHTML(q)),c0=textOf(q.kind==='choice'?q.choices[q.answer]:q.kind==='text'?((q.answer&&q.answer.txt)||''):q.layout.replace(/\[\[(\w+)\]\]/g,(m,id)=>q.answer[id]||''));q.mx=mistakeOf(skillKey(it.t,q.sub),q,g,c0);}catch(e){}const left=pendingRedos().length;fbNote=`<div class="redonote">🔁 Not yet — back of the Fix-up queue.</div>`;sfx('bad');}
   }else{RUN.doneIdx=RUN.i;
   if(ok){RUN.streak++;RUN.best=Math.max(RUN.best,RUN.streak);pts=q.usedHint?5:10;if(RUN.streak>=3)pts+=5;RUN.pts+=pts;S.points+=pts;sfx('good');}else{RUN.streak=0;sfx('bad');}
   /* detailed record (Dec 2026): level, guided, active time on the question (hidden time not counted), and the answer given when wrong */
@@ -2520,7 +2577,7 @@ function answer(ok){if(!q||q.done)return;q.done=true;const it=q.it,rk=q.redo;RUN
   RUN.res.push(rec);
   if(!RUN.practice){const t=T(it.t);t.n++;if(ok)t.c++;t.last=TODAY;
   if(!S.skillsSeeded)skillSeed();S.log.push({d:TODAY,t:it.t,s:q.sub,ok});if(S.log.length>800)S.log=S.log.slice(-800);skillUpdate(skillKey(it.t,q.sub),ok,!!q.usedHint,rec.m,TODAY);}
-  if(!ok){const k={of:RUN.i,tries:1,ok:false,out:false};backOfQueue(k);RUN.rq.push(k);const left=pendingRedos().length;fbNote=`<div class="redonote">🔁 We'll put this at the end and fix it then. <b>${left} to fix</b>.</div>`;}
+  if(!ok){const k={of:RUN.i,tries:1,ok:false,out:false};backOfQueue(k);RUN.rq.push(k);const left=pendingRedos().length;fbNote=`<div class="redonote">🔁 We'll put this at the end and fix it then.</div>`;}
   }
   save();
   if(!rk&&!RUN.practice&&window.KidsHubMistakeBank){try{const mbSub=STORE.endsWith('.english')?'english':'maths';if(it.mbReview)window.KidsHubMistakeBank.recordReviewResult(PLAYER,mbSub,it.mbId||it.mbHash,ok,TODAY);else if(!ok){let mbGiven=null;try{mbGiven=givenHTML(q);}catch(e){}window.KidsHubMistakeBank.recordMistake(PLAYER,mbSub,q,it,TODAY,mbGiven);}}catch(e){}}
@@ -2532,8 +2589,8 @@ function answer(ok){if(!q||q.done)return;q.done=true;const it=q.it,rk=q.redo;RUN
   if(!RUN.practice)revRecord(q,it,rk,ok,correct);
   const fb=$('#feedback');fb.className='feedback '+(ok?'good':'bad');
   const mainDone=rk?RUN.i>=RUN.items.length:RUN.i>=RUN.items.length-1,pend=pendingRedos().length;
-  const nextLbl=mainDone?(pend?(rk&&RUN.i>=RUN.items.length?'🔧 Next to fix ➜':'🔧 Fix-up round ➜'):'See my results ⭐'):'Next question ➜';
-  fb.innerHTML=(ok?(rk?`<div class="fbtitle">🔧 Fixed it!</div><div>+${pts} points</div>`:`<div class="fbtitle">🎉 ${PRAISE[RUN.res.length%PRAISE.length]}</div><div>+${pts} points${RUN.streak>=3?` · 🔥 ${RUN.streak} in a row!`:''}</div>`):`<div class="fbtitle">🤔 Not quite. Let's look together.</div>${q.kind==='choice'?'':`<div>The answer is ${correct}.</div>`}`)+fbNote+
+  const nextLbl=mainDone?(pend?(rk&&RUN.i>=RUN.items.length?'🔧 Next to fix ➜':'🔧 Fix-up round ➜'):'See my results ➜'):'Next question ➜';
+  fb.innerHTML=(ok?(rk?`<div class="fbtitle">🔧 Fixed it!</div>`:`<div class="fbtitle">🎉 ${PRAISE[RUN.res.length%PRAISE.length]}</div>${RUN.streak>=3?`<div>🔥 ${RUN.streak} in a row!</div>`:''}`):`<div class="fbtitle">🤔 Not quite. Let's look together.</div>${q.kind==='choice'?'':`<div>The answer is ${correct}.</div>`}`)+fbNote+
     (!ok&&q.mx&&TUTOR.on?`<div class="misnote" id="misNote">💡 ${esc(q.mx.note)}</div>`:'')+`<div class="expl">${q.explain||''}</div>`+(it.tell&&!rk?`<div class="tellbox" id="tellBox">🗣️ <b>Tell a grown-up how you solved it!</b><div class="small">How did you know? Could you do it another way?</div><button class="btn ghost small" id="toldBtn" style="margin-top:6px">✅ I told a grown-up (+5)</button></div>`:'')+
     `<button class="btn" id="nextBtn">${nextLbl}</button>`;
   $('#controls').classList.add('hidden');$('#hintBox').classList.add('hidden');
@@ -2706,7 +2763,7 @@ function markBodyScanDone(player,date){
   try{localStorage.setItem(bodyScanKey(player||PLAYER),JSON.stringify({date:date||remindDate()}));}catch(e){}
 }
 function showBodyScanGate(){const d=remindDate();return !!(d&&d>=REMIND_START);}
-function needsBodyScanGate(){return showBodyScanGate()&&!bodyScanDoneFor(PLAYER,remindDate());}
+function needsBodyScanGate(){if(window.__KH_PARENT_SKIP)return false;/* parent skip: this visit only, nothing saved */return showBodyScanGate()&&!bodyScanDoneFor(PLAYER,remindDate());}
 let bsDuration=BODYSCAN_MS,bsStartedAt=0,bsAdj=0,bsTickIv=null,bsArmed=false,bsChimed=false,bsAudioCtx=null,bsWakeLock=null,bsWakeVis=false;
 function bodyScanNow(){
   try{const n=window.__KIDS_HUB_BODYSCAN_NOW;if(n!=null)return ((n instanceof Date)?n.getTime():+n)+bsAdj;}catch(e){}
@@ -2866,12 +2923,11 @@ function finish(){initRedo(RUN);if(pendingRedos().length){RUN.rd=pickRedo(false)
   if(mastered)msgs.unshift(`<div class="msg up">🎓 <b>You mastered ${TOPICS[mastered].icon} ${esc(TOPICS[mastered].title)}!</b> It joins your mixed review.</div>`+(nxt?`<div class="msg next">🆕 Next lesson starts a new topic: <b>${TOPICS[nxt].icon} ${esc(TOPICS[nxt].title)}</b></div>`:''));
   const secRows=Object.keys(SECN).filter(k=>res.some(r=>r.sec===k)).map(k=>{const rr=res.filter(r=>r.sec===k);return `<tr><td>${SECN[k][0]} ${SECN[k][1]}</td><td>${rr.filter(r=>r.ok).length} / ${rr.length}</td></tr>`;}).join('');
   const msg=p>=0.95?`Amazing, ${NAME}! 🏅`:p>=0.8?`Great work, ${NAME}!`:p>=0.6?`Well done, ${NAME}!`:`Good effort, ${NAME}! Tomorrow's Fix-it will help. 💪`;
-  $('#resultsCard').innerHTML=`<div class="stars">${'★'.repeat(st)}${'☆'.repeat(3-st)}</div><h2>${msg}</h2>
-   <p style="font-size:1.3rem">You got <b>${c} out of ${n}</b> · +${R.pts} points · best streak 🔥 ${R.best} · ⏱️ ${Math.max(1,Math.round(R.el/60000))} min</p>
-   ${R.rq.length?`<p class="fixedline" id="fixedLine">🔧 You fixed <b>all ${R.rq.length}</b> you missed — every question is right now!<span class="small"> · stars still count first tries</span></p>`:''}${msgs.join('')}
+  $('#resultsCard').innerHTML=`<h2>${msg}</h2>
+   <p style="font-size:1.3rem">You got <b>${c} out of ${n}</b> · ⏱️ ${Math.max(1,Math.round(R.el/60000))} min</p>
+   ${R.rq.length?`<p class="fixedline" id="fixedLine">🔧 You fixed <b>all ${R.rq.length}</b> you missed — every question is right now!</p>`:''}${msgs.join('')}
    ${(()=>{const nm=res.filter(r=>!r.ok).length;return nm?`<div style="margin:10px 0"><button class="btn huge orange" id="rRev">👨‍👦 Review mistakes together (${nm})</button></div>`:`<p class="small">🎉 No mistakes to review today.</p>`;})()}
    ${mistakeList(R)}${R.kind==='review'?weekSummary():`<table class="sum">${secRows}</table>`}
-   <div style="margin:10px 0">${weekHTML()}</div>
    ${(!R.extra&&!R.practice)?nextRateHTML():''}
    ${dadReminderHTML()}
    <div class="row" style="justify-content:center;margin-top:14px"><button class="btn ghost" id="rHome">📅 Back to today</button><a class="btn" style="text-decoration:none;display:inline-flex;align-items:center" href="../../index.html">🏠 My games</a></div>`;
@@ -2926,7 +2982,7 @@ function revItem(e,n,N){const T0=TOPICS[e.it.t],sn=SECN[e.it.sec]||['',''],pend=
   const nFix=1+(e.tries||[]).length;const st=e.fixed?`🔧 Fixed after ${nFix} tr${nFix===1?'y':'ies'}!`:pend?'⏳ Still in the Fix-up round.':e.legacy&&e.ntries?`Tried again ${e.ntries} time${e.ntries>1?'s':''}.`:'Not tried again yet.';
   return `<article class="card rv" data-rv="${n}" aria-label="Mistake ${n+1} of ${N}">
    <div class="rvhead"><b>Mistake ${n+1} of ${N}</b><span class="tag">${sn[0]} ${sn[1]}</span><span class="tag">${T0?T0.icon+' '+esc(T0.title):''}</span>${RV.sel==='week'?`<span class="small">${weekday(e.d)}</span>`:''}</div>
-   <div class="prompt rvprompt"><span class="rvp">${e.q.prompt}</span><button class="say rvsay" aria-label="Read the question aloud">🔈</button></div>
+   <div class="prompt rvprompt"><span class="rvp">${e.q.prompt}</span></div>
    ${e.q.vis?`<div class="vis">${e.q.vis}</div>`:''}
    <div class="rvans"><div class="chip bad">❌ ${esc(NAME)}'s first answer: ${e.a!=null?e.a:'<i>not recorded (this lesson started before the review screen was added)</i>'}</div>${tries}
     <div class="rvst">${st}</div><div class="chip ok">✅ Correct answer: ${e.c}</div>${e.mis&&TUTOR.on?`<div class="rvwrong">🧐 <b>What went wrong:</b> ${esc(e.mis.note)}</div>`:''}</div>
@@ -2973,8 +3029,6 @@ function revTry(e,n){const box=document.getElementById('rvplay'+n);if(!box)retur
 /* ---------- events ---------- */
 $('#homeLink').onclick=()=>{if(RUN&&!RUN.finished)save();home();};
 $('#quitBtn').onclick=()=>{save();home();};
-$('#soundBtn').onclick=()=>{S.sound=!S.sound;save();topbar();};
-$('#sayBtn').onclick=()=>say(spoken($('#prompt'))+'. '+spoken($('#qvis')));
 $('#hintBtn').onclick=()=>showHint(false);
 $('#checkBtn').onclick=()=>{if(!q||q.done||q.kind==='choice')return;answer(gradeEntry());};
 $('#stage').addEventListener('click',e=>{if(!q||q.done)return;const o=e.target.closest('[data-opt]');if(o&&q.kind==='choice'){q.chosen=+o.dataset.opt;answer(q.chosen===q.answer);return;}
@@ -4980,7 +5034,7 @@ const MED_CARDS=3;
 function medTopicIndex(date){const n=medTopics().length,d=medDayNumber(date);return (((d*MED_CARDS)%n)+n)%n;}
 function medDayTopics(date){const n=medTopics().length,s=medTopicIndex(date),out=[];for(let k=0;k<Math.min(MED_CARDS,n);k++)out.push((s+k)%n);return out;}
 function medDoneToday(){const o=medRead(),d=medDate();return !!(o&&o.date===d&&o.done);}
-function medNeeded(){const d=medDate();if(!d||d<MED_START)return false;if(medDoneToday())return false;if(MED_KIND==='memory'&&!medScanDone(d))return false;return true;}
+function medNeeded(){if(window.__KH_PARENT_SKIP)return false;/* parent skip: this visit only, nothing saved */const d=medDate();if(!d||d<MED_START)return false;if(medDoneToday())return false;if(MED_KIND==='memory'&&!medScanDone(d))return false;return true;}
 let MED=null,medNext=null,medT0=0;
 function medSection(){let s=document.getElementById('medCard');if(!s){s=document.createElement('section');s.id='medCard';s.className='hidden';s.innerHTML='<div class="card med-card" id="medCardBody"></div>';
   const m=document.querySelector('main')||document.body;m.insertBefore(s,m.firstChild);}return s;}
@@ -5005,12 +5059,13 @@ function medIntro(){const T=medTopics()[MED.ti],b=document.getElementById('medCa
    '<div class="row" style="justify-content:center;margin-top:12px"><button class="btn huge" id="medStart" type="button">Start the questions ➜</button></div>';
   document.getElementById('medStart').onclick=()=>{MED.started=true;medWrite(MED);medT0=medT0||Date.now();medQuestion();};}
 function medChoices(q){return q.tf?['True','False']:q.c;}
+function medChoiceOrder(q,ti,qi){const ch=medChoices(q);if(ch.length<2)return ch.map((_,i)=>i);const topics=medTopics();let seq=0;for(let t=0;t<topics.length;t++){const qs=topics[t].q||[];for(let k=0;k<qs.length;k++){if(t===ti&&k===qi){t=topics.length;break;}if(!qs[k].o)seq++;}}const want=seq%ch.length;const rest=ch.map((_,i)=>i).filter(i=>i!==q.a);const out=[];let r=0;for(let p=0;p<ch.length;p++)out.push(p===want?q.a:rest[r++]);return out;}
 function medQuestion(){const T=medTopics()[MED.ti];if(!MED.queue.length)return medCardFinish();
   const qi=MED.queue[0],q=T.q[qi],b=document.getElementById('medCardBody'),again=MED.log.some(l=>l.qi===qi);
   let h=medHead(T)+'<p class="med-q">'+(again?'<span class="med-again">🔁 Try this one again</span><br>':'')+medEsc(q.p)+'</p>';
   if(q.o){h+='<textarea class="med-text" id="medText" rows="3" maxlength="300" aria-label="Your words" placeholder="Write here…"></textarea>'+
     '<div class="row" style="justify-content:center;gap:10px;flex-wrap:wrap;margin-top:10px"><button class="btn huge" id="medSend" type="button">Done ➜</button><button class="btn ghost" id="medSkip" type="button">Skip</button></div>';}
-  else{h+='<div class="med-opts">'+medChoices(q).map((c,i)=>'<button class="med-opt" type="button" data-i="'+i+'">'+medEsc(c)+'</button>').join('')+'</div>';}
+  else{h+='<div class="med-opts">'+(function(){const ch=medChoices(q);return medChoiceOrder(q,MED.ti,qi).map(i=>'<button class="med-opt" type="button" data-i="'+i+'">'+medEsc(ch[i])+'</button>').join('');})()+'</div>';}
   h+='<div id="medFb"></div>';b.innerHTML=h;
   if(q.o){const send=skip=>{const t=(document.getElementById('medText').value||'').trim();MED.log.push({qi:qi,open:1,text:skip?'':t.slice(0,300)});MED.queue.shift();medWrite(MED);
       medFeedback(true,q.x,false,skip?'':t);};
@@ -5390,5 +5445,10 @@ try{flushOutbox('load');}catch(e){}
   }catch(e){}
 })();
 </script>
+<script src="../../shared/weekrow.js?v=preview1" defer></script>
+<script src="../../shared/graphics-icons.js?v=gfx1" defer></script>
+<script src="../../shared/graphics.js?v=gfx1" defer></script>
+<script src="../../shared/easter.js?v=preview1" defer></script>
+<script src="../../shared/lesson-tools.js?v=preview1" defer></script>
 </body>
 </html>

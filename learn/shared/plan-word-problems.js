@@ -929,6 +929,8 @@
         }
 
         function renderPlanGate(q, stageEl, controlsEl, onStep1Miss, onUnlock) {
+            if (q && q.planStep) q._planUnlocked = true;
+            return;
             if (!q.planStep) return;
             injectStyles();
 

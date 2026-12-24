@@ -190,13 +190,11 @@ svg.nl{width:100%;max-width:760px;height:auto}
 .rdoExp{background:#ecfdf5;border:2px solid #a7f3d0;border-radius:14px;padding:10px 14px;margin:8px 0}.rdoSteps{margin:6px 0;padding-left:22px}.rdoSteps li{margin:3px 0}
 body.rdoOpen{overflow:hidden}
 </style>
+<link rel="stylesheet" href="../../shared/refresh.css?v=preview1">
 </head>
 <body>
 <header class="topbar">
   <h1 id="homeLink" title="Back to levels">➕ <span id="titleName">Alexia</span>'s Fraction Add-venture</h1>
-  <span class="pill" id="ptsPill" title="Points">⭐ 0</span>
-  <span class="pill" id="streakPill" title="Streak">🔥 0</span>
-  <button class="iconbtn" id="soundBtn" aria-label="Sound on or off">🔊</button>
   <a class="iconbtn hidden" id="gamesBtn" href="../../index.html" title="My games" style="text-decoration:none;font-weight:bold;display:inline-flex;align-items:center;white-space:nowrap">🏠<span class="lbl"> Games</span></a>
   <a class="iconbtn hidden" id="switchBtn" href="../../index.html?switch=1" title="Switch player" style="text-decoration:none;font-weight:bold;display:inline-flex;align-items:center;white-space:nowrap">👥<span class="lbl"> Switch</span></a>
 </header>
@@ -243,7 +241,7 @@ body.rdoOpen{overflow:hidden}
     <div class="dots" id="dots"></div>
   </div>
   <div class="card">
-    <div class="prompt"><span id="prompt"></span><button class="say" id="sayBtn" aria-label="Read the question aloud">🔈</button></div>
+    <div class="prompt"><span id="prompt"></span></div>
     <div class="stage" id="stage"></div>
     <div class="controls" id="controls">
       <button class="btn ghost" id="hintBtn">💡 Hint</button>
@@ -317,7 +315,7 @@ function save(){try{localStorage.setItem(STORE,JSON.stringify(S));}catch(e){}}
 const unlocked=id=>id===1||S.unlockAll||((S.levels[id-1]||{}).stars||0)>=1;
 
 let actx=null;
-function sfx(kind){if(!S.sound)return;try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+function sfx(kind){return;/* sound effects removed */if(!S.sound)return;try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();
   const N={good:[660,880],bad:[330,247],tap:[600],win:[523,659,784,1047]}[kind]||[];const t=actx.currentTime,vol=kind==='tap'?0.05:0.14;
   N.forEach((f,i)=>{const o=actx.createOscillator(),g=actx.createGain();o.type='sine';o.frequency.value=f;const s=t+i*0.12;
     g.gain.setValueAtTime(0.0001,s);g.gain.exponentialRampToValueAtTime(vol,s+0.02);g.gain.exponentialRampToValueAtTime(0.0001,s+0.2);o.connect(g);g.connect(actx.destination);o.start(s);o.stop(s+0.22);});}catch(e){}}
@@ -805,13 +803,13 @@ const RDO={_m:null,
  miss(){if(q._redo)return;R.rq=R.rq||[];q._miss={type:q.type,idx:R.idx,sd:q._rs,used:q._ru,order:q._ro,tries:1,ok:false,out:false,at:0};R.rq.push(q._miss);},
  tag(){const l=$('#lvlName');if(!l)return;let t=document.getElementById('redoTag');const rd=R&&R.redo;
    if(rd){if(!t){t=document.createElement('span');t.id='redoTag';t.className='redotag';l.appendChild(t);}t.textContent=rd.review?'🔁 Try it again · no score':`🔁 Redo · try ${rd.tries+1} of 3`;}else if(t)t.remove();},
- nextLabel(last){return !last?'Next question ➜':this.pending()?'🔁 Try again round ➜':'See my results ⭐';},
+ nextLabel(last){return !last?'Next question ➜':this.pending()?'🔁 Try again round ➜':'See my results ➜';},
  answer(ok,expl){const k=R.redo;q._ok=ok;if(k&&k.review)return this.reviewAnswer(ok,expl);let pts=0;
    if(ok){k.ok=true;R.fixed=(R.fixed||0)+1;pts=2;R.points+=pts;S.points+=pts;save();sfx('good');}
    else{k.tries++;if(k.tries>=3)k.out=true;sfx('bad');}
    const ex=expl(ok);const fb=$('#feedback');fb.className='feedback '+(ok?'good':'bad');
-   fb.innerHTML=(ok?`<div class="fbtitle">🔧 Fixed it!</div><div>+${pts} points</div>`:k.out?`<div class="fbtitle">🤔 Not quite. Here's the answer, then we'll move on.</div>`:`<div class="fbtitle">🤔 Not quite. Let's look together. You'll get one more go.</div>`)+
-     `<div class="expl">${ex}</div><button class="btn" id="nextBtn">${this.pending()?'🔁 Next try ➜':'See my results ⭐'}</button>`;
+   fb.innerHTML=(ok?`<div class="fbtitle">🔧 Fixed it!</div>`:k.out?`<div class="fbtitle">🤔 Not quite. Here's the answer, then we'll move on.</div>`:`<div class="fbtitle">🤔 Not quite. Let's look together. You'll get one more go.</div>`)+
+     `<div class="expl">${ex}</div><button class="btn" id="nextBtn">${this.pending()?'🔁 Next try ➜':'See my results ➜'}</button>`;
    $('#controls').classList.add('hidden');$('#hintBox').classList.add('hidden');dots();topbar();$('#nextBtn').onclick=next;
    setTimeout(()=>fb.scrollIntoView({behavior:'smooth',block:'nearest'}),50);},
  summary(){const rq=R.rq||[];if(!rq.length)return '';const f=rq.filter(k=>k.ok).length;
@@ -832,7 +830,7 @@ Object.assign(RDO,{_force:null,rv:{mode:'list',i:0},
  revBtn(){const n=this.misses().length;return n?`<div style="margin:10px 0"><button class="btn orange" id="rdoRevBtn">👨‍👦 Review mistakes together (${n})</button></div>`:'';},
  item(k,n,N){const s=k.snap,sn=k.snaps||[];
    return `<article class="rdoItem" aria-label="Mistake ${n+1} of ${N}"><div class="rdoHead"><b>Mistake ${n+1} of ${N}</b></div>
-    <div class="rdoQ"><span class="rdoP">${s.p}</span><button class="rdoSay" data-rdosay="${n}" aria-label="Read the question aloud">🔈</button></div>
+    <div class="rdoQ"><span class="rdoP">${s.p}</span></div>
     <div class="rdoLbl bad">❌ ${NAME}'s first answer (marked in red):</div><div class="rdoSnap">${s.st}</div>
     ${sn.map((t,j)=>`<div class="rdoLbl ${t.ok?'ok':'bad'}">${t.ok?'✅':'❌'} Try ${j+2}: ${t.ok?'fixed it!':'not yet'}</div>`).join('')}
     ${!k.ok&&!sn.length?'<div class="rdoLbl">Not tried again yet.</div>':''}${k.out?'<div class="rdoLbl">The answer was shown after 3 tries.</div>':''}
@@ -864,7 +862,7 @@ document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#rd
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('rdoOpen'))RDO.close();});
 let R=null,q=null;
 function show(id){['home','play','results','worksheet'].forEach(s=>$('#'+s).classList.toggle('hidden',s!==id));window.scrollTo(0,0);}
-function topbar(){$('#ptsPill').textContent='⭐ '+S.points;$('#streakPill').textContent='🔥 '+(R?R.streak:0);$('#soundBtn').textContent=S.sound?'🔊':'🔇';}
+function topbar(){}
 function startLevel(id){
   const L=LEVELS.find(l=>l.id===id);if(!L||!unlocked(id))return;
   const CL=levelD(id);R={L,D:CL,idx:-1,score:0,streak:0,best:0,points:0,results:[],used:new Set(),types:shuffle(range(ROUND).map(i=>L.types[i%L.types.length]))};
@@ -888,7 +886,7 @@ function answer(ok){
   R.results.push(ok);save();
   const expl=q.explain(ok);
   const fb=$('#feedback');fb.className='feedback '+(ok?'good':'bad');
-  fb.innerHTML=(ok?`<div class="fbtitle">🎉 ${pick(PRAISE)}</div><div>+${pts} points${R.streak>=3?` · 🔥 ${R.streak} in a row!`:''}</div>`:`<div class="fbtitle">🤔 Not quite. Let's look together.</div><div class="again">🔁 You'll get another go at this one at the end of the round.</div>`)+
+  fb.innerHTML=(ok?`<div class="fbtitle">🎉 ${pick(PRAISE)}</div>${R.streak>=3?`<div>🔥 ${R.streak} in a row!</div>`:''}`:`<div class="fbtitle">🤔 Not quite. Let's look together.</div><div class="again">🔁 You'll get another go at this one at the end of the round.</div>`)+
     `<div class="expl">${expl}</div><button class="btn" id="nextBtn">${RDO.nextLabel(R.idx>=ROUND-1)}</button>`;
   $('#controls').classList.add('hidden');$('#hintBox').classList.add('hidden');
   dots();topbar();$('#nextBtn').onclick=next;
@@ -906,8 +904,8 @@ function finishRound(){
   save();
   const nowUnlocked=wasLocked&&unlocked(L.id+1);
   const msg=R.score===10?`Perfect score! Great work, ${NAME}! 🏅`:R.score>=8?`Great work, ${NAME}!`:R.score>=UNLOCK?`Well done, ${NAME}! Keep practising for more stars.`:`Good try, ${NAME}! Have another go. Use the hints, they help! 💪`;
-  $('#resultsCard').innerHTML=`<div class="stars">${'★'.repeat(st)}${'☆'.repeat(3-st)}</div><h2>${msg}</h2>
-    <p style="font-size:1.3rem">You got <b>${R.score} out of ${ROUND}</b> · +${R.points} points · best streak 🔥 ${R.best}</p>${RDO.summary()}
+  $('#resultsCard').innerHTML=`<h2>${msg}</h2>
+    <p style="font-size:1.3rem">You got <b>${R.score} out of ${ROUND}</b></p>${RDO.summary()}
     ${nowUnlocked?`<p class="tag" style="font-size:1.1rem">🔓 Level ${L.id+1}: ${LEVELS[L.id].title} unlocked!</p>`:''}
     ${stepMsg}
     ${L.id===LEVELS.length&&st>=1?`<p style="font-size:1.2rem">🏆 You finished the Fraction Add-venture, ${NAME}!</p>`:''}
@@ -929,7 +927,7 @@ function home(){
   const totalStars=Object.values(S.levels).reduce((a,l)=>a+(l.stars||0),0);
   const acc=S.answered?Math.round(100*S.correct/S.answered)+'%':'–';
   const last=S.lastPlayed?new Date(S.lastPlayed).toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short'}):'–';
-  $('#stats').innerHTML=[['⭐ '+S.points,'points'],[totalStars+' / '+LEVELS.length*3,'stars'],[S.rounds,'rounds played'],[S.answered,'questions answered'],[acc,'correct'],['🔥 '+S.bestStreak,'best streak'],[last,'last played']].map(([b,s])=>`<div class="stat"><b>${b}</b><span>${s}</span></div>`).join('');
+  $('#stats').innerHTML=[[S.rounds,'rounds played'],[S.answered,'questions answered'],[acc,'correct'],[last,'last played']].map(([b,s])=>`<div class="stat"><b>${b}</b><span>${s}</span></div>`).join('');
   let worst=null,best=null;Object.entries(S.byType).forEach(([t,v])=>{if(v.n>=5){const r=v.c/v.n;if(!worst||r<worst.r)worst={t,r};if(!best||r>best.r)best={t,r};}});
   const ad=(S.mistakes&&S.mistakes.addDen)||0;
   $('#tricky').innerHTML=!S.answered?`Play a level to see your progress here, ${NAME}!`:(best?`💪 Strongest: <b>${TYPE_NAMES[best.t]}</b> (${Math.round(best.r*100)}%). `:'')+(worst&&worst.r<0.8&&worst.t!==(best&&best.t)?`🎯 Keep practising: <b>${TYPE_NAMES[worst.t]}</b> (${Math.round(worst.r*100)}%). `:'')+(ad?`<br>⚠️ Added the bottom numbers ${ad} time${ad>1?'s':''}. Remember, the bottom number stays the same!`:'');
@@ -969,8 +967,6 @@ if(PLAYER){$('#switchBtn').classList.remove('hidden');$('#gamesBtn').classList.r
 $('#levelGrid').addEventListener('click',e=>{const b=e.target.closest('[data-level]');if(b)startLevel(+b.dataset.level);});
 $('#homeLink').onclick=home;
 $('#quitBtn').onclick=()=>{if(!R||R.idx<1||confirm('Leave this round? Your progress in this round will be lost.'))home();};
-$('#soundBtn').onclick=()=>{S.sound=!S.sound;save();topbar();};
-$('#sayBtn').onclick=()=>{const st=document.querySelector('.story');say(spoken($('#prompt'))+(st?'. '+spoken(st):''));};
 $('#checkBtn').onclick=()=>{if(!q||q.done)return;if(!q.canCheck()){$('#hintBox').innerHTML=q.nudge;$('#hintBox').classList.remove('hidden');return;}answer(q.check());};
 $('#hintBtn').onclick=()=>{if(!q||q.done)return;q.usedHint=true;const h=q.hint();$('#hintBox').innerHTML='💡 '+h;$('#hintBox').classList.remove('hidden');$('#hintBtn').disabled=true;sfx('tap');};
 $('#wsBtn').onclick=()=>{makeWorksheet();show('worksheet');};
@@ -988,5 +984,9 @@ home();
 })();
 
 </script>
+<script src="../../shared/weekrow.js?v=preview1" defer></script>
+<script src="../../shared/graphics-icons.js?v=gfx1" defer></script>
+<script src="../../shared/graphics.js?v=gfx1" defer></script>
+<script src="../../shared/easter.js?v=preview1" defer></script>
 </body>
 </html>
