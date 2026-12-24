@@ -1,0 +1,455 @@
+/* Kids Hub visual refresh — preview draft (Dec 2026). Look only: no layout, behaviour or content changes.
+   Loaded after each page's own <style>, so equal-specificity rules here win. Not loaded on the Speedcubing page. */
+
+:root{
+  --rf-font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --rf-bg:#f5f6f8;
+  --rf-surface:#ffffff;
+  --rf-ink:#1d2330;
+  --rf-muted:#5b6472;
+  --rf-line:#e4e7ec;
+  --rf-line-strong:#d3d8e0;
+  --rf-shadow:0 1px 2px rgba(16,24,40,.05),0 1px 3px rgba(16,24,40,.04);
+  --rf-shadow-hover:0 6px 18px rgba(16,24,40,.08);
+  --rf-r-lg:20px;
+  --rf-r-md:14px;
+  --rf-r-sm:10px;
+  --rf-accent:#4f46e5;       /* hub default (indigo) */
+  --rf-accent-soft:#eef0ff;
+}
+
+/* ---------- base ---------- */
+html body{font-family:var(--rf-font);background:var(--rf-bg);color:var(--rf-ink);-webkit-font-smoothing:antialiased}
+html body.alexia{
+  --main:#6d4bd8;--main2:#8b6cf0;--soft:#f1edfd;--soft2:#faf9fe;--line:#e4e0f3;--shadow:#5536b8;
+  --bar:#ffffff;--bg:var(--rf-bg);--rf-accent:#6d4bd8;--rf-accent-soft:#f1edfd;
+}
+html body.ethan{
+  --main:#2563eb;--main2:#4f83f1;--soft:#eaf1fe;--soft2:#f8faff;--line:#dde6f6;--shadow:#1d4fc4;
+  --bar:#ffffff;--bg:var(--rf-bg);--rf-accent:#2563eb;--rf-accent-soft:#eaf1fe;
+}
+/* standalone game pages: refine their own palette variables */
+html:has(> body > header.topbar) body:not(.alexia):not(.ethan){--bg1:#f6f5fb;--bg2:#f3f6fb}
+main{padding-top:18px}
+
+/* ---------- top bar: flat, light, quiet ---------- */
+body > header, body > header.topbar{
+  background:#ffffff;color:var(--rf-ink);
+  box-shadow:none;border-bottom:1px solid var(--rf-line);
+  padding-top:max(10px, env(safe-area-inset-top, 0px));
+}
+body > header h1, body > header.topbar h1{font-weight:650;letter-spacing:-.01em;color:var(--rf-ink)}
+body > header .hbtn, .topbar .iconbtn{
+  background:#f2f4f7;color:#344054;box-shadow:none;border:1px solid var(--rf-line);font-weight:600;
+}
+.topbar .pill{background:#f8f9fb;color:#344054;border:1px solid var(--rf-line);font-weight:600}
+body > header a{color:var(--rf-accent)}
+
+/* ---------- surfaces ---------- */
+.card{border-radius:var(--rf-r-lg);box-shadow:var(--rf-shadow);border:1px solid var(--rf-line)}
+h2{letter-spacing:-.015em}
+
+/* ---------- buttons: flat, still clearly tappable ---------- */
+.btn{box-shadow:none;border-radius:var(--rf-r-md);font-weight:650;letter-spacing:.005em}
+.btn:active{transform:scale(.98);box-shadow:none}
+.btn.ghost{background:#f2f4f7;color:#344054;box-shadow:none;border:1px solid var(--rf-line)}
+.btn.orange{background:#f97316;box-shadow:none}
+.btn.green{background:#15803d;box-shadow:none}
+a.btn{box-shadow:none}
+
+/* ---------- HUB (player picker + child home) ---------- */
+body:not(.alexia):not(.ethan) > header h1{font-size:1.15rem}
+#picker h2{color:var(--rf-ink);font-weight:700;font-size:1.7rem;margin:18px 0 20px}
+.profiles{gap:16px}
+.prof{border-width:2px;border-radius:24px;box-shadow:var(--rf-shadow);padding:24px 14px}
+.prof .nm{letter-spacing:-.01em}
+.prof .sub{color:var(--rf-muted)}
+.avatar{box-shadow:none}
+.who h2{color:var(--rf-ink)!important}
+.today{
+  background:#ffffff;border:1px solid var(--rf-line);border-left:4px solid #f59e0b;border-radius:var(--rf-r-lg);
+  box-shadow:var(--rf-shadow);padding:18px;
+}
+.today .tt{color:var(--rf-ink);letter-spacing:-.01em}
+.today .ts{color:var(--rf-muted)}
+.today .go{background:#b45309;border-radius:999px;font-weight:650}
+.today.eng{background:#ffffff;border-color:var(--rf-line);border-left-color:#7c5ce0;box-shadow:var(--rf-shadow)}
+.today.eng .tt{color:var(--rf-ink)}
+.today.eng .go{background:#6d4bd8}
+.today.cube,.today.mem{background:#ffffff;border:1px solid var(--rf-line);box-shadow:var(--rf-shadow)}
+.today.cube{border-left:4px solid #94a3b8}
+.today.mem{border-left:4px solid #14b8a6}
+.today.cube .tt{color:var(--rf-ink)}
+.today.mem .tt{color:#0f766e}
+.today.cube .go{background:#475569}
+.today .tw span{border-width:1px;border-radius:8px;background:#f8f9fb}
+.today .tw span.on{background:#e8f7ee;border-color:#a7e3bd}
+.today .tw span.now{border-color:#f59e0b;border-width:2px}
+.game{border:1px solid var(--rf-line);border-radius:var(--rf-r-lg);box-shadow:var(--rf-shadow);padding:16px 18px}
+.game:hover{border-color:var(--rf-line-strong)}
+.game.done{border-color:#bfe8cd}
+.game .gt{color:var(--rf-ink);letter-spacing:-.01em}
+.game .gs{color:var(--rf-muted)}
+.btn.ghost#switchBtn2{border-radius:999px}
+footer{color:#7a8391}
+
+/* ---------- lesson home (daily / english / memory) ---------- */
+.hero h2{letter-spacing:-.015em}
+.tag{font-weight:650}
+.sec{background:#ffffff;border:1px solid var(--rf-line);border-radius:var(--rf-r-md);box-shadow:var(--rf-shadow)}
+.sec:hover{border-color:var(--main2);box-shadow:var(--rf-shadow-hover)}
+.sec:active{box-shadow:var(--rf-shadow)}
+.sec.full{background:#f1fbf5;border-color:#a7e3bd}
+.sec .secgo{font-weight:650}
+.week{gap:6px}
+.wd{border:1px solid var(--rf-line);border-radius:12px;background:#fafbfc}
+.wd.done{background:#e8f7ee;border-color:#a7e3bd}
+.wd.today{box-shadow:0 0 0 2px var(--soft)}
+.wd.fri{background:#fffbeb}
+.wd.done.fri{background:#dcf5e5}
+.focus{border-width:1px;border-left:4px solid #fb923c;border-radius:var(--rf-r-md)}
+.path li{background:#f8f9fb}
+
+/* ---------- body-scan gate & meditation cards ---------- */
+.bodyscan-card{padding:28px 20px}
+.bodyscan-card h2{letter-spacing:-.015em}
+.bodyscan-time{font-weight:700;letter-spacing:1px}
+.med-card{border-radius:var(--rf-r-lg)}
+.med-opt{border-radius:var(--rf-r-md)}
+
+/* ---------- question screen ---------- */
+.playhead .secname{letter-spacing:-.01em}
+.bars{font-weight:600;color:#475467}
+.pbar{height:8px;background:#e9ecf1}
+.prompt{letter-spacing:-.005em}
+.say{background:#f2f4f7;color:#475467}
+.opt{border-width:2px;border-color:var(--rf-line-strong);border-radius:var(--rf-r-md);box-shadow:var(--rf-shadow);font-weight:600}
+.opt:hover{border-color:var(--main2)}
+.opt.right{background:#e8f7ee;border-color:#4cc27a}
+.opt.wrong{background:#fdecee;border-color:#f08a98}
+.keypad button{background:#ffffff;color:var(--rf-ink);border:1px solid var(--rf-line-strong);box-shadow:0 1px 0 var(--rf-line-strong);border-radius:12px}
+.keypad button:active{box-shadow:none}
+.ebox{border-width:2px;border-radius:10px}
+.hint{background:#fffbeb;border:1px dashed #f3c552;border-radius:var(--rf-r-md)}
+.feedback{border-radius:var(--rf-r-md)}
+.feedback.good{background:#e8f7ee;border:1px solid #8fd9ab}
+.feedback.bad{background:#fdf1f2;border:1px solid #f4a9b3}
+.story{background:#f8f9fb;border:1px solid var(--rf-line)}
+.example{border-width:1px;border-radius:var(--rf-r-md)}
+.tellbox{border-width:1px}
+.timesup{border-width:1px}
+
+/* word-problem planning step (styles injected by a shared script) */
+html body .plan-gate{background:#ffffff;border:1px solid var(--rf-line-strong);border-left:4px solid var(--main, #2563eb);border-radius:var(--rf-r-md);box-shadow:var(--rf-shadow);padding:16px 18px}
+html body .plan-gate h4{color:var(--main, #1f2937);letter-spacing:-.01em}
+html body .plan-opt{border:1px solid var(--rf-line-strong);border-radius:12px;box-shadow:var(--rf-shadow);font-weight:500}
+html body .plan-opt:hover:not(.plan-wrong){border-color:var(--main2, #4f83f1);background:var(--soft2, #f8faff)}
+html body .plan-banner{border-width:1px;border-radius:12px}
+
+/* ---------- results / lesson complete ---------- */
+.results h2{letter-spacing:-.015em}
+.results .stars{letter-spacing:4px}
+table.sum th,table.sum td{border-bottom:1px solid var(--rf-line)}
+.msg{border-radius:12px}
+
+/* review screens */
+.chip{border-width:1px}
+.rvexp{border-width:1px;background:#f8f9fb}
+.rvmini{border-width:1px}
+
+/* ---------- standalone game pages ---------- */
+.lvl{border-width:1px;border-color:var(--rf-line);border-radius:var(--rf-r-md);box-shadow:var(--rf-shadow)}
+.choice{border-radius:var(--rf-r-md)}
+
+/* ---------- parent review ---------- */
+.lrow{border-radius:var(--rf-r-md)}
+
+/* ---------- easter-egg decorations (added by easter.js; decorative only) ---------- */
+.rf-season{display:inline-block;margin-left:5px;font-size:.72em;line-height:1;vertical-align:middle;pointer-events:none;opacity:.9}
+.rf-spark{position:fixed;pointer-events:none;z-index:2147483000;font-size:20px;line-height:1;will-change:transform,opacity;
+  animation:rf-spark-fly 1.3s cubic-bezier(.2,.7,.3,1) forwards}
+@keyframes rf-spark-fly{0%{transform:translate(0,0) scale(.4) rotate(0);opacity:0}15%{opacity:1}
+  100%{transform:translate(var(--dx),var(--dy)) scale(1.15) rotate(var(--rot));opacity:0}}
+.rf-egg-complete{display:block;width:max-content;max-width:100%;margin:10px auto 2px;padding:5px 14px;border-radius:999px;
+  background:#fff7e0;border:1px solid #f6d98a;color:#8a5a00;font-weight:650;font-size:.95rem;pointer-events:none;
+  animation:rf-pop .45s cubic-bezier(.2,.9,.3,1.3) both}
+@keyframes rf-pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{transition-duration:.001ms!important;animation-duration:.001ms!important;animation-iteration-count:1!important}
+  .rf-spark{display:none}
+}
+@media print{
+  body > header, body > header.topbar{border-bottom:none}
+  .rf-spark,.rf-season,.rf-egg-complete{display:none!important}
+}
+
+/* ---------- weekly row (weekrow.js): done / missed / today / to come ---------- */
+.kh-week{display:flex;flex-direction:column;gap:4px;align-items:center;padding:8px 12px;background:#ffffff;border-bottom:1px solid var(--rf-line)}
+.kh-week[hidden]{display:none!important}
+.kh-week.kh-hub{background:transparent;border-bottom:none;padding:4px 0 14px;align-items:flex-start}
+.wk-row{display:inline-flex;align-items:center;gap:4px}
+.wk-label{width:54px;font-size:.78rem;font-weight:650;color:var(--rf-muted);text-align:right;margin-right:4px}
+.wk-day{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:30px;height:38px;border-radius:9px;border:1px solid var(--rf-line);background:#f8f9fb;line-height:1;gap:2px}
+.wk-day b{font-size:.72rem;font-weight:700;color:#475467}
+.wk-day i{font-style:normal;font-size:.8rem;font-weight:800;height:.85rem;line-height:.85rem}
+.wk-day.wk-done{background:#e8f7ee;border-color:#a7e3bd}
+.wk-day.wk-done i{color:#15803d}
+.wk-day.wk-missed{background:#fdf1f2;border-color:#f4a9b3}
+.wk-day.wk-missed b{color:#9f1239}
+.wk-day.wk-missed i{color:#be123c}
+.wk-day.wk-today{background:#ffffff}
+.wk-day.wk-future{background:#fafbfc}
+.wk-day.wk-future b{color:#98a2b3}
+.wk-day.wk-isToday{box-shadow:0 0 0 2px var(--rf-accent, #4f46e5);border-color:transparent}
+.kh-hub .wk-day,.kh-game .wk-day{width:28px;height:34px}
+@media (max-width:360px){.wk-day{width:27px}.wk-label{width:48px}}
+
+/* the maths card on the hub already shows a Mon-Fri strip; the weekly rows above replace it */
+#todayCard .today .tw{display:none}
+
+/* ---------- parent skip (quiet, parent-labelled) ---------- */
+.kh-parent-skip{display:block;margin:22px auto 0;background:transparent;border:1px solid var(--rf-line-strong,#d3d8e0);color:#667085;font-size:.85rem;font-weight:600;min-height:44px;padding:8px 14px;border-radius:999px;box-shadow:none}
+.kh-parent-skip:hover{color:#344054;border-color:#98a2b3}
+#medCard .kh-parent-skip{margin-top:16px}
+
+/* ---------- Back / Forward question review ---------- */
+.kh-qn{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:-2px 0 10px}
+.kh-qn[hidden]{display:none!important}
+.kh-qn-btn{background:#ffffff;border:1px solid var(--rf-line-strong,#d3d8e0);color:#344054;font-weight:650;font-size:.92rem;min-height:44px;padding:6px 16px;border-radius:999px;box-shadow:none}
+.kh-qn-btn:disabled{opacity:.4;cursor:not-allowed}
+.kh-qn-lbl{flex:1;text-align:center;font-size:.85rem;color:#667085;font-weight:600}
+.kh-live-hidden{display:none!important}
+.kh-review-banner{max-width:760px;margin:0 auto 8px;text-align:center;font-size:.88rem;font-weight:650;color:#475467;background:#f2f4f7;border:1px solid var(--rf-line,#e4e7ec);border-radius:12px;padding:6px 10px}
+.kh-review .card{border-style:dashed}
+#todayLessonCard{text-align:center}
+#todayLessonCard>b{display:block;font-size:1.15rem}
+
+/* ---------- Dec 24: simpler lesson home ---------- */
+.kh-metaline{margin-top:4px;font-size:.9rem;color:#667085;font-weight:550}
+#home .card.hero .big{font-size:2.6rem}
+
+/* ---------- Dec 24: clean Back / Forward row ---------- */
+.kh-qn{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px;padding:0 2px}
+.kh-qn-btn{background:transparent;border:1px solid var(--rf-line,#e4e7ec);color:#344054;font-weight:600;font-size:.9rem;min-height:44px;min-width:92px;padding:4px 14px;border-radius:999px;box-shadow:none}
+.kh-qn-btn:disabled{opacity:.35}
+.kh-qn-lbl{flex:1;text-align:center;font-size:.8rem;color:#98a2b3;font-weight:550;letter-spacing:.01em}
+.kh-review .card{border-style:solid}
+.kh-hide-in-review{display:none!important}
+
+/* ---------- Dec 24: simple in-lesson progress: one bar + how much done ---------- */
+#play .bars{display:flex;align-items:center;gap:10px;margin:2px 0 10px;font-size:.85rem;font-weight:600;color:#667085}
+#play .bars > span:not(#progTxt){display:none!important}
+#play .bars #timeBar, #play .bars #timeTxt{display:none!important}
+#play .bars #progBar{flex:1;height:6px;border-radius:999px;background:#eaecf0;overflow:hidden}
+#play .bars #progBar > div{height:100%;border-radius:999px}
+#play .bars #progTxt{white-space:nowrap;font-variant-numeric:tabular-nums;min-width:3.2em;text-align:right}
+#play .playhead #quitBtn{background:transparent;border:none;color:#98a2b3;font-weight:600;font-size:.88rem;padding:4px 6px;min-height:36px;box-shadow:none}
+
+.kh-topicline{margin-top:10px;text-align:center;color:#6b7280;font-size:.92rem;line-height:1.4;letter-spacing:.01em}
+
+/* ---------- Dec 24: custom graphics (graphics.js) - emoji interface pictures replaced by one SVG icon set ---------- */
+.kh-gfx{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;line-height:0;flex:none}
+.kh-gfx svg{width:100%;height:100%;display:block}
+.kh-gfx-inline{width:1.05em;height:1.05em;margin:0 .12em 0 0;vertical-align:-.18em}
+.kh-gfx-title{width:1.25em;height:1.25em;margin-right:.3em;vertical-align:-.25em}
+.kh-gfx-season{width:1em;height:1em;margin-left:.1em}
+.kh-gfx-tile{width:1em;height:1em}
+.kh-gfx-avatar{width:76%;height:76%}
+.avatar .kh-gfx-avatar svg{width:100%;height:100%}
+.ti .kh-gfx-tile,.gi .kh-gfx-tile,.big .kh-gfx-tile{width:1em;height:1em}
+.today .ti, .game .gi{display:inline-flex;align-items:center;justify-content:center;width:58px;height:58px;border-radius:16px;background:#f4f6fa;font-size:38px;flex:none}
+.today.eng .ti{background:#f3f0fd}
+.today:not(.eng):not(.cube):not(.mem) .ti{background:#fff6e8}
+.today.mem .ti{background:#ecfbf7}
+.today.cube .ti{background:#f2f4f7}
+.today.cube .ti,.today.mem .ti,.game .gi{width:50px;height:50px;font-size:32px;border-radius:14px}
+.game .gi{background:#f4f6fa}
+.card.hero .big{display:inline-flex;align-items:center;justify-content:center}
+.card.hero .big .kh-gfx-tile{width:64px;height:64px}
+#home .card.hero .big{font-size:2.6rem}
+.lvl .ic .kh-gfx-tile{width:30px;height:30px}
+.iconbtn .kh-gfx-inline, .hbtn .kh-gfx-inline{width:1.2em;height:1.2em}
+#startBtn .kh-gfx-inline, .btn.huge .kh-gfx-inline{width:1.05em;height:1.05em;margin-right:.35em}
+.btn .kh-gfx-inline{margin-right:.3em}
+#parentReviewLink .kh-gfx-inline{opacity:.8}
+
+/* ---------- Dec 24 graphics round 3: card pictures larger, closer to the emoji they replaced ---------- */
+.ti .kh-gfx-tile,.gi .kh-gfx-tile{width:1.22em;height:1.22em}
+.card.hero .big .kh-gfx-tile{width:76px;height:76px}
+.avatar .kh-gfx-avatarA{width:92%;height:92%}
+
+/* ---------- Dec 24: subject name, then a smaller time underneath; maths and English cards share one layout ---------- */
+#todayCard a.today[data-today],
+#todayCard a.today.eng{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:12px;
+  padding:18px 18px 16px;
+}
+#todayCard a.today[data-today] > span:not(.ti):not(.go),
+#todayCard a.today.eng > span:not(.ti):not(.go){width:100%;}
+#todayCard .today .tt{font-size:1.45rem;font-weight:700;line-height:1.15;color:var(--rf-ink)}
+#todayCard .today .tm{margin-top:3px;font-size:.78rem;font-weight:500;color:#8b93a1;letter-spacing:.01em}
+#todayCard .today .ts{margin-top:6px;font-size:.92rem;line-height:1.4;color:#6b7280}
+#todayCard a.today[data-today] .go,
+#todayCard a.today.eng .go{margin-left:0}
+
+/* ---------- Dec 24: cleaner home cards, one row each ---------- */
+#todayCard a.today{
+  display:grid!important;
+  grid-template-columns:52px minmax(0,1fr) auto;
+  align-items:center;
+  column-gap:14px;
+  row-gap:0;
+  padding:14px 16px!important;
+  border-left-width:3px;
+}
+#todayCard a.today > span:not(.ti):not(.go){width:auto;min-width:0;}
+#todayCard .today .ti{
+  width:52px;height:52px;border-radius:14px;
+}
+#todayCard .today .tt{font-size:1.28rem;font-weight:700;line-height:1.15;margin:0}
+#todayCard .today .tm{margin-top:2px;font-size:.76rem;font-weight:500;color:#8b93a1;line-height:1.2}
+#todayCard .today .ts{margin-top:4px;font-size:.86rem;line-height:1.35;color:#6b7280}
+#todayCard .today .go{
+  margin:0;
+  align-self:center;
+  padding:8px 16px;
+  font-size:.92rem;
+  font-weight:650;
+  border-radius:999px;
+}
+#todayCard .today.mem .tt{color:var(--rf-ink)}
+.who h2{margin-bottom:0}
+
+/* Let the topic words use the full width under the Start button */
+#todayCard a.today > span:not(.ti):not(.go){display:contents}
+#todayCard .today .ti{grid-column:1;grid-row:1 / span 2;align-self:center}
+#todayCard .today .tt{grid-column:2;grid-row:1}
+#todayCard .today .tm{grid-column:2;grid-row:2}
+#todayCard .today .ts{grid-column:2 / span 2;grid-row:3;margin-top:6px}
+#todayCard .today .go{grid-column:3;grid-row:1 / span 2}
+#todayCard .today .tw{display:none}
+#todayCard .today .ti{grid-row:1 / span 3;align-self:start;margin-top:2px}
+#todayCard a.today{align-content:start}
+#todayCard .today .ts{margin-top:5px;text-align:left}
+#todayCard .today .go{align-self:center}
+
+/* Stable card structure: icon, text stack, Start */
+#todayCard a.today{
+  display:grid!important;
+  grid-template-columns:52px minmax(0,1fr) auto;
+  align-items:center;
+  column-gap:14px;
+}
+#todayCard a.today > span.kh-copy{display:block!important;min-width:0}
+#todayCard .today .ti{grid-column:auto;grid-row:auto;align-self:center;margin-top:0}
+#todayCard .today .go{grid-column:auto;grid-row:auto;align-self:center}
+#todayCard .kh-copy .tt,
+#todayCard .kh-copy .tm,
+#todayCard .kh-copy .ts{grid-column:auto;grid-row:auto}
+#todayCard .kh-copy .ts{margin-top:4px;text-align:left}
+
+/* ---------- Dec 24: warmer, more polished kids look ---------- */
+@font-face{font-family:"Nunito";src:url("fonts/Nunito.ttf") format("truetype");font-weight:200 1000;font-display:swap}
+@font-face{font-family:"Fredoka";src:url("fonts/Fredoka.ttf") format("truetype");font-weight:300 700;font-display:swap}
+
+html body{
+  font-family:"Nunito",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  background:
+    radial-gradient(1200px 520px at 10% -10%, #fff7ea 0%, rgba(255,247,234,0) 60%),
+    radial-gradient(900px 480px at 110% 0%, #efeaff 0%, rgba(239,234,255,0) 55%),
+    linear-gradient(180deg,#f6f8ff 0%, #fbf8f4 100%);
+  background-attachment:fixed;
+}
+body > header, body > header.topbar{
+  background:rgba(255,255,255,.78);
+  backdrop-filter:blur(14px);
+  border-bottom:1px solid rgba(255,255,255,.6);
+  box-shadow:none;
+}
+body > header h1{font-family:"Fredoka","Nunito",sans-serif;font-weight:600;letter-spacing:-.01em}
+
+.who h2, #picker h2, .kh-copy .tt, .card h2, #hello{
+  font-family:"Fredoka","Nunito",sans-serif;
+  font-weight:600;
+  letter-spacing:-.015em;
+}
+.who h2{font-size:2rem}
+
+#todayCard{display:flex;flex-direction:column;gap:14px}
+#todayCard a.today{
+  border:0!important;
+  border-radius:28px!important;
+  padding:18px 18px!important;
+  box-shadow:0 10px 28px rgba(40,36,70,.08), 0 1px 0 rgba(255,255,255,.8) inset!important;
+  margin:0!important;
+}
+#todayCard a.today[data-today]{background:linear-gradient(145deg,#fff8ee 0%, #ffffff 62%)!important}
+#todayCard a.today.eng{background:linear-gradient(145deg,#f6f2ff 0%, #ffffff 64%)!important}
+#todayCard a.today.cube{background:linear-gradient(145deg,#f4f6f8 0%, #ffffff 64%)!important}
+#todayCard a.today.mem{background:linear-gradient(145deg,#eefbf6 0%, #ffffff 64%)!important}
+
+#todayCard .today .ti{
+  width:68px!important;height:68px!important;border-radius:22px!important;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.7);
+}
+#todayCard a.today{grid-template-columns:68px minmax(0,1fr) auto!important;column-gap:14px}
+#todayCard .kh-copy .tt{font-size:1.7rem;line-height:1.05;color:#1c2430}
+#todayCard .kh-copy .tm{margin-top:3px;font-size:.8rem;font-weight:700;color:#8a8175;letter-spacing:.02em}
+#todayCard .kh-copy .ts{margin-top:5px;font-size:.92rem;font-weight:600;color:#6d675f;line-height:1.35}
+
+#todayCard .today .go{
+  font-family:"Fredoka","Nunito",sans-serif;
+  font-weight:600;
+  font-size:1.05rem;
+  color:#fff;
+  padding:11px 20px;
+  border-radius:18px;
+  box-shadow:0 4px 0 rgba(0,0,0,.12);
+}
+#todayCard a.today[data-today] .go{background:#f08a24;box-shadow:0 4px 0 #c96a12}
+#todayCard a.today.eng .go{background:#7a5af0;box-shadow:0 4px 0 #5b3fd0}
+#todayCard a.today.cube .go{background:#3d4a5c;box-shadow:0 4px 0 #2a3340}
+#todayCard a.today.mem .go{background:#1aa37a;box-shadow:0 4px 0 #12785a}
+
+.prof{border-radius:32px;box-shadow:0 12px 30px rgba(40,36,70,.08)}
+.prof .nm{font-family:"Fredoka","Nunito",sans-serif;font-weight:600}
+
+/* quieter week marks: missed is a soft dash, not a red cross */
+.wk-day{border-radius:12px;background:rgba(255,255,255,.72);border-color:rgba(28,36,48,.06)}
+.wk-day.wk-missed{background:#f7f5f3;border-color:#ece7e1}
+.wk-day.wk-missed b, .wk-day.wk-missed i{color:#b0a89e}
+.wk-day.wk-done{background:#e7f8ee;border-color:#b7e6c8}
+.wk-day.wk-isToday{box-shadow:0 0 0 2px #7a5af0}
+
+#parentReviewLink{font-weight:700;text-decoration:none;color:#8b847c!important}
+
+/* lesson start */
+.card{border-radius:28px;box-shadow:0 10px 28px rgba(40,36,70,.07)}
+#startBtn, .btn.huge{
+  font-family:"Fredoka","Nunito",sans-serif;
+  border-radius:20px;
+  box-shadow:0 5px 0 #4c32b8;
+}
+
+/* Full-width Start under the text, so topic words are not squeezed */
+#todayCard a.today{
+  grid-template-columns:68px minmax(0,1fr)!important;
+  grid-template-areas:"icon copy" "go go";
+  row-gap:12px;
+}
+#todayCard .today .ti{grid-area:icon;align-self:center}
+#todayCard a.today > span.kh-copy{grid-area:copy}
+#todayCard .today .go{
+  grid-area:go;
+  width:100%;
+  justify-self:stretch;
+  text-align:center;
+  padding:12px 18px;
+  border-radius:16px;
+}
+.wk-day.wk-missed i{font-size:0!important;line-height:.85rem}
+.wk-day.wk-missed i::after{content:"–";font-size:.9rem;font-weight:800;color:#b0a89e}

@@ -291,7 +291,24 @@
         getFacts,
         pickNextFact,
 
-        mountHomeCard(containerEl, child) {
+        mountHomeCard(containerEl, child, opts) {
+            opts = opts || {};
+            if (opts.mini) {
+                const existingMini = containerEl.querySelector('#fluencySprintCard');
+                if (existingMini) existingMini.remove();
+                const card = document.createElement('div');
+                card.id = 'fluencySprintCard';
+                card.className = 'card';
+                card.style.cssText = 'margin-top:12px;';
+                const mins = opts.minutes || 20;
+                const label = opts.continueMini ? 'Keep going' : 'Start mini lesson';
+                card.innerHTML = `<b>Mini lesson</b><div class="small" style="margin-top:4px;color:#6b7280;">about ${mins} min · instead of the full lesson</div><div class="row" style="margin-top:12px;justify-content:center"><button type="button" id="openMiniLessonBtn" class="btn huge">${label}</button></div>`;
+                containerEl.appendChild(card);
+                const btn = card.querySelector('#openMiniLessonBtn');
+                if (btn) btn.onclick = () => { if (typeof opts.onStart === 'function') opts.onStart(); };
+                return;
+            }
+
             if (!containerEl) return;
             if (!document.getElementById('fsSprintStyles')) {
                 const style = document.createElement('style');
