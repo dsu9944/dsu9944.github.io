@@ -239,7 +239,7 @@ table.sum th,table.sum td{border-bottom:1px solid var(--rf-line)}
 
 /* ---------- Dec 24: simple in-lesson progress: one bar + how much done ---------- */
 #play .bars{display:flex;align-items:center;gap:10px;margin:2px 0 10px;font-size:.85rem;font-weight:600;color:#667085}
-#play .bars > span:not(#progTxt){display:none!important}
+#play .bars > span:not(#progTxt):not(#fixTxt){display:none!important}
 #play .bars #timeBar, #play .bars #timeTxt{display:none!important}
 #play .bars #progBar{flex:1;height:6px;border-radius:999px;background:#eaecf0;overflow:hidden}
 #play .bars #progBar > div{height:100%;border-radius:999px}
@@ -453,3 +453,163 @@ body > header h1{font-family:"Fredoka","Nunito",sans-serif;font-weight:600;lette
 }
 .wk-day.wk-missed i{font-size:0!important;line-height:.85rem}
 .wk-day.wk-missed i::after{content:"–";font-size:.9rem;font-weight:800;color:#b0a89e}
+
+
+/* ---------- Dec 25: even Mac layout. Old desktop rule split Maths/English 1.4fr / 1fr ---------- */
+@media (min-width:900px){
+  #todayCard.two,
+  #todayCard.three{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:18px;
+    align-items:stretch;
+  }
+  /* Let Speedcubing and Memory join the same grid as Maths and English */
+  #todayCard .minor,
+  #todayCard .minor.pair{
+    display:contents;
+  }
+  #todayCard a.today{
+    height:100%;
+    min-height:196px;
+    margin:0!important;
+    align-content:stretch;
+    grid-template-rows:1fr auto;
+  }
+  /* Alexia has no Speedcubing, so Memory sits centred underneath, one card wide */
+  #todayCard .minor:not(.pair) > a.today.mem{
+    grid-column:1 / -1;
+    width:calc((100% - 18px) / 2);
+    justify-self:center;
+  }
+}
+
+/* quiet fixes count, only while something is waiting to be fixed */
+#play .bars #fixTxt{
+  white-space:nowrap;
+  font-size:.78rem;
+  font-weight:650;
+  color:#8a817c;
+  letter-spacing:.01em;
+}
+#play .bars #fixTxt[hidden]{display:none!important}
+
+
+/* ---------- Dec 25: clean weekly tracker, home page only ---------- */
+.kh-week.kh-hub{
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  padding:2px 0 16px;
+  background:transparent;
+  border:none;
+}
+.kh-week.kh-hub .wk-board{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:2px;
+}
+.kh-week.kh-hub .wk-head,
+.kh-week.kh-hub .wk-letters,
+.kh-week.kh-hub .wk-row{
+  display:grid;
+  grid-template-columns:58px repeat(7, 22px);
+  align-items:center;
+  justify-items:center;
+  column-gap:2px;
+}
+.kh-week.kh-hub .wk-head{margin-bottom:2px}
+.kh-week.kh-hub .wk-pair{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  column-gap:28px;
+  align-items:center;
+}
+.kh-week.kh-hub .wk-memrow{margin-top:1px}
+.kh-week.kh-hub .wk-heads{margin-bottom:1px}
+.kh-week.kh-hub .wk-label{
+  width:auto;
+  justify-self:end;
+  margin-right:8px;
+  font-size:.74rem;
+  font-weight:650;
+  color:#8a8178;
+  letter-spacing:.01em;
+  text-align:right;
+}
+.kh-week.kh-hub .wk-letter{
+  font-size:.68rem;
+  font-weight:700;
+  color:#a39a90;
+  line-height:1;
+  width:22px;
+  height:18px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  border-radius:999px;
+}
+.kh-week.kh-hub .wk-letter.wk-isToday{
+  color:#5b3fd0;
+  background:rgba(122,90,240,.10);
+}
+.kh-week.kh-hub .wk-day{
+  width:22px;
+  height:22px;
+  border:none;
+  background:transparent;
+  border-radius:999px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  box-shadow:none;
+}
+.kh-week.kh-hub .wk-day i{
+  display:block;
+  width:7px;
+  height:7px;
+  border-radius:999px;
+  background:transparent;
+  font-size:0;
+}
+.kh-week.kh-hub .wk-day i::after{content:none!important}
+.kh-week.kh-hub .wk-day.wk-done i{background:#2f9e62; width:8px; height:8px}
+.kh-week.kh-hub .wk-day.wk-missed i{background:transparent; width:7px; height:7px; box-shadow:inset 0 0 0 1.5px #c9c0b4}
+.kh-week.kh-hub .wk-day.wk-future i{background:transparent}
+.kh-week.kh-hub .wk-day.wk-today i{background:transparent}
+.kh-week.kh-hub .wk-day.wk-isToday{
+  background:rgba(122,90,240,.10);
+  box-shadow:none;
+  border:none;
+}
+.kh-week.kh-hub .wk-day.wk-isToday.wk-done i{background:#2f9e62}
+@media (max-width:420px){
+  .kh-week.kh-hub .wk-head,
+  .kh-week.kh-hub .wk-letters,
+  .kh-week.kh-hub .wk-row{
+    grid-template-columns:46px repeat(7, 16px);
+    column-gap:1px;
+  }
+  .kh-week.kh-hub .wk-pair{column-gap:10px}
+  .kh-week.kh-hub .wk-label{font-size:.68rem;margin-right:4px}
+  .kh-week.kh-hub .wk-letter{width:16px;font-size:.62rem}
+  .kh-week.kh-hub .wk-day{width:16px;height:20px}
+}
+@media (max-width:340px){
+  .kh-week.kh-hub .wk-head,
+  .kh-week.kh-hub .wk-letters,
+  .kh-week.kh-hub .wk-row{
+    grid-template-columns:40px repeat(7, 14px);
+  }
+  .kh-week.kh-hub .wk-pair{column-gap:6px}
+  .kh-week.kh-hub .wk-label{font-size:.62rem}
+  .kh-week.kh-hub .wk-letter{width:14px}
+  .kh-week.kh-hub .wk-day{width:14px}
+}
+
+.kh-week.kh-hub .wk-mem{display:flex;justify-content:center;width:100%;margin-top:1px}
+
+@media (max-width:340px){
+  .kh-week.kh-hub .wk-board{transform:scale(.94);transform-origin:center top}
+}
