@@ -263,7 +263,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;padding:12px 1
 <section id="home" class="hidden"><div id="homeBody"></div></section>
 <section id="play" class="hidden">
   <div class="playhead"><button class="btn ghost" id="quitBtn">⏸️ Pause</button><div class="secname" id="secName"></div></div>
-  <div class="bars"><span>✏️ Questions</span><div class="pbar" id="progBar"><div style="width:0"></div></div><span id="progTxt"></span>
+  <div class="bars"><span>✏️ Questions</span><div class="pbar" id="progBar"><div style="width:0"></div></div><span id="fixTxt" hidden></span><span id="progTxt"></span>
     <span>⏱️ Time</span><div class="pbar time" id="timeBar"><div style="width:0"></div></div><span id="timeTxt"></span></div>
   <div class="timesup hidden" id="timesUp">⏰ 15 minutes are up! Great effort. You can finish the last questions, or pause and come back later.</div>
   <div class="card">
@@ -2056,7 +2056,7 @@ function timeUI(){if(!RUN)return;const left=Math.max(0,LESSON_MS-RUN.el),mm=Math
   $('#timeTxt').textContent=left?`⏱️ ${mm}:${pad(ss)}`:'⏱️ 0:00';const tb=$('#timeBar');tb.firstElementChild.style.width=Math.min(100,100*RUN.el/LESSON_MS)+'%';tb.classList.toggle('over',!left);
   $('#timesUp').classList.toggle('hidden',!!left);}
 const NQ=()=>RUN.items.filter(x=>x.kind!=='example').length;
-function progUI(){const n=NQ(),d=RUN.res.length,pr=pendingRedos().length;$('#progTxt').textContent=`${d} / ${n}`;$('#progTxt').title='';$('#progBar').firstElementChild.style.width=(100*Math.min(1,d/n))+'%';}
+function progUI(){const n=NQ(),d=RUN.res.length,pr=pendingRedos().length;$('#progTxt').textContent=`${d} / ${n}`;$('#progTxt').title='';$('#progBar').firstElementChild.style.width=(100*Math.min(1,d/n))+'%';const fx=$('#fixTxt');if(fx){if(pr>0){fx.hidden=false;fx.textContent=pr+' to fix';}else{fx.hidden=true;fx.textContent='';}}}
 function next(resume,noRedo){
   if(!resume){if(RUN.rd!=null)RUN.rd=null;else RUN.i++;}
   RUN.awaitNext=false;

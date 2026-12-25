@@ -1,11 +1,14 @@
-/* Kids Hub weekly row — preview draft (Dec 2026).
-   Shows, for the current week (Mon–Sun), which days each lesson was done or missed.
+/* Kids Hub weekly tracker — preview draft (Dec 2026).
+   Home page only. Shows, for the current week (Mon–Sun), which days each lesson was done or missed.
+   Day letters appear once, as a header over each day column.
+   Compact: Maths and English side by side on one row, Memory centred on the row under them.
    Reads the pages' own saved day records only; never writes storage, never syncs. */
 (function(){
   'use strict';
   try{
     var path = location.pathname;
-    if(/\/cube\//.test(path) || /\/review\//.test(path)) return;
+    /* home page only: not lesson pages, not game pages, not the cube or review */
+    if(!/\/learn\/(index\.html)?$/.test(path)) return;
     var params = new URLSearchParams(location.search);
     var LETTERS = ['M','T','W','T','F','S','S'];
     var NAMES = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
@@ -28,6 +31,7 @@
     function dow(s){ return parseD(s).getDay(); }
     var monday = addDays(TODAY, -((dow(TODAY) + 6) % 7));
     var WEEK = []; for(var i=0;i<7;i++) WEEK.push(addDays(monday, i));
+    var todayIdx = WEEK.indexOf(TODAY);
 
     function load(key){ try{ return JSON.parse(localStorage.getItem(key) || 'null'); }catch(e){ return null; } }
     function daysFor(kid, subject){
@@ -44,40 +48,28 @@
       if(d === TODAY) return 'today';
       return 'future';
     }
-    var MARK = {done:'✓', missed:'✕', today:'', future:''};
     var WORD = {done:'done', missed:'missed', today:'today, not done yet', future:'still to come'};
+    var LABEL = {daily:'Maths', english:'English', memory:'Memory'};
+
+    function lettersHTML(){
+      var cells = WEEK.map(function(d, i){
+        return '<span class="wk-letter' + (d === TODAY ? ' wk-isToday' : '') + '" title="' + NAMES[i] + '">' + LETTERS[i] + '</span>';
+      }).join('');
+      return '<span class="wk-letters" aria-hidden="true"><span class="wk-label"></span>' + cells + '</span>';
+    }
 
     function rowHTML(days, label){
       var cells = WEEK.map(function(d, i){
         var st = stateOf(days, d);
-        return '<span class="wk-day wk-' + st + (d === TODAY ? ' wk-isToday' : '') + '" data-day="' + d + '" title="' + NAMES[i] + ': ' + WORD[st] + '">' +
-               '<b>' + LETTERS[i] + '</b><i aria-hidden="true">' + MARK[st] + '</i></span>';
+        return '<span class="wk-day wk-' + st + (d === TODAY ? ' wk-isToday' : '') + '" data-day="' + d + '" title="' + NAMES[i] + ': ' + WORD[st] + '"><i aria-hidden="true"></i></span>';
       }).join('');
       var summary = WEEK.map(function(d, i){ return NAMES[i] + ' ' + WORD[stateOf(days, d)]; }).join(', ');
-      return '<span class="wk-row"' + (label ? ' data-subject="' + label.toLowerCase() + '"' : '') + ' role="img" aria-label="' + (label ? label + ' this week: ' : 'This week: ') + summary + '">' +
-             (label ? '<span class="wk-label">' + label + '</span>' : '') + cells + '</span>';
+      return '<span class="wk-row" data-subject="' + label.toLowerCase() + '" role="img" aria-label="' + label + ' this week: ' + summary + '">' +
+             '<span class="wk-label">' + label + '</span>' + cells + '</span>';
     }
-
-    function kidFromPath(){
-      var m = path.match(/\/(alexia|ethan)\//); if(m) return m[1];
-      var p = params.get('player'); if(p === 'alexia' || p === 'ethan') return p;
-      return null;
-    }
-
-    var mode = null, kid = null, subjects = [];
-    if(/\/(daily|english|memory)\/(index\.html)?$/.test(path)){
-      mode = 'lesson'; kid = kidFromPath();
-      subjects = [/\/daily\//.test(path) ? 'daily' : /\/english\//.test(path) ? 'english' : 'memory'];
-    } else if(/\/(alexia|ethan)\/(index\.html)?$/.test(path) || /\/(adding|decimals|data)\/(index\.html)?$/.test(path)){
-      mode = 'game'; kid = kidFromPath(); subjects = ['daily','english','memory'];
-    } else if(/\/learn\/(index\.html)?$/.test(path)){
-      mode = 'hub'; subjects = ['daily','english','memory'];
-    }
-    if(!mode) return;
-    var LABEL = {daily:'Maths', english:'English', memory:'Memory'};
 
     var box = document.createElement('div');
-    box.id = 'khWeek'; box.className = 'kh-week kh-' + mode;
+    box.id = 'khWeek'; box.className = 'kh-week kh-hub';
 
     function renderHub(){
       var cur = null; try{ cur = localStorage.getItem('kidsHub.current'); }catch(e){}
@@ -85,43 +77,34 @@
       var onKid = kidSec && !kidSec.classList.contains('hidden') && (cur === 'alexia' || cur === 'ethan');
       if(!onKid){ box.hidden = true; box.innerHTML = ''; return; }
       box.hidden = false;
-      box.innerHTML = subjects.map(function(s){ return rowHTML(daysFor(cur, s), LABEL[s]); }).join('');
-    }
-    function render(){
-      if(mode === 'hub') return renderHub();
-      if(!kid){ box.hidden = true; return; }
-      if(mode === 'lesson'){
-        var home = document.getElementById('home');
-        var onHome = !!(home && !home.classList.contains('hidden'));
-        box.hidden = !onHome;
-        if(!onHome) return;
-        box.innerHTML = rowHTML(daysFor(kid, subjects[0]), '');
-      }
-      else box.innerHTML = subjects.map(function(s){ return rowHTML(daysFor(kid, s), LABEL[s]); }).join('');
+      /* day letters once over each day column: Maths and English side by side,
+         Memory under Maths so its marks share the same day columns */
+      box.innerHTML = '<span class="wk-board">' +
+        '<span class="wk-pair wk-heads" aria-hidden="true">' + lettersHTML() + lettersHTML() + '</span>' +
+        '<span class="wk-pair">' +
+          rowHTML(daysFor(cur, 'daily'), 'Maths') +
+          rowHTML(daysFor(cur, 'english'), 'English') +
+        '</span>' +
+        '<span class="wk-pair wk-memrow">' + rowHTML(daysFor(cur, 'memory'), 'Memory') + '</span>' +
+      '</span>';
     }
 
     function place(){
-      var header = document.querySelector('body > header');
-      if(!header) return false;
-      if(mode === 'hub'){
-        var kidSec = document.getElementById('kid');
-        var anchor = kidSec && kidSec.querySelector('.who');
-        if(anchor && anchor.parentNode){ anchor.parentNode.insertBefore(box, anchor.nextSibling); return true; }
-      }
-      header.parentNode.insertBefore(box, header.nextSibling);
-      return true;
+      var kidSec = document.getElementById('kid');
+      var anchor = kidSec && kidSec.querySelector('.who');
+      if(anchor && anchor.parentNode){ anchor.parentNode.insertBefore(box, anchor.nextSibling); return true; }
+      return false;
     }
     function start(){
       if(!place()) return;
-      render();
-      /* refresh when progress changes (lesson finished, section shown) */
+      renderHub();
       if(typeof MutationObserver !== 'undefined'){
         var pending = false;
-        var mo = new MutationObserver(function(){ if(pending) return; pending = true; setTimeout(function(){ pending = false; try{ render(); }catch(e){} }, 120); });
+        var mo = new MutationObserver(function(){ if(pending) return; pending = true; setTimeout(function(){ pending = false; try{ renderHub(); }catch(e){} }, 120); });
         mo.observe(document.body, {subtree:true, childList:true, attributes:true, attributeFilter:['class']});
       }
-      window.addEventListener('pageshow', function(){ try{ render(); }catch(e){} });
-      window.addEventListener('storage', function(){ try{ render(); }catch(e){} });
+      window.addEventListener('pageshow', function(){ try{ renderHub(); }catch(e){} });
+      window.addEventListener('storage', function(){ try{ renderHub(); }catch(e){} });
     }
     if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
   }catch(e){}
