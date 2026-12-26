@@ -98,6 +98,7 @@
     if(reviewBox){ reviewBox.remove(); reviewBox = null; }
     if(c) c.classList.remove('kh-live-hidden');
     view = -1; updateNav();
+    try{ if(typeof window.mabFitAll==='function') requestAnimationFrame(function(){ try{ window.mabFitAll(); }catch(e){} }); else window.dispatchEvent(new Event('resize')); }catch(e){}
   }
   function go(dir){
     if(!hist.length) return;

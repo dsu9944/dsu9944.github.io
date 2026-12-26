@@ -566,6 +566,10 @@ function mabFitAll(root){
   if(card&&root===document)card.classList.toggle('mabq',!!card.querySelector('.mabwrap'));
   for(const wrap of wraps){
     const svg=wrap.querySelector('svg[data-value]');if(!svg)continue;
+    /* Back hides the live card. A hidden box has width 0, and fitting then shrinks the blocks to nothing.
+       Leave hidden pictures alone; they are fitted again when the card is shown. */
+    if(wrap.closest('.kh-live-hidden'))continue;
+    if(wrap.getBoundingClientRect().width<40)continue;
     const P={th:+svg.dataset.thousands||0,h:+svg.dataset.hundreds||0,t:+svg.dataset.tens||0,o:+svg.dataset.ones||0};
     const inPlay=!!wrap.closest('#play')&&ctl&&ctl.offsetParent!==null;
     const opt=wrap.closest('.opts');
