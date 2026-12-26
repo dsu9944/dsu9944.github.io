@@ -1930,7 +1930,7 @@ function home(){flushAdaptSync();if(needsBodyScanGate()){renderBodyScanGate();re
   $('#homeBody').innerHTML=`
   <div class="card hero"><div class="big">${review?'🏆':'📚'}</div><div style="flex:1;min-width:220px">
     <h2 id="hello">Hi ${NAME}! 👋</h2>
-    <div class="kh-metaline">${review?kindLabel.replace(/^\S+\s/,'')+' · ':''}about 15 min · ${nq} questions${done?' · ✅ Done today':''}</div></div></div>
+    <div class="kh-metaline">${review?kindLabel.replace(/^\S+\s/,'')+' · ':''}about 30 min · ${nq} questions${done?' · ✅ Done today':''}</div></div></div>
   ${af.length?`<div class="focus" id="focusBox">🏫 <b>From school today: ${esc(af[0].title||TOPICS[af[0].topicId].title)}</b>${af[0].note?`<div class="small">${esc(af[0].note)}</div>`:''}</div>`:''}
   <div class="card" id="todayLessonCard"><b>Maths</b>    
     ${done||tr?`<div class="row" style="margin-top:12px;justify-content:center"><button class="btn orange" id="revBtn">👨‍👦 Review mistakes together (${revCount(TODAY)})</button></div>`:''}
@@ -5122,6 +5122,7 @@ try{flushOutbox('load');}catch(e){}
 <script src="../../shared/graphics-icons.js?v=gfx1" defer></script>
 <script src="../../shared/graphics.js?v=gfx1" defer></script>
 <script src="../../shared/easter.js?v=preview1" defer></script>
+<script src="../../shared/streak.js?v=preview1" defer></script>
 <script src="../../shared/lesson-tools.js?v=preview1" defer></script>
 </body>
 </html>
