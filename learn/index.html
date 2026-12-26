@@ -163,7 +163,7 @@ function todayCard(id){
   items.forEach(it=>{if(it&&it.pwData){add('problems');return;}const t=it&&it.t;if(!t)return;(SHORT[t]||[]).forEach(add);});
   if(!words.length)(id==='alexia'?['decimals','fractions','multiplication','division','money','time']:['multiplication','division','place value','adding','subtracting','facts','data']).forEach(add);
   const st=words.join(' • ');
-  return `<a class="today" href="${id}/daily/index.html?player=${id}" data-today="${id}"><span class="ti">${review?'🏆':'📚'}</span><span class="kh-copy"><div class="tt">Maths</div><div class="tm">15 min</div><div class="ts">${esc(st)}</div></span><span class="go">${done?'Extra practice':going?'Continue':'Start'}</span></a>`;
+  return `<a class="today" href="${id}/daily/index.html?player=${id}" data-today="${id}"><span class="ti">${review?'🏆':'📚'}</span><span class="kh-copy"><div class="tt">Maths</div><div class="tm">${id==='ethan'?'20 min':'30 min'}</div><div class="ts">${esc(st)}</div></span><span class="go">${done?'Extra practice':going?'Continue':'Start'}</span></a>`;
 }
 /* Alexia's 5-minute English revision (its own progress key, separate from the maths Daily Lesson) */
 function englishCard(id){
@@ -181,7 +181,7 @@ function englishCard(id){
   items.forEach(it=>{const t=it&&it.t;if(!t)return;(SHORT[t]||[]).forEach(add);});
   if(!words.length)(id==='ethan'?['sounds','words']:['grammar','reading']).forEach(add);
   const st=words.join(' • ');
-  return `<a class="today eng" href="${id}/english/index.html?player=${id}" data-english="${id}"><span class="ti">📖</span><span class="kh-copy"><div class="tt">${E.t}</div><div class="tm">10 min</div><div class="ts">${st}</div></span><span class="go">${done?'Extra practice':going?'Continue':'Start'}</span></a>`;
+  return `<a class="today eng" href="${id}/english/index.html?player=${id}" data-english="${id}"><span class="ti">📖</span><span class="kh-copy"><div class="tt">${E.t}</div><div class="tm">${id==='ethan'?'15 min':'20 min'}</div><div class="ts">${st}</div></span><span class="go">${done?'Extra practice':going?'Continue':'Start'}</span></a>`;
 }
 function cubeCard(id){
   if(id!=='ethan')return '';
@@ -200,7 +200,7 @@ function memoryCard(id){
   const tr=s&&s.tr&&s.tr.main,days=(tr&&tr.days)||{},run=s&&s.run,done=days[today]&&days[today].done,going=run&&run.date===today&&run.track==='main';
   const st=done?'✅ Done for today!':going?'▶️ Keep going where you left off':(tr?`🧠 Level ${tr.lvl} · 5 minutes`:'🧠 Pegs, pictures & stories · 5 minutes');
   const memWords=done?'done':going?'keep going':(tr&&tr.lvl?`level ${tr.lvl}`:'pegs • pictures • stories');
-  return `<a class="today mem" href="${id}/memory/index.html?player=${id}" data-memory="${id}"><span class="ti">🧠</span><span class="kh-copy"><div class="tt">Memory</div><div class="tm">5 min</div><div class="ts">${memWords}</div></span><span class="go">${done?'Practise':going?'Continue':'Start'}</span></a>`;
+  return `<a class="today mem" href="${id}/memory/index.html?player=${id}" data-memory="${id}"><span class="ti">🧠</span><span class="kh-copy"><div class="tt">Memory</div><div class="tm">${id==='ethan'?'8 min':'10 min'}</div><div class="ts">${memWords}</div></span><span class="go">${done?'Practise':going?'Continue':'Start'}</span></a>`;
 }
 function formatHubTime(ms){if(ms==null||!isFinite(ms))return '';const a=Math.round(ms),m=Math.floor(a/60000),sec=Math.floor((a%60000)/1000),cs=Math.floor((a%1000)/10);return (m?m+':'+String(sec).padStart(2,'0'):String(sec))+'.'+String(cs).padStart(2,'0');}
 function openKid(id){

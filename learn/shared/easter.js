@@ -78,5 +78,67 @@
       };
       new MutationObserver(check).observe(res, {attributes:true, attributeFilter:['class']});
     }
+
+    /* ---------- more hidden eggs (26 Dec 2026). Same rules: passive listeners only, decorations have
+       pointer-events:none, nothing is stored or fetched, and nothing touches answering. ---------- */
+    function multiTap(el, n, ms, fn){
+      if(!el) return;
+      var c = 0, t0 = 0;
+      el.addEventListener('click', function(){
+        var now = Date.now();
+        if(!t0 || now - t0 > ms){ t0 = now; c = 0; }
+        c++;
+        if(c >= n){ c = 0; t0 = 0; try{ fn(el); }catch(e){} }
+      }, {passive:true});
+    }
+    function later(node, ms){ setTimeout(function(){ if(node && node.parentNode) node.parentNode.removeChild(node); }, ms); }
+
+    /* (d) Tap the small summer sun in the header 3 times -> the sun gives a little spin and a soft glow */
+    var sun = hdr && hdr.querySelector('.rf-season');
+    if(sun){
+      sun.classList.add('rf-sun-tap');
+      multiTap(sun, 3, 2500, function(s){
+        s.classList.remove('rf-sun-spin'); void s.offsetWidth; s.classList.add('rf-sun-spin');
+        setTimeout(function(){ s.classList.remove('rf-sun-spin'); }, 1600);
+      });
+    }
+
+    /* (e) Tap your avatar on your home page 3 times -> a tiny friend peeks out from behind it and waves */
+    var av = document.getElementById('kidAvatar');
+    if(av){
+      multiTap(av, 3, 2500, function(a){
+        var old = a.querySelector('.rf-peek'); if(old) old.parentNode.removeChild(old);
+        var p = document.createElement('span');
+        p.className = 'rf-peek'; p.setAttribute('aria-hidden','true');
+        var hello = (document.getElementById('kidHello') || {}).textContent || '';
+        p.textContent = /Alexia/i.test(hello) ? '🦋' : '🐨';
+        a.appendChild(p);
+        later(p, reduce ? 2200 : 2800);
+      });
+    }
+
+    /* (f) Tap "Who's playing today?" 3 times -> a shooting star glides across the top of the page */
+    var pick = document.querySelector('#picker h2');
+    if(pick){
+      multiTap(pick, 3, 2500, function(){
+        if(document.querySelector('.rf-shoot')) return;
+        var st = document.createElement('span');
+        st.className = 'rf-shoot'; st.setAttribute('aria-hidden','true');
+        document.body.appendChild(st);
+        later(st, 2400);
+      });
+    }
+
+    /* (g) Tap the Parent Review title 3 times -> a small magnifying glass pops up beside it */
+    if(/\/review\//.test(location.pathname)){
+      var rh = document.querySelector('body > header h1');
+      multiTap(rh, 3, 2500, function(h){
+        if(h.querySelector('.rf-mag')) return;
+        var g = document.createElement('span');
+        g.className = 'rf-mag'; g.setAttribute('aria-hidden','true'); g.textContent = '🔍';
+        h.appendChild(g);
+        later(g, 2400);
+      });
+    }
   }catch(e){}
 })();
