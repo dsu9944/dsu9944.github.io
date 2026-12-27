@@ -199,6 +199,49 @@
     if(chk) chk.onclick=check;
     const nx=document.getElementById('twNext');
     if(nx) nx.onclick=advance;
+
+    if (!window._twKeydownBound) {
+      window._twKeydownBound = true;
+      document.addEventListener('keydown', e => {
+        const tw = document.getElementById('timesWarm');
+        if (!tw || tw.hidden || tw.style.display === 'none' || tw.offsetWidth === 0) return;
+        const ae = document.activeElement;
+        if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable)) return;
+        if (e.ctrlKey || e.altKey || e.metaKey) return;
+
+        const twAns = document.getElementById('twAns');
+        const twCheck = document.getElementById('twCheck');
+        const twNext = document.getElementById('twNext');
+
+        const isInputPhase = twAns && twCheck && twCheck.offsetWidth > 0 && twCheck.style.display !== 'none' && !twCheck.disabled;
+        const isNextPhase = twNext && twNext.offsetWidth > 0 && twNext.style.display !== 'none' && !twNext.disabled;
+
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          if (ae && typeof ae.blur === 'function') ae.blur();
+          if (isNextPhase) {
+            twNext.click();
+          } else if (isInputPhase) {
+            twCheck.click();
+          }
+          return;
+        }
+
+        if (!isInputPhase) return;
+
+        if (/^[0-9]$/.test(e.key)) {
+          e.preventDefault();
+          if ((session.typed || '').length < (KID==='alexia'?4:3)) {
+            session.typed = (session.typed || '') + e.key;
+            twAns.textContent = session.typed || ' ';
+          }
+        } else if (e.key === 'Backspace') {
+          e.preventDefault();
+          session.typed = (session.typed || '').slice(0, -1);
+          twAns.textContent = session.typed || ' ';
+        }
+      });
+    }
   }
 
   function record(id, ok, knew){

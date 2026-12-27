@@ -523,6 +523,58 @@
                         hint2: `Then, divide that total by the ${people} people.`
                     }
                 };
+            },
+            // 19. Percentage discount (25% off, includes .50 cents practice)
+            (rng) => {
+                const bases = [44, 60, 78, 84];
+                const base = bases[Math.floor(rng() * bases.length)];
+                const pc = 25;
+                const sale = base - (base * pc / 100);
+                const saleStr = Number.isInteger(sale) ? sale.toString() : sale.toFixed(2);
+                return {
+                    prompt: `A scooter costs $${base}, and it is on sale for ${pc}% off. What is the sale price?`,
+                    layout: `$[[a]]`,
+                    fields: [{ id: 'a', len: 6 }],
+                    answer: { a: saleStr },
+                    planStep: {
+                        question: 'Step 1: What do we work out first?',
+                        choices: [
+                            `Find ${pc}% of $${base} (halve it, then halve again) to get the discount.`,
+                            `Subtract ${pc} directly from $${base}.`,
+                            `Add $${pc} to $${base}.`,
+                            `Divide $${base} by 2 and stop.`
+                        ],
+                        answer: 0,
+                        hint: `Step 1: Find 25% of $${base} by halving $${base}, then halving again.`,
+                        hint2: `Step 2: Subtract that exact discount (keep any .50 cents!) from $${base}.`
+                    }
+                };
+            },
+            // 20. Percentage discount (20% off + buying an extra item)
+            (rng) => {
+                const bases = [50, 60, 80, 100];
+                const base = bases[Math.floor(rng() * bases.length)];
+                const pc = 20;
+                const extra = 8;
+                const total = (base - (base * pc / 100)) + extra;
+                return {
+                    prompt: `A jacket costs $${base}, and it is on sale for ${pc}% off. Alexia buys the jacket on sale plus a $${extra} scarf. How much does she pay altogether?`,
+                    layout: `$[[a]]`,
+                    fields: [{ id: 'a', len: 5 }],
+                    answer: { a: total.toString() },
+                    planStep: {
+                        question: 'Step 1: What do we work out first?',
+                        choices: [
+                            `Find ${pc}% of $${base} (find 10% then double it) and subtract it from $${base}.`,
+                            `Subtract ${pc} from $${base} and add $${extra}.`,
+                            `Add $${base} and $${extra} and divide by ${pc}.`,
+                            `Multiply $${base} by $${extra}.`
+                        ],
+                        answer: 0,
+                        hint: `Step 1: Find 10% of $${base} ($${base} ÷ 10), double it for 20%, and take that off $${base}.`,
+                        hint2: `Step 2: Add the $${extra} scarf to the sale price of the jacket.`
+                    }
+                };
             }
         ];
 
