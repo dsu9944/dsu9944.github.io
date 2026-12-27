@@ -1198,7 +1198,7 @@ const ENE=(function(){
   const WCH={n:['A noun is a person, place or thing. Find the thing word.','Can you put “the” or “a” in front of it? Then it is a noun.'],
     v:['A verb is a doing word. What happens in the sentence?','Ask: what did someone or something do? That word is the verb.'],
     a:['An adjective is a describing word. It tells what something is like.','Find a thing word. Which word just before it describes it?'],
-    d:['An adverb tells how, when or where something happens.','Many adverbs end with -ly and sit near the verb.']};
+    d:['Find the doing word (verb) first. Then ask: HOW, WHEN or WHERE did that action happen?','An adverb describes the action (often ends in -ly). Don’t pick an adjective, which describes a thing!']};
   function classQ(H,l,sub,data,topicId){
     for(let tries=0;tries<16;tries++){
       const src=pickL(data,l,1)[0];const {toks,plain}=parse(src);
@@ -1220,7 +1220,7 @@ const ENE=(function(){
     ['interesting','more interesting','most interesting',3],['far','further','furthest',3],['little','less','least',3]];
   const wordclass={id:'wordclass',title:'Nouns, Verbs and Adjectives',icon:'🏷️',dedupByText:true,code:'EN1-VOCAB-01 · EN1-CWT-01 → EN2-CWT-01',
     blurb:'Nouns, verbs, adjectives, adverbs, plus comparative and superlative forms.',
-    subs:l=>l>=2?['noun','verb','adj','adv','desc','comp','super']:l>=1?['noun','verb','adj','desc','comp','super']:['noun','verb','adj','desc'],
+    subs:l=>l>=2?['noun','verb','adj','adv','adv','desc','comp','super']:l>=1?['noun','verb','adj','adv','desc','comp','super']:['noun','verb','adj','desc'],
     gen(H,l,sub){
       if(sub==='comp'||sub==='super'){const [base,cmp,sup]=pickL(CMP,l,3);const a=sub==='comp'?cmp:sup;const ask=sub==='comp'?`Which word is the <b>comparative</b> of “${base}”?`:`Which word is the <b>superlative</b> of “${base}”?`;
         const d=sub==='comp'?uniq([sup,base,base+'est',base+'er']).filter(x=>x!==a):uniq([cmp,base,base+'er',base+'est']).filter(x=>x!==a);
@@ -1259,7 +1259,7 @@ const ENE=(function(){
     ['Dad said, “Bring your jumper.”','Dad said “Bring your jumper.”','Dad said, “bring your jumper.”','Dad said, “Bring your jumper”.']];
   const punct={id:'punct',title:'Capitals and Full Stops',icon:'✏️',dedupByText:true,code:'EN1-CWT-01 · EN2-CWT-01',
     blurb:'Capitals, end marks, and Year 3 stretch: commas in lists and speech marks.',
-    subs:l=>l>=2?['end','cap','correct','list','speech']:['end','end','cap','correct'],
+    subs:l=>l>=2?['end','cap','cap','correct','list','speech','speech']:['end','end','cap','cap','correct','speech'],
     gen(H,l,sub){
       if(sub==='list'){const row=pick(LISTQ);const [right,...d]=row;
         return M(Object.assign({sub,prompt:'Which sentence uses <b>commas in a list</b> correctly?',vis:'',
@@ -1267,7 +1267,7 @@ const ENE=(function(){
           explain:J([`<b>${right}</b>`,`Use commas to separate the things in the list.`]),why:'Commas separate the items in a list of three or more.'},opts(right,d,{cls:'sent'})),{type:'list'});}
       if(sub==='speech'){const row=pick(SPEEQ);const [right,...d]=row;
         return M(Object.assign({sub,prompt:'Which sentence uses <b>speech marks</b> correctly?',vis:'',
-          hint:'Speech marks go around the exact words a person says.',hint2:'A comma often comes just before the spoken words begin.',
+          hint:'4-step speech check: (1) Speech marks hug only the spoken words. (2) Comma after said/asked. (3) Capital for the first spoken word.',hint2:'(4) The end mark (. ? or !) MUST stay INSIDE the closing speech mark, like “Hello!”',
           explain:J([`<b>${right}</b>`,`The marks wrap only the spoken words.`]),why:'Speech marks wrap the exact words that were spoken.'},opts(right,d,{cls:'sent'})),{type:'speech'});}
       if(sub==='cap'){const [s,kind]=pick(CAPS);const m=s.match(/\{(\w+)\}/)[1];const shown=s.replace(/\{(\w+)\}/,'$1');const ws=shown.replace(/[.]/g,'').split(' ').slice(1).filter(w=>w!==m&&w.length>1);
         const a=m;const d=shuffle(uniq(ws)).slice(0,3);const why={name:'is a person’s or pet’s name',day:'is a day of the week',month:'is a month',place:'is the name of a place',i:'means “I”, which is always a capital'}[kind];
@@ -1517,11 +1517,11 @@ const ENE=(function(){
   ];
   const comp={id:'comp',title:'Reading Detective',icon:'📖',dedupByText:true,code:'EN1-RECOM-01 → EN2-RECOM-01',
     blurb:'Reading short stories and facts: literal questions, inference from clues, and vocabulary in context.',
-    subs:l=>l>=2?['infer','infer','vocab','literal']:['literal','infer'],
+    subs:l=>l>=2?['infer','infer','infer','vocab','literal']:['literal','infer','infer'],
     gen(H,l,sub){const stretch=Math.min(3,l+(l>=1?1:0));const floor=l>=3?3:(l>=1?2:0);const ps=P.filter(p=>p.lv<=stretch);const prefer=ps.filter(p=>p.lv>=floor);const pool=prefer.length?prefer:ps;for(let t=0;t<40;t++){const p=pick(pool);const qs=p.q.filter(x=>x[0]===sub);if(!qs.length)continue;const [k,qq,a,d]=pick(qs);
         return M(Object.assign({sub,prompt:qq,vis:`<div class="passage"><b>${p.t}</b><p>${p.x}</p></div>`,
-          hint:k==='literal'?'The answer is written in the story. Find the sentence that tells you.':k==='vocab'?'Read the sentence around the word. Which meaning fits best?':'The answer is not written exactly. Use clues from the story.',
-          hint2:k==='literal'?'Look for a key word from the question in the story.':k==='vocab'?'Swap each choice into the sentence. Which one still makes sense?':'Think about what the clues show. What would you feel or do?',
+          hint:k==='literal'?'The answer is written in the story. Find the sentence that tells you.':k==='vocab'?'Read the sentence around the word. Which meaning fits best?':'Answer the “why” or “how”: look for the reason or goal behind what happened, not just a nearby detail.',
+          hint2:k==='literal'?'Look for a key word from the question in the story.':k==='vocab'?'Swap each choice into the sentence. Which one still makes sense?':'Don’t just pick a matching word from the story. Ask: what caused this, or what was the character trying to do?',
           explain:J([k==='literal'?'This is a “right there” question: the answer is in the text.':k==='vocab'?'Use the words around it to work out the meaning.':'This is a “think and search” question: put the clues together.',`Answer: <b>${a}</b>`]),
           why:k==='literal'?`The story tells us: ${a}.`:k==='vocab'?`In this story, that word means: ${a}.`:`The clues in the story point to: ${a}.`},opts(a,d,{cls:'sent'})),{type:'comp',k});}
       throw new Error('comp');},
@@ -1563,7 +1563,7 @@ const CFG_ENE={player:'ethan',name:'Ethan',theme:'ethan',year:'upper Year 3 → 
   /* split speech: [part 1, part 2, speaker, verb, level] */
   const SPLIT=[['When we get home','you can have a snack','Mum','said',7],['If it stops raining','we will go to the park','Dad','said',7],['After lunch','we are going to the library','Ms Rossi','explained',7],
     ['Before you leave','please pack up your desk','the teacher','said',7],['When the bell rings','line up at the door','Mr Patel','said',7],['If you look closely','you can see a tiny frog','Grandpa','whispered',7]];
-  const punct={subs:l=>l>=7?['speech','speechgap','split','speechq']:['speech','speechgap','speechq','list'],
+  const punct={subs:l=>l>=7?['speech','speech','speechgap','split','speechq']:['speech','speech','speechgap','speechq','list'],
     gen(H,l,sub){
       if(sub==='speech'){const r=L(SPK,l,4),after=chance(0.55),f=speechForms(r,after);
         return Q({sub,prompt:'Which sentence uses <b>speech marks</b> and punctuation correctly?',vis:'',hint:'Speech marks go around the exact words. The punctuation of the spoken words stays inside the closing mark.',
@@ -1639,11 +1639,11 @@ const CFG_ENE={player:'ethan',name:'Ethan',theme:'ethan',year:'upper Year 3 → 
     ['The rusty gate at the end of the lane creaked.','The rusty gate at the end of the lane','gate',7]];
   const NGB=[['the dog','the scruffy dog','the scruffy dog with a muddy tail','dog'],['a house','a tiny house','a tiny house on the hill','house'],['the girl','the brave girl','the brave girl in the red raincoat','girl'],
     ['a ship','a huge ship','a huge rusty ship in the harbour','ship'],['the lizard','the spiky lizard','the spiky lizard on the warm rock','lizard']];
-  const wordclass={subs:l=>l>=7?['adv','advtype','advmake','comp','super','ngroup','ngmain','ngbuild']:['adv','advtype','advmake','comp','super','ngroup'],
+  const wordclass={subs:l=>l>=7?['adv','adv','advtype','advmake','comp','super','ngroup','ngmain','ngbuild']:['adv','adv','advtype','advmake','comp','super','ngroup'],
     gen(H,l,sub){
       if(sub==='adv'||sub==='advtype'){const [s,t]=L(ADV,l,2);const a=s.match(/\{(\w+)\}/)[1];const shown=s.replace(/\{(\w+)\}/,'$1');
         if(sub==='adv'){const ws=uniq(shown.replace(/[.,]/g,'').split(' ').filter(w=>w.toLowerCase()!==a.toLowerCase()&&!/^(the|a|an|to|in|at|we|he|she|will|her)$/i.test(w)));
-          return Q({sub,prompt:'Which word is the <b>adverb</b>?',vis:sent(shown),hint:'An adverb tells more about the verb: how, when, where or how often.',hint2:'Find the verb first, then ask: how? when? where? how often?',
+          return Q({sub,prompt:'Which word is the <b>adverb</b>?',vis:sent(shown),hint:'Find the doing word (verb) first. Then ask: HOW, WHEN or WHERE did that action happen?',hint2:'An adverb describes the action (often ends in -ly). An adjective describes a thing — don’t mix them up!',
             explain:J([`<b>${a}</b> tells us ${t} it happened.`,'So it is an adverb.']),why:`“${a}” is an adverb: it tells ${t}.`},opts(a,pad(shuffle(ws).slice(0,3),['jumped','happy','table','bright','garden'].filter(x=>x!==a)),{cls:'txt'}),{type:'adv'});}
         const types=['how','when','where','how often'];
         return Q({sub,prompt:`In this sentence, the adverb <b>${a}</b> tells us …`,vis:sent(shown.replace(a,`<u>${a}</u>`)),hint:'Ask how? when? where? how often? Which question does it answer?',hint2:'Time words (soon, yesterday) tell when. Place words (outside, there) tell where. often/never tell how often.',
@@ -5451,5 +5451,6 @@ try{flushOutbox('load');}catch(e){}
 <script src="../../shared/easter.js?v=preview1" defer></script>
 <script src="../../shared/streak.js?v=preview1" defer></script>
 <script src="../../shared/lesson-tools.js?v=preview1" defer></script>
+<script src="../../shared/keyboard-answers.js?v=preview1"></script>
 </body>
 </html>

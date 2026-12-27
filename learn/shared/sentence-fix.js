@@ -19,11 +19,11 @@
         { mode: 'cap_end', original: 'look at that giant plane', display: 'Look at that giant plane!', accepted: ['Look at that giant plane!', 'Look at that giant plane.'], hint: 'Start with a capital L.', hint2: 'Use an exclamation mark or full stop.' },
         { mode: 'cap_end', original: 'can we go to the beach today', display: 'Can we go to the beach today?', accepted: ['Can we go to the beach today?'], hint: 'Start with a capital C.', hint2: 'Use a question mark.' },
         // speech
-        { mode: 'speech', original: 'mum said "come inside"', display: 'Mum said, "Come inside."', accepted: ['Mum said, "Come inside."', 'Mum said "Come inside."'], hint: 'Capitalise Mum and Come.', hint2: 'Put a full stop inside the speech marks.' },
+        { mode: 'speech', original: 'mum said "come inside"', display: 'Mum said, "Come inside."', accepted: ['Mum said, "Come inside."', 'Mum said "Come inside."'], hint: '4-step speech check: (1) Capital at the start, (2) comma after said, (3) capital for the first spoken word.', hint2: '(4) Put the full stop INSIDE the closing speech mark, like "Hello."' },
         { mode: 'speech', original: 'dad yelled "watch out"', display: 'Dad yelled, "Watch out!"', accepted: ['Dad yelled, "Watch out!"', 'Dad yelled "Watch out!"'], hint: 'Capitalise Dad and Watch.', hint2: 'Use an exclamation mark inside the speech marks.' },
         { mode: 'speech', original: 'the teacher asked "who is ready"', display: 'The teacher asked, "Who is ready?"', accepted: ['The teacher asked, "Who is ready?"', 'The teacher asked "Who is ready?"'], hint: 'Capitalise The and Who.', hint2: 'Use a question mark inside the speech marks.' },
-        { mode: 'speech', original: 'tom said "i am hungry"', display: 'Tom said, "I am hungry."', accepted: ['Tom said, "I am hungry."', 'Tom said "I am hungry."'], hint: 'Capitalise Tom and I.', hint2: 'Add a full stop.' },
-        { mode: 'speech', original: 'she whispered "be quiet"', display: 'She whispered, "Be quiet."', accepted: ['She whispered, "Be quiet."', 'She whispered "Be quiet."'], hint: 'Capitalise She and Be.', hint2: 'Add a full stop.' },
+        { mode: 'speech', original: 'tom said "i am hungry"', display: 'Tom said, "I am hungry."', accepted: ['Tom said, "I am hungry."', 'Tom said "I am hungry."'], hint: '4-step speech check: (1) Capital at the start, (2) comma after said, (3) capital for the first spoken word.', hint2: '(4) Put the full stop INSIDE the closing speech mark, like "Hello."' },
+        { mode: 'speech', original: 'she whispered "be quiet"', display: 'She whispered, "Be quiet."', accepted: ['She whispered, "Be quiet."', 'She whispered "Be quiet."'], hint: '4-step speech check: (1) Capital at the start, (2) comma after whispered, (3) capital for the first spoken word.', hint2: '(4) Don’t forget the full stop INSIDE the closing speech mark, like "Hello."' },
         { mode: 'speech', original: 'the boy shouted "help me"', display: 'The boy shouted, "Help me!"', accepted: ['The boy shouted, "Help me!"', 'The boy shouted "Help me!"'], hint: 'Capitalise The and Help.', hint2: 'Use an exclamation mark.' },
         { mode: 'speech', original: '"it is raining" said amy', display: '"It is raining," said Amy.', accepted: ['"It is raining," said Amy.', '"It is raining" said Amy.'], hint: 'Capitalise It and Amy.', hint2: 'Put a comma or full stop after raining.' },
         { mode: 'speech', original: '"where is my bag" asked leo', display: '"Where is my bag?" asked Leo.', accepted: ['"Where is my bag?" asked Leo.'], hint: 'Capitalise Where and Leo.', hint2: 'Put a question mark inside the speech marks.' },
@@ -158,12 +158,22 @@
         
         const n = Math.max(3, Math.min(5, count));
         const selected = [];
-        const pool = [...bank];
-
-        for (let i = 0; i < n; i++) {
-            if (pool.length === 0) break;
-            const idx = Math.floor(rng() * pool.length);
-            const item = pool.splice(idx, 1)[0];
+        const isEthan = child.toLowerCase() === 'ethan';
+        const priorityPool = isEthan ? bank.filter(it => it.mode === 'speech' || it.mode === 'cap_end') : [];
+        const otherPool = isEthan ? bank.filter(it => it.mode !== 'speech' && it.mode !== 'cap_end') : [...bank];
+        const chosen = [];
+        const wantPriority = isEthan ? Math.min(2, n, priorityPool.length) : 0;
+        for (let i = 0; i < wantPriority; i++) {
+            const idx = Math.floor(rng() * priorityPool.length);
+            chosen.push(priorityPool.splice(idx, 1)[0]);
+        }
+        const restPool = [...priorityPool, ...otherPool];
+        while (chosen.length < n && restPool.length > 0) {
+            const idx = Math.floor(rng() * restPool.length);
+            chosen.push(restPool.splice(idx, 1)[0]);
+        }
+        for (let i = 0; i < chosen.length; i++) {
+            const item = chosen[i];
             
             const q = {
                 kind: 'text',

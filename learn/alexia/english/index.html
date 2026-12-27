@@ -1310,11 +1310,11 @@ const EN=(function(){
     ['The old floorboards groaned under our feet.','Personification'],['Don’t beat about the bush.','Idiom']];
   const figurative={id:'figurative',title:'Similes & Metaphors',icon:'🎨',dedupByText:true,code:'EN2-UARL-01 · EN2-VOCAB-01 → EN3',
     blurb:'Figurative language: similes, metaphors, personification and idioms, and what they really mean.',
-    subs:l=>l>=2?['meaning','device','kind','complete']:['kind','meaning','complete','kind'],
+    subs:l=>l>=2?['device','device','meaning','kind','complete']:['kind','device','meaning','complete'],
 
     gen(H,l,sub){
       if(sub==='device'){const [sen,k]=H.pick(DEV);const labs=['Simile','Metaphor','Personification','Idiom'];
-        return M(Object.assign({sub,prompt:'What kind of figurative language is this?',vis:sent(sen),hint:'3-step check: (1) Uses “like” or “as”? → Simile. (2) Gives a non-human thing a human action/feeling? → Personification. (3) Says one thing IS another → Metaphor, OR is it a fixed everyday saying → Idiom.',hint2:'Metaphor vs Idiom: a metaphor directly compares two things (“the classroom was a zoo”); an idiom is a well-known saying whose words do not literally match its meaning (“spill the beans”).',
+        return M(Object.assign({sub,prompt:'What kind of figurative language is this?',vis:sent(sen),hint:'4-way check: (1) Uses “like” or “as”? → Simile. (2) A non-human thing (like wind or a clock) doing a human action/feeling? → Personification. (3) A common saying whose words don’t mean what they literally say? → Idiom. (4) Says one thing IS another? → Metaphor.',hint2:'Idiom vs Personification: Personification MUST have a non-human thing acting like a person (“the leaves danced”). An Idiom is a fixed everyday saying (“piece of cake”, “spill the beans”) — NOT Personification! A Metaphor says one thing IS another (“the snow is a white blanket”).',
           explain:J(['A <b>simile</b> compares using like or as. A <b>metaphor</b> says one thing is another.','<b>Personification</b> gives human actions or feelings to something non-human. An <b>idiom</b> is a saying that does not mean exactly what the words say.',`“${sen}” → <b>${k}</b>.`])},H.fixedOpts(labs,labs.indexOf(k),'txt')),{type:'device'});}
       if(sub==='meaning'){const [s,a,d]=pickL(H,FMEAN,l,3);
         return M(Object.assign({sub,prompt:'What does this sentence really mean?',vis:sent(s),hint:'It is not meant literally. What picture is the writer trying to give you?',
@@ -5384,5 +5384,6 @@ try{flushOutbox('load');}catch(e){}
 <script src="../../shared/easter.js?v=preview1" defer></script>
 <script src="../../shared/streak.js?v=preview1" defer></script>
 <script src="../../shared/lesson-tools.js?v=preview1" defer></script>
+<script src="../../shared/keyboard-answers.js?v=preview1"></script>
 </body>
 </html>

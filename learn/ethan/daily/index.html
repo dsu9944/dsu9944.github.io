@@ -964,7 +964,7 @@ const TOPICS_E=[
  example(){return {html:`${big('47 + 25 = ?')}${jumpSVG(47,[20,5])}<p>Jump the tens first: 47 + 20 = 67. Then the ones: 67 + 5 = <b>72</b>.</p>`};}},
 
 {id:'placeval',title:'Place Value',icon:'🔢',code:'MA1-RWN-01/02 → MA2-RN-01',blurb:'Hundreds, tens and ones, then thousands.',
- subs:l=>['mab','value','expand','more'],
+ subs:l=>['mab','mab','value','expand','more'],
  gen(H,l,sub){const N=()=>l===0?rnd(102,399):l===1?rnd(105,799):l===2?rnd(1020,4999):rnd(2100,8999);
   if(sub==='mab'){
     const comma=n=>{n=String(n);return n.length>3?n.slice(0,-3)+','+n.slice(-3):n;};
@@ -985,8 +985,8 @@ const TOPICS_E=[
       const p=std({zero:kind==='zero'||(l>=1&&chance(0.3))});
       const missing=!p.h||!p.t||!p.o;
       return Object.assign({sub,mabKind:kind,prompt:'What number do the blocks show?',vis:vis(p.th,p.h,p.t,p.o),
-        hint:`The big cubes are worth one thousand each. Count them: there are ${p.th}.`,
-        hint2:missing?'If a kind of block is missing, write 0 in that place. Then write thousands, hundreds, tens and ones.':'Count the flats by 100s, the longs by 10s and the little cubes by 1s. Then write all four places.',
+        hint:`1. Count left to right: ${p.th} big thousand-cube${p.th===1?'':'s'} (${p.th*1000}). 2. Now count hundreds, tens, then ones.`,
+        hint2:missing?'Write all 4 places (Th H T O). If a kind of block is missing (like no ones or no tens), put 0 in that spot — don\'t drop it!':'Count flats (100s), longs (10s) and little cubes (1s). Write all 4 places in order: Th H T O.',
         explain:`${words(p.th,p.h,p.t,p.o)} = <b>${comma(p.n)}</b>.`},num(p.n));
     }
     if(kind==='nonstd'){
@@ -1150,7 +1150,7 @@ const TOPICS_E=[
  example(){return {html:`${rulerSVG(6,{start:2,max:10})}<p>The pencil starts at 2 and ends at 8. Its length is 8 − 2 = <b>6 cm</b>. Always check where the object starts!</p>`};}},
 
 {id:'shapes',title:'Shapes, Objects & Maps',icon:'🔷',code:'MA1-2DS-01 · MA1-3DS-01 · MA1-GM-01 → MA2-GM-01',blurb:'2D shapes, 3D objects, grid maps and turns.',
- subs:l=>l>=1?['2d','3d','map','turn']:['2d','3d','map'],
+ subs:l=>l>=1?['2d','3d','map','turn','turn']:['2d','3d','map','turn'],
  gen(H,l,sub){
   if(sub==='2d'){const n=pick([3,4,5,6,8]);const nm={3:'triangle',4:'quadrilateral',5:'pentagon',6:'hexagon',8:'octagon'};
     if(chance(0.5))return Object.assign({sub,prompt:'What is the name of this shape?',vis:polySVG(n),hint:'Count the straight sides.',hint2:'3 triangle, 4 quadrilateral, 5 pentagon, 6 hexagon, 8 octagon.',explain:`It has ${n} sides, so it is a <b>${nm[n]}</b>.`},opts(nm[n],shuffle(Object.values(nm).filter(x=>x!==nm[n])),{cls:'txt'}));
@@ -1161,8 +1161,8 @@ const TOPICS_E=[
   if(sub==='map'){const icons=shuffle(['🌳','🏠','🏫','🛝','⛲','🐶']).slice(0,4);const cells=shuffle(range(16)).slice(0,4).map(c=>({x:c%4,y:Math.floor(c/4)}));const P=icons.map((ic,i)=>Object.assign({icon:ic},cells[i]));const t=rnd(0,3),ref=p=>'ABCD'[p.x]+(p.y+1);
     if(chance(0.5))return Object.assign({sub,prompt:`What is at <b>${ref(P[t])}</b>?`,vis:mapSVG(4,4,P),hint:`Find ${ref(P[t])[0]} along the bottom. Go up to ${ref(P[t])[1]}.`,hint2:'One finger on the letter, one on the number. Slide them to meet.',explain:`At ${ref(P[t])} there is <b>${P[t].icon}</b>.`},fixedOpts(icons,t,'opts'));
     return Object.assign({sub,prompt:`Where is the ${P[t].icon}?`,vis:mapSVG(4,4,P),hint:`Find the ${P[t].icon}. Read the letter below it, then the number beside it.`,hint2:`Letter first, then number, like ${ref(P[t])==='B3'?'C2':'B3'}.`,explain:`The ${P[t].icon} is at <b>${ref(P[t])}</b>.`},opts(ref(P[t]),[ 'ABCD'[(P[t].x+1)%4]+(P[t].y+1),'ABCD'[P[t].x]+((P[t].y+1)%4+1),'ABCD'[P[t].y%4]+(P[t].x+1),'ABCD'[(P[t].x+2)%4]+((P[t].y+2)%4+1)],{cls:'txt'}));}
-  const D4=['north','east','south','west'];const f=rnd(0,3),q=pick(l>=2?[1,2,3]:[1,2]),cw=chance(0.5);const e=(f+(cw?q:-q)+8)%4;const turn={1:'a quarter turn',2:'a half turn',3:'three-quarter turn'}[q];
-  return Object.assign({sub:'turn',prompt:`${NAME} faces <b>${D4[f]}</b>. He makes ${turn} ${cw?'clockwise':'anticlockwise'}. Which way does he face now?`,vis:`<div class="compass">N<br>W ✛ E<br>S</div>`,hint:'Clockwise goes N → E → S → W. A quarter turn is one step.',hint2:`Start at ${D4[f]}. Move ${q} step${q>1?'s':''} ${cw?'clockwise':'anticlockwise'}.`,explain:`${D4[f]} → ${q} step${q>1?'s':''} ${cw?'clockwise':'anticlockwise'} → <b>${D4[e]}</b>`},fixedOpts(D4,e,'txt'));},
+  const D4=['north','east','south','west'];const f=rnd(0,3),q=pick(l>=2?[1,2,3]:[1,2]),cw=chance(0.5);const e=(f+(cw?q:-q)+8)%4;const turn={1:'a quarter turn',2:'a half turn',3:'a three-quarter turn'}[q];
+  return Object.assign({sub:'turn',prompt:`${NAME} faces <b>${D4[f]}</b>. He makes ${turn} ${cw?'clockwise':'anticlockwise'}. Which way does he face now?`,vis:`<div class="compass">N<br>W ✛ E<br>S</div>`,hint:`1. Start at ${D4[f]}. 2. ${cw?'Clockwise follows a clock: N → E → S → W.':'Anticlockwise goes backwards: N → W → S → E.'}`,hint2:`A quarter turn is 1 step. Move ${q} step${q>1?'s':''} ${cw?'clockwise':'anticlockwise'} from ${D4[f]}.`,explain:`${D4[f]} → ${q} step${q>1?'s':''} ${cw?'clockwise':'anticlockwise'} → <b>${D4[e]}</b>`},fixedOpts(D4,e,'txt'));},
  example(){return {html:`<div class="row" style="justify-content:center">${polySVG(6,{size:120})}${solidSVG('cylinder',{size:120})}</div><p>A <b>hexagon</b> is a flat (2D) shape with 6 sides and 6 corners. A <b>cylinder</b> is a 3D object: 2 flat circle faces and a curved surface, so it can roll.</p>`};}},
 
 {id:'chance',title:'Chance',icon:'🎲',code:'MA1-CHAN-01 → MA2-CHAN-01',blurb:'Certain, likely, unlikely, impossible.',
@@ -1200,7 +1200,7 @@ const CFG_E={player:'ethan',name:'Ethan',theme:'ethan',year:'Year 2 → Year 3',
    if(sub==='sub'){let a=N(),b=M();if(b>a)[a,b]=[b,a];return Object.assign({prompt:`${a} − ${b} = ?`,hint:`Start with the ones. If the top digit is smaller, trade 1 from the next column.`,hint2:`Check: ${b} + your answer should make ${a}.`,explain:`${a} − ${b} = <b>${a-b}</b> (check: ${b} + ${a-b} = ${a})`},num(a-b));}
    if(sub==='missing'){const a=N(),b=M();return Object.assign({prompt:`${a} + ? = ${a+b}`,hint:`Work out ${a+b} − ${a}.`,explain:`${a+b} − ${a} = <b>${b}</b>`},num(b));}
    const a=N(),b=M(),lo=Math.min(a,b),hi=Math.max(a,b);return Object.assign({prompt:`<span class="story">📚 The library had ${hi} books. ${H.NAME}'s class borrowed ${lo}. How many are left?</span>`,hint:`Left means take away: ${hi} − ${lo}.`,explain:`${hi} − ${lo} = <b>${hi-lo}</b>`},num(hi-lo));}},
- placeval:{subs:l=>l>=7?['value','expand','more','round']:['value','expand','more','round','mab'],
+ placeval:{subs:l=>l>=7?['value','expand','more','round']:['mab','mab','value','expand','more','round'],
   gen(H,l,sub){const {rnd,num,opts,pick}=H;const n=l>=7?rnd(10200,98999):rnd(1020,9999);const s=String(n),fmt=x=>String(x).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
    if(sub==='value'){const i=rnd(0,s.length-2),d=+s[i];if(!d)return null;const v=d*10**(s.length-1-i);return Object.assign({prompt:`What is the value of the ${d} in ${fmt(n)}?`,hint:`Count the places from the right: ones, tens, hundreds, thousands${s.length>4?', ten thousands':''}.`,explain:`The ${d} is in the ${['ones','tens','hundreds','thousands','ten thousands'][s.length-1-i]} place, so it is worth <b>${fmt(v)}</b>.`},opts(fmt(v),[fmt(d),fmt(v/10||d*10),fmt(v*10)]));}
    if(sub==='expand'){const parts=[...s].map((d,i)=>+d*10**(s.length-1-i)).filter(x=>x);return Object.assign({prompt:`${parts.map(fmt).join(' + ')} = ?`,hint:`Write each part in its own place. Use 0 for an empty place.`,explain:`<b>${fmt(n)}</b>`},num(n,{len:6}));}
@@ -4876,6 +4876,7 @@ try{flushOutbox('load');}catch(e){}
 <script src="../../shared/easter.js?v=preview1" defer></script>
 <script src="../../shared/streak.js?v=preview1" defer></script>
 <script src="../../shared/times-warmup.js?v=preview1"></script>
+<script src="../../shared/keyboard-answers.js?v=preview1"></script>
 <script src="../../shared/lesson-tools.js?v=preview1" defer></script>
 </body>
 </html>
