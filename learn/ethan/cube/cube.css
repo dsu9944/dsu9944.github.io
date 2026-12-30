@@ -526,3 +526,12 @@ body.sheet-open #algPlayerPanel{max-height:min(92vh,820px)}
 #bodyScanGate .row{display:flex}
 #bodyScanGate #bodyScanDone.hidden{display:none!important}
 #bodyScanGate .btn.huge{min-height:52px;font-size:18px;padding:12px 22px}
+
+/* preview 30 Dec: turning vs pauses line, metronome controls */
+.turn-pause-line{font-size:13px;color:var(--muted);margin:4px 0 8px}
+.metro-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+.metro-speeds{display:flex;gap:6px;flex:1 1 auto}
+.metro-lab{font-size:13px;color:var(--muted);font-weight:600}
+.metro-btn{min-height:44px;min-width:44px;padding:6px 12px;font-size:14px}
+.metro-btn.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.metro-sound-btn{min-height:44px;padding:6px 12px;font-size:14px}

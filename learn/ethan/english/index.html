@@ -2492,6 +2492,7 @@ function shortenForMini(R){
 }
 function startMiniLesson(){
   if(needsBodyScanGate()){renderBodyScanGate();return;}
+  if(window.KidsHubCalWarm&&KidsHubCalWarm.shouldRun()){KidsHubCalWarm.start(function(){startMiniLesson();});return;}
   freezeOffsetForDate(TODAY);
   if(S.miniRun && S.miniRun.date===TODAY && !S.miniRun.finished){
     if(S.run && S.run.date===TODAY && !S.run.finished && !S.run.mini) S.fullRun=S.run;
@@ -2508,6 +2509,7 @@ function startMiniLesson(){
 
 function startLesson(extra){
   if(needsBodyScanGate()){renderBodyScanGate();return;}
+  if(!extra&&window.KidsHubCalWarm&&KidsHubCalWarm.shouldRun()){KidsHubCalWarm.start(function(){startLesson(extra);});return;}
   if(!extra&&S.run&&S.run.mini){if(S.run.date===TODAY&&!S.run.finished)S.miniRun=S.run;S.run=(S.fullRun&&S.fullRun.date===TODAY&&!S.fullRun.finished)?S.fullRun:null;}
   if(!extra&&S.run&&S.run.date===TODAY&&!S.run.finished){freezeOffsetForDate(TODAY);RUN=initRun(S.run);syncRunCursor(RUN);}
   else{freezeOffsetForDate(TODAY);const variant=extra?((S.days[TODAY]&&S.days[TODAY].extra)||0)+1:0;const p=lessonPlan(TODAY,variant);
@@ -5451,6 +5453,7 @@ try{flushOutbox('load');}catch(e){}
 <script src="../../shared/easter.js?v=preview1" defer></script>
 <script src="../../shared/streak.js?v=preview1" defer></script>
 <script src="../../shared/lesson-tools.js?v=preview1" defer></script>
+<script src="../../shared/calendar-warmup.js?v=preview1"></script>
 <script src="../../shared/keyboard-answers.js?v=preview1"></script>
 </body>
 </html>

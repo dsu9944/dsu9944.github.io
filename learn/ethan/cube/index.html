@@ -140,7 +140,7 @@ window.addEventListener("unhandledrejection",function(e){
 
   <section class="view" id="lessonsPanel" hidden>
     <h2>Lessons</h2>
-    <p class="muted">Short videos for each skill. Tap one to watch here, or open it on YouTube.</p>
+    <p class="muted">Short videos for each skill. Tap a video to watch it here.</p>
     <div id="lessonList"></div>
     <div id="lessonEmbed" hidden></div>
   </section>
@@ -235,7 +235,7 @@ window.addEventListener("unhandledrejection",function(e){
 <div id="cele" class="hidden"><div class="pop">
   <h2 id="celeText">New personal best!</h2>
   <p>That was a flyer.</p>
-  <button class="btn big" type="button" onclick="document.getElementById('cele').classList.add('hidden')">Nice!</button>
+  <button class="btn big" id="celeBtn" type="button">Nice!</button>
 </div></div>
 
 <div id="macModal" class="modal hidden"><div class="box">
