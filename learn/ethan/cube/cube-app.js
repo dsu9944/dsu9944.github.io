@@ -8,6 +8,55 @@ const app = E.createApp();
 window.CUBE = app;
 
 const THEME_KEY="kidsHub.p.ethan.cube.theme";
+const METRO_KEY="kidsHub.p.ethan.cube.metro";
+let metroBpm=60;
+let metroSound=true;
+try{
+  const savedMetro=JSON.parse(localStorage.getItem(METRO_KEY)||"{}");
+  if(savedMetro.bpm&&[50,60,75,90].includes(Number(savedMetro.bpm)))metroBpm=Number(savedMetro.bpm);
+  if(typeof savedMetro.sound==="boolean")metroSound=savedMetro.sound;
+}catch(e){}
+function saveMetroState(){
+  try{localStorage.setItem(METRO_KEY,JSON.stringify({bpm:metroBpm,sound:metroSound}));}catch(e){}
+}
+let metroAudioCtx=null, metroTimer=null, metroRunning=false;
+function metroAudio(){
+  try{
+    const AudioCtx=window.AudioContext||window.webkitAudioContext;
+    if(!AudioCtx)return null;
+    if(!metroAudioCtx)metroAudioCtx=new AudioCtx();
+    if(metroAudioCtx.state==="suspended"&&metroAudioCtx.resume)metroAudioCtx.resume().catch(()=>{});
+    return metroAudioCtx;
+  }catch(e){return null;}
+}
+function unlockMetroAudio(){metroAudio();}
+function playMetroClick(){
+  if(!metroSound||!metroRunning)return;
+  try{
+    const ctx=metroAudio();
+    if(!ctx||ctx.state==="suspended")return;
+    const osc=metroAudioCtx.createOscillator();
+    const gain=metroAudioCtx.createGain();
+    osc.type="sine";
+    osc.frequency.setValueAtTime(800,metroAudioCtx.currentTime);
+    gain.gain.setValueAtTime(0.08,metroAudioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001,metroAudioCtx.currentTime+0.04);
+    osc.connect(gain);
+    gain.connect(metroAudioCtx.destination);
+    osc.start();
+    osc.stop(metroAudioCtx.currentTime+0.04);
+  }catch(e){}
+}
+function startMetroBeat(){
+  if(metroTimer){clearInterval(metroTimer);metroTimer=null;}
+  metroRunning=true;
+  playMetroClick();
+  metroTimer=setInterval(playMetroClick,(60/metroBpm)*1000);
+}
+function stopMetroBeat(){
+  metroRunning=false;
+  if(metroTimer){clearInterval(metroTimer);metroTimer=null;}
+}
 function loadTheme(){try{return localStorage.getItem(THEME_KEY)==="light"?"light":"dark";}catch(e){return "dark";}}
 function applyTheme(name){
   const theme=name==="light"?"light":"dark";
@@ -47,6 +96,7 @@ function setView(name){
   if(lb)lb.setAttribute("aria-pressed",currentView==="lessons"?"true":"false");
   if(currentView==="lessons")fillLessons();
   closeMenu();
+  try{if(app)render(app.get());}catch(e){}
 }
 
 const GAN_MODS = "https://esm.sh/gan-web-bluetooth@3.0.2";
@@ -1149,7 +1199,14 @@ function calloutHTML(v){
     return `<div class="callout done">Solved!</div>${splitsLine(v)}${sum}${next}`;
   }
   if(v.phase==="inspect"){
-    const s=Math.ceil((v.inspectLeft||0)/1000);
+    const used=v.inspectUsed||0;
+    if(used>17000){
+      return `${coachLine}<div class="callout fix">Inspection DNF</div><p class="callout-sub">Too long — this solve won't count.</p>`;
+    }
+    if(used>15000){
+      return `${coachLine}<div class="callout fix">Inspection +2</div><p class="callout-sub">+2 if you start now.</p>`;
+    }
+    const s=Math.ceil((15000-used)/1000);
     if(coachLine)return `${coachLine}<p class="callout-sub">Inspection ${s>0?s:0}. Your first turn starts the timer.</p>`;
     return `<div class="callout next">Scrambled! Inspection ${s>0?s:0}</div><p class="callout-sub">Look at the cube. Your first turn starts the timer.</p>`;
   }
@@ -1213,7 +1270,10 @@ function scrambleHTML(v){
 }
 function timerText(v){
   if(v.phase==="inspect"){
-    const s=Math.ceil((v.inspectLeft||0)/1000);
+    const used=v.inspectUsed||0;
+    if(used>17000)return "DNF";
+    if(used>15000)return "+2";
+    const s=Math.ceil((15000-used)/1000);
     return s>0?String(s):"0";
   }
   if(v.phase==="wait"||v.timerMode==="off")return "0.00";
@@ -1240,7 +1300,12 @@ function phaseHint(v){
     if(v.coach.tip)return v.coach.tip;
     if(v.coach.holdText&&v.coach.phase==="hold")return v.coach.holdText;
   }
-  if(v.phase==="inspect")return "Scrambled! Inspection — your first turn starts the timer."+(v.inspectLeft<3000?" Time's nearly up!":"");
+  if(v.phase==="inspect"){
+    const used=v.inspectUsed||0;
+    if(used>17000)return "Too long — this solve won't count.";
+    if(used>15000)return "+2 if you start now.";
+    return "Scrambled! Inspection — your first turn starts the timer."+(used>12000?" Time's nearly up!":"");
+  }
   if(v.phase==="ready")return "Scrambled! Start solving — the timer starts on your first turn.";
   if(v.phase==="running"){
     if((v.elapsed||0)>=180000)return "Cube finished? Tap My cube is solved.";
@@ -1540,9 +1605,14 @@ function reviewHTML(v){
   const total=Math.max(1,a.timeMs||stages.reduce((s,x)=>s+(x.ms||0),0));
   const drill=(a.weakness&&a.weakness.type)||a.drill||"";
   const sentence=a.feedback||rec.feedback||(a.tip&&a.tip.tip)||"";
+  const hasTrace=rec.source!=="manual"&&(rec.trace&&rec.trace.length>0);
+  const pauseMs=a.pauseMs||0;
+  const turningMs=Math.max(0,(a.timeMs||rec.ms||0)-pauseMs);
+  const splitLine=hasTrace?`<p class="turn-pause-line">Turning ${(turningMs/1000).toFixed(1)}s · Pauses ${(pauseMs/1000).toFixed(1)}s</p>`:"";
   return `<div class="review-compact">
     <div class="review-time">${E.formatTime(a.timeMs||rec.ms||0)}</div>
     <div class="stagebar">${stageBarHTML(stages,total)}</div>
+    ${splitLine}
     <p class="feedback">${sentence}</p>
     <div class="player-btns">
       <button class="btn" type="button" id="practiseThis" data-drill="${drill}" data-why="${(a.weakness&&a.weakness.why)||""}">Practise this</button>
@@ -1609,6 +1679,7 @@ function coachTabHTML(v){
       ${a.biggestLoss?`<p class="muted">Biggest time loss: ${a.biggestLoss.label||a.biggestLoss.kind} (${((a.biggestLoss.ms||0)/1000).toFixed(1)}s)</p>`:""}
       <p>${tip.tip||""}</p>
       ${tip.why?`<p class="why">Why this works: ${tip.why}</p>`:""}
+      ${rec.source!=="manual"&&(rec.trace&&rec.trace.length>0)?`<p class="turn-pause-line">Turning ${(Math.max(0,(a.timeMs||rec.ms||0)-(a.pauseMs||0))/1000).toFixed(1)}s · Pauses ${((a.pauseMs||0)/1000).toFixed(1)}s</p>`:""}
       <p class="muted">Moves ${a.moveCount||0} · ${a.tps||0} TPS · pauses ${a.pauseCount||0} (${((a.pauseMs||0)/1000).toFixed(1)}s)</p>
       ${tipWatchHTML(drill)}
       <div class="player-btns">
@@ -1706,7 +1777,14 @@ function coachPanelHTML(v){
   const timeLine=times.length?`<p class="times">${times.join(" · ")}</p>`:"";
   const stepNow=(v.timerMode==="step")?`<p class="times">Step time ${E.formatTime(v.stepElapsed||0)}</p>`:"";
   const showMe=(c.alg||c.holdAlg)?`<button class="btn" id="coachShowMe" type="button">Show me</button>`:"";
-  const metro=c.metronome?`<div class="metro" aria-hidden="true"><i></i></div>`:"";
+  const metroControls=c.metronome?`<div class="metro-controls">
+    <span class="metro-lab">Beat</span>
+    <div class="metro-speeds" role="group" aria-label="Beat speed">
+      ${[50,60,75,90].map(b=>`<button type="button" class="btn ghost metro-btn${metroBpm===b?" active":""}" id="metroBpm${b}" aria-pressed="${metroBpm===b}">${b}</button>`).join("")}
+    </div>
+    <button type="button" class="btn ghost metro-sound-btn" id="metroSoundToggle" aria-pressed="${metroSound}">${metroSound?"Sound on":"Sound off"}</button>
+  </div>`:"";
+  const metro=c.metronome?`<div class="metro" aria-hidden="true"><i style="animation-duration:${(60/metroBpm).toFixed(3)}s"></i></div>${metroControls}`:"";
   return `<h3>${c.title||"Coach"}</h3>${metro}
     ${c.caseName?`<p class="hold">${c.lead?c.lead+" ":""}${c.caseName}</p>`:""}
     ${hold}${tip}${showAlg}${oops}${guard}${stepNow}${timeLine}${sum}
@@ -1772,8 +1850,17 @@ function render(v){
   if(panel){
     const on=!!(v.coach&&v.coach.active&&v.phase!=="scrambling");
     panel.classList.toggle("hidden",!on);
-    if(on){panel.hidden=false;panel.removeAttribute("hidden");panel.innerHTML=coachPanelHTML(v);}
+    if(on){panel.hidden=false;panel.removeAttribute("hidden");const coachHtml=coachPanelHTML(v);const coachKey=coachHtml.replace(/Step time [^<]*/,"");
+      if(panel.__coachKey!==coachKey){panel.innerHTML=coachHtml;panel.__coachKey=coachKey;}
+      else{const st=coachHtml.match(/Step time [^<]*/);const stEl=st&&panel.querySelector("p.times");if(stEl&&stEl.textContent!==st[0]&&/^Step time /.test(stEl.textContent))stEl.textContent=st[0];}
+      panel.__coachHtml=coachHtml;}
     else{panel.hidden=true;panel.setAttribute("hidden","");panel.innerHTML="";}
+    const metroOn=on&&!!(v.coach&&v.coach.metronome)&&v.coach.phase!=="done"&&currentView==="practice"&&document.visibilityState!=="hidden";
+    if(metroOn){
+      if(!metroRunning)startMetroBeat();
+    }else if(metroRunning){
+      stopMetroBeat();
+    }
   }
   fillSidePanels(v);
   const startSol=$("#startSolveBtn");
@@ -1798,7 +1885,7 @@ function render(v){
   applyConnectButton(v);
 
   const cele=$("#cele");
-  show(cele,v.celebration==="pb");
+  show(cele,v.celebration==="pb"&&!v.celeDismissed);
   if(v.celebration==="pb"){
     const st=v.stats||{};
     setText("#celeText","New personal best! "+(st.pb?st.pb.text:""));
@@ -1964,6 +2051,12 @@ function bind(){
         }
       }
       else if(btn.id==="markWatched"){markVideoWatched(btn.getAttribute("data-vid")||"");render(app.get());}
+      else if(btn.id&&btn.id.startsWith("metroBpm")){
+        const speed=parseInt(btn.id.replace("metroBpm",""),10);
+        unlockMetroAudio();
+        if([50,60,75,90].includes(speed)){metroBpm=speed;saveMetroState();if(metroRunning)startMetroBeat();render(app.get());}
+      }
+      else if(btn.id==="metroSoundToggle"){unlockMetroAudio();metroSound=!metroSound;saveMetroState();render(app.get());}
       else if(btn.id==="playerClose"){stopAlgPlayer(true);}
     }catch(err){cubeDebug.lastError=String(err&&err.message||err||"session click");}
   }
@@ -1978,6 +2071,8 @@ function bind(){
     const id=e.target.getAttribute("data-id"),pen=e.target.getAttribute("data-pen");
     if(id&&pen)app.setPenalty(id,pen==="ok"?null:pen);
   });
+  const celeBtn=$("#celeBtn");
+  if(celeBtn)celeBtn.addEventListener("click",()=>{if(app.dismissCelebration)app.dismissCelebration();});
   $("#nextBtn").addEventListener("click",()=>{app.nextAfterStop();nextScramble();});
 
   const pad=$("#timerPad");
@@ -2059,6 +2154,7 @@ function init(){
   hookApp();
   syncTwistyApi();
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")requestFacelets();});
+  document.addEventListener("visibilitychange",()=>{try{render(app.get());}catch(e){}});
   window.addEventListener("focus",()=>requestFacelets());
   app.setIos(isIos());
   bind();

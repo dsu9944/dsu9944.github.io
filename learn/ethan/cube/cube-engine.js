@@ -1875,7 +1875,7 @@ function createApp(opts){
   let connected=false,battery=null,deviceName="",deviceMAC=S.mac||"";
   let inspectLeft=0,inspectTimer=null,inspectStartedAt=0;
   let run=null; /* current attempt */
-  let celebration=null,ios=false,lastSyncBody=null,lastError="";
+  let celebration=null,celeDismissed=false,ios=false,lastSyncBody=null,lastError="";
   let hold=null; /* manual stackmat hold */
   let lastSolveRec=null, nextAt=0;
   let calibCubies=null, resetNote="", resetLog=[], pendingResetConfirm=false;
@@ -2266,7 +2266,7 @@ function createApp(opts){
     const off=officialMs(rec);
     if(isFinite(off)&&(S.pb==null||off<S.pb))S.pb=off;
     const nowPb=bestSingle(S.solves);
-    celebration=null;
+    celebration=null;celeDismissed=false;
     if(rec.kind!=="drill"&&rec.penalty!=="DNF"&&isFinite(off)&&(!prevPb||off<prevPb.ms)){
       celebration="pb";
     }
@@ -2734,6 +2734,10 @@ function createApp(opts){
     resetReplanState();
     armAfterScramble();
   }
+  function dismissCelebration(){
+    celeDismissed=true;
+    emit();
+  }
   function proceedToNextScramble(){
     if(phase!=="stopped")return;
     nextAt=0;
@@ -3018,7 +3022,7 @@ function createApp(opts){
       cubies:cubiesFromFacelets(facelets),
       current:t.current,currentScramble:t.currentScramble,partial:t.partial,totalParts:t.totalParts,half:t.half,halfLabel:t.halfLabel,total:t.total,
       connected,battery,deviceName,deviceMAC:deviceMAC||S.mac||"",
-      inspectLeft,inspectOn:S.inspect!==false,
+      inspectLeft,inspectUsed:phase==="inspect"?(inspectStartedAt?Math.max(0,now()-inspectStartedAt):0):0,inspectOn:S.inspect!==false,
       running:phase==="running"&&!coachingActive()&&phase!=="wait",
       elapsed:elapsedNow(),
       stepElapsed:stepElapsed(),
@@ -3035,7 +3039,7 @@ function createApp(opts){
       locked:phase==="inspect"||phase==="ready"||phase==="running"||phase==="stopped",
       run,hold:hold&&{ready:!!hold.ready,held:now()-(hold.t0||0)},
       settings:settings(),stats:st,solves:S.solves.slice(),
-      session:sess,celebration,ios,lastSyncBody,lastError,
+      session:sess,celebration,celeDismissed,ios,lastSyncBody,lastError,
       kind:currentKind(),
       stages:stageFlags(facelets),
       svg:svgNet(facelets,260),
@@ -3056,7 +3060,7 @@ function createApp(opts){
     resultsSyncUrl,syncCubeSession,loadRaw,saveRaw,defState,
     on:fn=>{listeners.push(fn);return ()=>{const i=listeners.indexOf(fn);if(i>=0)listeners.splice(i,1);};},
     get:view,emit,save,
-    newScramble,setScramble,skipScramble,startSolveAnyway,proceedToNextScramble,tickNext,onMove,onFacelets,resetToSolved,markSolved,feedMove:onMove,feedFacelets:onFacelets,
+    dismissCelebration,newScramble,setScramble,skipScramble,startSolveAnyway,proceedToNextScramble,tickNext,onMove,onFacelets,resetToSolved,markSolved,feedMove:onMove,feedFacelets:onFacelets,
     whenPathReady,bumpFacelets,
     simulateConnected,setConnected,setBattery,setIos,setSetting,setMac,
     startLesson,startTargetedDrill,skipLessonPhase,skipDrill,stopSession,abandonLesson,finishSession,coachNextCase,
