@@ -302,16 +302,34 @@ function moveFromTurns(face,n){
 }
 /* Cancel adjacent same-face turns and merge into ', 2, or a single quarter. */
 function simplifyAlg(alg){
-  const out=[];
-  parseAlg(alg).forEach(m=>{
-    if(!out.length){out.push(m);return;}
-    const a=out[out.length-1];
-    if(a[0]!==m[0]){out.push(m);return;}
-    const c=moveFromTurns(a[0],moveTurns(a)+moveTurns(m));
-    out.pop();
-    if(c)out.push(c);
-  });
-  return out;
+  const moves=parseAlg(alg);
+  const axis=m=>"UD".includes(m[0])?0:"RL".includes(m[0])?1:2;
+  let res=moves.slice();
+  let changed=true;
+  while(changed){
+    changed=false;
+    const out=[];
+    for(let i=0;i<res.length;i++){
+      const m=res[i];
+      if(!m)continue;
+      const ax=axis(m);
+      let combined=false;
+      for(let j=out.length-1;j>=0;j--){
+        if(axis(out[j])!==ax)break;
+        if(out[j][0]===m[0]){
+          const c=moveFromTurns(m[0],moveTurns(out[j])+moveTurns(m));
+          if(c)out[j]=c;
+          else out.splice(j,1);
+          combined=true;
+          changed=true;
+          break;
+        }
+      }
+      if(!combined)out.push(m);
+    }
+    res=out;
+  }
+  return res;
 }
 function remainingFromSnap(found,moves){
   moves=parseAlg(moves);
@@ -1118,20 +1136,21 @@ const LL_ALGS=[
 function lastLayerScramble(){
   const auf=["","U","U2","U'"];
   const pick=a=>a[Math.floor(Math.random()*a.length)];
-  for(let i=0;i<20;i++){
-    const seq=(pick(auf)+" "+pick(LL_ALGS)+" "+pick(auf)+" "+pick(LL_ALGS)+" "+pick(auf)).trim();
-    const moves=mapAlgX2(seq);
-    const st=applyAlg(SOLVED,moves);
-    const f=stageFlags(st);
-    if(f.f2l&&!f.solved)return moves;
+  for(let i=0;i<30;i++){
+    const seq=(pick(auf)+" "+pick(LL_ALGS)+" "+pick(auf)).trim();
+    const moves=simplifyAlg(mapAlgX2(seq));
+    if(moves.length>=3&&moves.length<=10){
+      const st=applyAlg(SOLVED,moves);
+      if(stageFlags(st).f2l&&!stageFlags(st).solved)return moves;
+    }
   }
-  return mapAlgX2(pick(LL_ALGS));
+  return simplifyAlg(mapAlgX2("R U R' U R U2 R'"));
 }
 function randomDrillScramble(stage){
   const raw=stage;
   stage=drillBucket(stage);
-  if(raw==="crossPlan"||stage==="cross"||stage==="crossPlan")return randomMoveScramble(null,8);
-  if(stage==="f2l"||stage==="lookahead"||stage==="metronome")return randomMoveScramble(null,12);
+  if(raw==="crossPlan"||stage==="cross"||stage==="crossPlan")return generateMoveScramble(null,6);
+  if(stage==="f2l"||stage==="lookahead"||stage==="metronome")return randomMoveScramble(null,8);
   if(stage==="fingerTricks")return lastLayerScramble();
   return lastLayerScramble();
 }
@@ -1679,7 +1698,8 @@ function syncPayload(analysis,ctx){
     pauseMs:a.pauseMs||0,
     weakness:a.weakness&&a.weakness.type||"",
     drill:a.drill||(a.weakness&&a.weakness.drill)||"",
-    feedback:a.feedback||""
+    feedback:a.feedback||"",
+    metrics:ctx.metrics||null
   };
   return {
     child:ctx.child||"ethan",
@@ -1776,12 +1796,12 @@ function validMac(s){
 
 function clampScrambleLen(n){
   n=Math.round(Number(n));
-  if(!isFinite(n))return 13;
+  if(!isFinite(n))return 10;
   return Math.max(8,Math.min(20,n));
 }
-function randomMoveScramble(rng,len){
+function randomMoveScramble(rng,len){return generateMoveScramble(rng,clampScrambleLen(len==null?10:len));}
+function generateMoveScramble(rng,n){
   rng=typeof rng==="function"?rng:Math.random;
-  const n=clampScrambleLen(len==null?13:len);
   const faces=FACES.split(""),opp={U:"D",D:"U",R:"L",L:"R",F:"B",B:"F"};
   const suf=["","'","2"];
   const out=[];let last="",last2="",guard=0;
@@ -1815,13 +1835,258 @@ function svgNet(facelets,size){
   return `<svg viewBox="${(x0-pad).toFixed(1)} ${(y0-pad).toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}" width="${size}" height="${(size*h/w).toFixed(0)}" aria-hidden="true">${rects}</svg>`;
 }
 
+function diagnoseFocus(solves, method, previous) {
+  solves = Array.isArray(solves) ? solves : [];
+  method = method === "cfop" ? "cfop" : "lbl";
+  let recent = [];
+  if (previous && previous.startedAt) {
+    const newer = solves.filter(s => s && ((s.ts && s.ts > previous.startedAt) || (s.startedAt && s.startedAt > previous.startedAt)));
+    if (newer.length >= 3) recent = newer.slice(-12);
+  }
+  if (!recent.length) recent = solves.slice(-12);
+  let pool = recent.filter(s => s && s.kind !== "drill");
+  if (pool.length < 3) pool = recent.filter(Boolean);
+  if (pool.length < 3) {
+    return {
+      key: "beginner", title: "Getting Started",
+      tip: "Find the white pieces first, then turn the sides to build your white cross.",
+      practice: "Find the white edge pieces and make the white cross.", drill: "crossPlan",
+      videoKey: "beginner", reason: "Do 3 solves so I can see what to practise!",
+      score: 0, scores: {}, improved: false, variant: "drill"
+    };
+  }
+  const scores = { pauses: 0, cross: 0, firstLayer: 0, f2l: 0, oll: 0, pll: 0, efficiency: 0, consistency: 0, inspection: 0 };
+  const details = {};
+  const validSolves = pool.filter(s => s && s.penalty !== "DNF");
+  const times = validSolves.map(s => officialMs(s)).filter(v => isFinite(v) && v > 0);
+  const dnfCount = pool.filter(s => s && s.penalty === "DNF").length;
+  const plus2Count = pool.filter(s => s && s.penalty === "+2").length;
+  if (times.length >= 3) {
+    const avgT = times.reduce((a, b) => a + b, 0) / times.length;
+    const variance = times.reduce((a, b) => a + Math.pow(b - avgT, 2), 0) / times.length;
+    const std = Math.sqrt(variance);
+    const relStd = avgT > 0 ? std / avgT : 0;
+    const a5 = averageOf(5, pool), a12 = averageOf(12, pool);
+    const v5 = a5 && typeof a5.ms === "number" ? a5.ms : null;
+    const v12 = a12 && typeof a12.ms === "number" ? a12.ms : null;
+    const trend = v5 && v12 ? v5 / v12 : 1;
+    const otherPens = pool.filter(s => s && s.penalty && !(s.metrics && s.metrics.inspectionPenalty)).length;
+    const penScore = (otherPens / pool.length) * 3;
+    const relStdScore = relStd > 0.25 ? relStd / 0.25 : 0;
+    const trendScore = trend > 1.15 ? (trend - 1) * 2 : 0;
+    const rawCons = relStdScore + penScore + trendScore;
+    scores.consistency = rawCons > 1.0 ? Math.round(rawCons * 100) / 100 : 0;
+    details.consistency = { avgT, std, relStd, trend, dnfCount };
+  }
+  const inspSolves = pool.filter(s => s && (s.metrics ? s.metrics.inspectionMs != null : s.inspectionMs != null));
+  if (inspSolves.length > 0) {
+    const inspMsList = inspSolves.map(s => s.metrics ? s.metrics.inspectionMs : s.inspectionMs);
+    const avgInsp = inspMsList.reduce((a, b) => a + b, 0) / inspMsList.length;
+    const inspPens = inspSolves.filter(s => (s.metrics ? s.metrics.inspectionPenalty : s.inspectionPenalty)).length;
+    const rawInsp = (avgInsp > 12000 ? avgInsp / 12000 : 0) + (inspPens / inspSolves.length) * 2;
+    scores.inspection = rawInsp > 1.0 ? Math.round(rawInsp * 100) / 100 : 0;
+    details.inspection = { avgInsp, inspPens };
+  }
+  const smartSolves = pool.filter(s => s && s.source !== "manual" && s.penalty !== "DNF" && ((s.metrics && s.metrics.pauseMs != null) || (!s.metrics && s.analysis && s.trace && s.trace.length && s.analysis.pauseMs != null)));
+  if (smartSolves.length > 0) {
+    const totalPause = smartSolves.reduce((sum, s) => sum + ((s.metrics ? s.metrics.pauseMs : s.analysis.pauseMs) || 0), 0);
+    const totalTime = smartSolves.reduce((sum, s) => sum + ((s.metrics ? s.metrics.totalMs : s.ms) || 0), 0);
+    const pausePct = totalTime > 0 ? totalPause / totalTime : 0;
+    const rawPause = pausePct > 0.35 ? pausePct / 0.35 : 0;
+    scores.pauses = rawPause > 1.0 ? Math.round(rawPause * 100) / 100 : 0;
+    details.pauses = { pausePct };
+  }
+  function getStageMs(s, st) {
+    if (!s || s.source === "manual" || s.penalty === "DNF") return null;
+    if (s && s.metrics) {
+      if (s.metrics.cfopSplits && s.metrics.cfopSplits[st] && typeof s.metrics.cfopSplits[st].ms === "number") {
+        let ms = s.metrics.cfopSplits[st].ms;
+        if ((st === "oll" || st === "pll") && s.metrics.cfopSplits[st].recPauseMs) {
+          ms += Math.min(s.metrics.cfopSplits[st].recPauseMs * 0.5, 2000);
+        }
+        return ms;
+      }
+      if (s.metrics.splits && s.metrics.splits[st] && typeof s.metrics.splits[st].ms === "number") {
+        return s.metrics.splits[st].ms;
+      }
+    }
+    if (s.splits) {
+      const name = st === "fl" ? "firstLayer" : st === "sl" ? "secondLayer" : st === "ll" ? "lastLayer" : st;
+      const seg = splitSegments(s.splits, s.method || method)[name];
+      if (seg && typeof seg.seg === "number") return seg.seg;
+    }
+    if (s && s.analysis && Array.isArray(s.analysis.stages)) {
+      const find = s.analysis.stages.find(x => x.name === st);
+      if (find && typeof find.ms === "number") return find.ms;
+      if (st === "oll" || st === "pll") {
+        const ll = s.analysis.stages.find(x => x.name === "ll");
+        if (ll && typeof ll.ms === "number") return ll.ms / 2;
+      }
+    }
+    return null;
+  }
+  const crossList = pool.map(s => getStageMs(s, "cross")).filter(v => v != null);
+  if (crossList.length >= 2) {
+    const avgCross = crossList.reduce((a, b) => a + b, 0) / crossList.length;
+    const tgt = method === "cfop" ? 6000 : 8000;
+    scores.cross = avgCross > tgt ? Math.round((avgCross / tgt) * 100) / 100 : 0;
+    details.cross = { avgCross };
+  }
+  const flList = pool.map(s => getStageMs(s, "fl") || getStageMs(s, "firstLayer")).filter(v => v != null);
+  if (flList.length >= 2) {
+    const avgFl = flList.reduce((a, b) => a + b, 0) / flList.length;
+    scores.firstLayer = avgFl > 10000 ? Math.round((avgFl / 10000) * 100) / 100 : 0;
+    details.firstLayer = { avgFl };
+  }
+  const f2lSt = method === "cfop" ? "f2l" : "sl";
+  const f2lList = pool.map(s => getStageMs(s, f2lSt) || (method === "lbl" ? getStageMs(s, "f2l") : null)).filter(v => v != null);
+  if (f2lList.length >= 2) {
+    const avgF2l = f2lList.reduce((a, b) => a + b, 0) / f2lList.length;
+    const tgt = method === "cfop" ? 16000 : 12000;
+    scores.f2l = avgF2l > tgt ? Math.round((avgF2l / tgt) * 100) / 100 : 0;
+    details.f2l = { avgF2l };
+  }
+  const stageOrLegacy = (s, st) => {
+    const v = getStageMs(s, st);
+    if (v != null) return v;
+    const ll = getStageMs(s, "ll");
+    return ll == null ? null : ll / 2;
+  };
+  const ollList = pool.map(s => stageOrLegacy(s, "oll")).filter(v => v != null);
+  if (ollList.length >= 2) {
+    const avgOll = ollList.reduce((a, b) => a + b, 0) / ollList.length;
+    scores.oll = avgOll > 4500 ? Math.round((avgOll / 4500) * 100) / 100 : 0;
+    details.oll = { avgOll };
+  }
+  const pllList = pool.map(s => stageOrLegacy(s, "pll")).filter(v => v != null);
+  if (pllList.length >= 2) {
+    const avgPll = pllList.reduce((a, b) => a + b, 0) / pllList.length;
+    scores.pll = avgPll > 5000 ? Math.round((avgPll / 5000) * 100) / 100 : 0;
+    details.pll = { avgPll };
+  }
+  const moveList = pool.map(s => s.metrics ? s.metrics.moveCount : s.moves).filter(v => typeof v === "number" && v > 0);
+  if (moveList.length >= 2) {
+    const avgMoves = moveList.reduce((a, b) => a + b, 0) / moveList.length;
+    const tgt = method === "cfop" ? 55 : 70;
+    scores.efficiency = avgMoves > tgt ? Math.round((avgMoves / tgt) * 100) / 100 : 0;
+    details.efficiency = { avgMoves };
+  }
+  const candMeta = {
+    pauses: {
+      title: "Pause Less", tip: "Turn slowly and look for your next piece while you move.",
+      practice: "Turn slowly with the metronome and look ahead.", drill: "lookahead", videoKey: "lookahead",
+      vTip: "Keep your eyes moving to the next piece while your hands finish a turn.", vPractice: "Try turning at a steady rhythm like a clock ticking.", vDrill: "lookahead", vVideo: "lookaheadPlus",
+      reason: () => "Your pauses are " + Math.round((details.pauses?.pausePct || 0.25) * 100) + "% of your solve time. Let's practise looking ahead."
+    },
+    cross: {
+      title: "White Cross", tip: "Find all four white edge pieces before you start.",
+      practice: "Find all 4 white edge pieces before starting your timer.", drill: "crossPlan", videoKey: "crossPlan",
+      vTip: "Find two white edge pieces that are close together and solve those first.", vPractice: "Make the white cross with as few turns as you can.", vDrill: "cross", vVideo: "crossSkills",
+      reason: () => "Your cross takes " + Math.round((details.cross?.avgCross || 8000)/1000) + " seconds" + " on average."
+    },
+    firstLayer: {
+      title: "First Corners", tip: "Find a white corner and match its colours to the centre pieces.",
+      practice: "Solve the white corners slowly, one at a time.", drill: "firstLayer", videoKey: "beginner",
+      vTip: "Look at the side colors of white corners to find where they belong faster.", vPractice: "Match corner colors with their center pieces before turning.", vDrill: "cross", vVideo: "beginner",
+      reason: () => "First layer corners take " + Math.round((details.firstLayer?.avgFl || 10000)/1000) + " seconds" + "."
+    },
+    f2l: {
+      title: "First Two Layers", tip: "Match a corner and edge piece on top, then put them into their slot together.",
+      practice: "Pair up corner and edge pieces before putting them in place.", drill: "f2l", videoKey: "f2l",
+      vTip: "Look for open slots on the bottom to drop your pairs in smoothly.", vPractice: "Practice making 4 pairs on the top layer without stopping.", vDrill: "secondLayer", vVideo: "f2l",
+      reason: () => "Your next layer takes " + Math.round((details.f2l?.avgF2l || 15000)/1000) + " seconds" + " on average."
+    },
+    oll: {
+      title: "Yellow Top", tip: "Look at the yellow pieces and find the pattern you know.",
+      practice: "Practice matching yellow shapes on top layer.", drill: "oll", videoKey: "oll2look",
+      vTip: "Look for a yellow cross, line, or dot before you start.", vPractice: "Spot the yellow top pattern before doing your turns.", vDrill: "lastLayer", vVideo: "oll2look",
+      reason: () => "Making the yellow side takes " + Math.round((details.oll?.avgOll || 5000)/1000) + " seconds" + "."
+    },
+    pll: {
+      title: "Last Layer", tip: "Look for two matching colours side by side to finish the cube.",
+      practice: "Find side color patterns and do the final turns smoothly.", drill: "pll", videoKey: "pll2look",
+      vTip: "Look around all four sides for colours that match.", vPractice: "Check all four sides for matching headlights before turning.", vDrill: "lastLayer", vVideo: "pll2look",
+      reason: () => "The last pieces take " + Math.round((details.pll?.avgPll || 6000)/1000) + " seconds" + "."
+    },
+    efficiency: {
+      title: "Fewer Turns", tip: "Use direct moves to put pieces in place instead of turning extra times.",
+      practice: "Count your moves and try to solve the cube in fewer turns.", drill: "fingerTricks", videoKey: "fingerTricks",
+      vTip: "Keep your hands steady on the cube without flipping it around.", vPractice: "Solve the first two layers without turning the whole cube around.", vDrill: "f2l", vVideo: "fingerTricks",
+      reason: () => "You use " + Math.round(details.efficiency?.avgMoves || 65) + " moves per solve."
+    },
+    consistency: {
+      title: "Steady Pace", tip: "Turn at a steady speed so you don't lock up or make mistakes.",
+      practice: "Do five solves at the same steady speed.", drill: "fingerTricks", videoKey: "fingerTricks",
+      vTip: "Stay calm and smooth on every solve to avoid bad turns or mistakes.", vPractice: "Focus on smooth turns without rushing your hands.", vDrill: "metronome", vVideo: "lookahead",
+      reason: () => "Your solve times change a lot. Let’s practise a steady speed."
+    },
+    inspection: {
+      title: "Plan Before Starting", tip: "Find your white cross pieces and start before 15 seconds.",
+      practice: "Practise finding the white cross pieces quickly.", drill: "crossPlan", videoKey: "crossPlan",
+      vTip: "Look around the whole cube to spot white pieces before you start the clock.", vPractice: "Turn the cube in your hands during inspection to find white cross edges.", vDrill: "cross", vVideo: "crossSkills",
+      reason: () => "You took " + Math.round((details.inspection?.avgInsp || 12000) / 1000) + " seconds looking at the cube. Let’s practise planning a bit faster."
+    }
+  };
+  let chosenKey = null;
+  let improved = false;
+  let variant = "drill";
+  if (previous && previous.key && candMeta[previous.key]) {
+    const prevCurScore = scores[previous.key] || 0;
+    const prevOldScore = previous.score != null ? previous.score : 1;
+    if (prevCurScore < 1.0 || prevCurScore <= prevOldScore * 0.8) improved = true;
+    if (improved) {
+      const act = Object.keys(scores).filter(k => k !== previous.key && scores[k] > 1.0).sort((a, b) => scores[b] - scores[a]);
+      if (act.length > 0) chosenKey = act[0];
+      variant = "drill";
+    } else {
+      chosenKey = previous.key;
+      variant = previous.variant === "tip" ? "drill" : "tip";
+    }
+  } else {
+    const act = Object.keys(scores).filter(k => scores[k] > 1.0).sort((a, b) => scores[b] - scores[a]);
+    if (act.length > 0) chosenKey = act[0];
+    variant = "drill";
+  }
+  const prefix = improved ? "Nice work, that got better. " : "";
+  if (!chosenKey) {
+    return {
+      key: "steady", title: "Keep Practising",
+      tip: "Your turns look great! Keep doing solves to get even faster and smoother.",
+      practice: "Do 5 steady solves focusing on smooth turning.", drill: "crossPlan", videoKey: "beginner",
+      reason: prefix + "All your stages are looking good! Keep up the great work.",
+      score: 0, scores, improved, variant: "drill"
+    };
+  }
+  const meta = candMeta[chosenKey];
+  const isAlt = variant === "tip";
+  return {
+    key: chosenKey, title: meta.title,
+    tip: isAlt ? meta.vTip : meta.tip,
+    practice: isAlt ? meta.vPractice : meta.practice,
+    drill: isAlt ? meta.vDrill : meta.drill,
+    videoKey: isAlt ? meta.vVideo : meta.videoKey,
+    reason: prefix + meta.reason(),
+    score: scores[chosenKey] || 0, scores, improved, variant
+  };
+}
+
 /* ---- storage ---- */
 function defState(){
-  return {v:1,mac:"",splitsMode:"lbl",llMethod:"beginner",inspect:true,sound:true,scrambleLen:13,solves:[],days:{},session:null,points:0,stars:0,bestStreak:0,pb:null};
+  return {v:1,mac:"",splitsMode:"lbl",llMethod:"beginner",inspect:true,sound:true,scrambleLen:10,solves:[],days:{},session:null,points:0,stars:0,bestStreak:0,pb:null};
 }
 function loadRaw(ls){
   ls=ls||(typeof localStorage!=="undefined"?localStorage:null);
-  try{const s=Object.assign(defState(),JSON.parse((ls&&ls.getItem(STORE))||"{}"));if(!Array.isArray(s.solves))s.solves=[];if(!s.days)s.days={};return s;}catch(e){return defState();}
+  try{
+    const s=Object.assign(defState(),JSON.parse((ls&&ls.getItem(STORE))||"{}"));
+    if(!Array.isArray(s.solves))s.solves=[];
+    if(!s.days)s.days={};
+    if(s.solves.length>200){
+      const pb=bestSingle(s.solves);
+      if(pb&&(!s.preservedBest||pb.ms<s.preservedBest.ms))s.preservedBest=pb;
+      s.solves=s.solves.slice(-200);
+    }
+    return s;
+  }catch(e){return defState();}
 }
 function saveRaw(S,ls){
   ls=ls||(typeof localStorage!=="undefined"?localStorage:null);
@@ -1869,6 +2134,11 @@ function createApp(opts){
   const wall=opts.wall||(()=>Date.now());
   const ls=opts.localStorage||null;
   let S=loadRaw(ls);
+  if(!S.shortScrambles){
+    S.shortScrambles=true;
+    if(S.scrambleLen===13)S.scrambleLen=10;
+    saveRaw(S,ls);
+  }
   const listeners=[];
   const emit=()=>{const v=view();listeners.forEach(fn=>{try{fn(v);}catch(e){}});};
   let facelets=SOLVED,tracker=createTracker(""),phase="idle";
@@ -1880,7 +2150,7 @@ function createApp(opts){
   let lastSolveRec=null, nextAt=0;
   let calibCubies=null, resetNote="", resetLog=[], pendingResetConfirm=false;
 
-  function settings(){return {splitsMode:S.splitsMode||"lbl",llMethod:S.llMethod==="cfop4look"?"cfop4look":"beginner",inspect:S.inspect!==false,sound:S.sound!==false,mac:S.mac||"",scrambleLen:clampScrambleLen(S.scrambleLen==null?13:S.scrambleLen)};}
+  function settings(){return {splitsMode:S.splitsMode||"lbl",llMethod:S.llMethod==="cfop4look"?"cfop4look":"beginner",inspect:S.inspect!==false,sound:S.sound!==false,mac:S.mac||"",scrambleLen:clampScrambleLen(S.scrambleLen==null?10:S.scrambleLen)};}
   function save(){saveRaw(S,ls);}
   function setSetting(k,val){
     if(k==="splitsMode")S.splitsMode=val==="cfop"?"cfop":"lbl";
@@ -2068,7 +2338,8 @@ function createApp(opts){
 
   function stats(){
     const solves=S.solves||[];
-    const pb=bestSingle(solves);
+    let pb=bestSingle(solves);
+    if(S.preservedBest&&(!pb||S.preservedBest.ms<pb.ms))pb=S.preservedBest;
     const ao5=averageOf(5,solves),ao12=averageOf(12,solves);
     const today=dayKey(wall());
     const st=streakFromDays(S.days,today);
@@ -2093,9 +2364,10 @@ function createApp(opts){
     return "free";
   }
 
+  let lastInspectState=null;
   function clearInspect(){
     if(inspectTimer){clearInterval(inspectTimer);inspectTimer=null;}
-    inspectLeft=0;inspectStartedAt=0;
+    inspectLeft=0;inspectStartedAt=0;lastInspectState=null;
   }
   function armAfterScramble(opts){
     if(opts&&opts.fromFacelets)armedFromFacelets=true;
@@ -2105,10 +2377,22 @@ function createApp(opts){
       phase="inspect";
       inspectStartedAt=now();
       inspectLeft=15000;
+      lastInspectState=null;
       inspectTimer=setInterval(()=>{
-        inspectLeft=Math.max(0,15000-(now()-inspectStartedAt));
-        if(inspectLeft<=0){/* stay in inspect until first turn; WCA +2/DNF applied at start */}
-        emit();
+        const elapsed=now()-inspectStartedAt;
+        inspectLeft=Math.max(0,15000-elapsed);
+        let state="";
+        if(elapsed>17000)state="DNF";
+        else if(elapsed>15000)state="+2";
+        else state=String(Math.max(0,Math.ceil(inspectLeft/1000)));
+        if(state!==lastInspectState){
+          lastInspectState=state;
+          emit();
+          if(state==="DNF"){
+            clearInterval(inspectTimer);
+            inspectTimer=null;
+          }
+        }
       },50);
     }else{
       phase="ready";
@@ -2153,8 +2437,11 @@ function createApp(opts){
     if(!run||run.started)return;
     if(phase==="wait")return;
     const pen=inspectPenalty();
+    const inspMs=(phase==="inspect"&&inspectStartedAt)?Math.max(0,now()-inspectStartedAt):null;
     clearInspect();
     run.started=true;
+    run.inspectionMs=inspMs;
+    run.inspectionPenalty=pen;
     run.t0=ts&&ts.cubeTimestamp!=null?ts.cubeTimestamp:null;
     run.hostT0=ts&&ts.localTimestamp!=null?ts.localTimestamp:now();
     run.timerHost0=now();
@@ -2208,6 +2495,80 @@ function createApp(opts){
     finishSolve(ms,f);
     return true;
   }
+  function computeSolveMetrics(r,rec){
+    const isSmart=rec.source==="cube"&&(r.moves&&r.moves.length>0);
+    const base={
+      totalMs:rec.ms,
+      inspectionMs:r.inspectionMs!=null?r.inspectionMs:null,
+      inspectionPenalty:r.inspectionPenalty||null,
+      penalty:rec.penalty||null,
+      source:rec.source,
+      kind:rec.kind
+    };
+    if(!isSmart){
+      return Object.assign(base,{
+        moveCount:null,tps:null,pauseMs:null,turningMs:null,pauseCount:null,longestPauseMs:null,
+        longestPauses:null,waste:null,splits:null,cfopSplits:null
+      });
+    }
+    const t0=r.timerHost0||r.hostT0||0;
+    const stamped=(r.moves||[]).map(mv=>{
+      if(typeof mv==="string")return {m:mv,t:null};
+      const m=mv.move||mv.m||"";
+      const at=mv.localTimestamp!=null?mv.localTimestamp:mv.t;
+      return {m,t:at!=null&&t0?Math.max(0,at-t0):null};
+    });
+    const pauses=pauseSpans(stamped);
+    const pauseMs=pauses.reduce((s,p)=>s+p.ms,0);
+    const turningMs=Math.max(0,rec.ms-pauseMs);
+    const sortedPauses=pauses.map(p=>p.ms).sort((a,b)=>b-a);
+    const waste=wastedFromMoves(stamped.map(x=>x.m));
+    const startF=r.startFacelets||SOLVED;
+    const stageParts=splitSolveStages(startF,stamped,rec.method||"lbl",rec.ms);
+    const splits={};
+    (stageParts.stages||[]).forEach(s=>{
+      splits[s.name]={ms:s.ms,moves:s.moves,tps:s.tps,pauseMs:s.pauseMs,pauses:s.pauses,longestPause:s.longestPause};
+    });
+    let curF=startF;
+    const cfopSplits={cross:null,f2l:null,oll:null,pll:null};
+    const stageTimes={cross:null,f2l:null,oll:null,pll:null};
+    const stageMoves={cross:[],f2l:[],oll:[],pll:[]};
+    let curStage="cross";
+    const order=["cross","f2l","oll","pll"];
+    for(let i=0;i<stamped.length;i++){
+      const item=stamped[i];
+      curF=applyMove(curF,item.m);
+      const flags=stageFlags(curF);
+      stageMoves[curStage].push(item);
+      const last=i===stamped.length-1;
+      if(flags.solved||flags[curStage]||last){
+        stageTimes[curStage]=last?rec.ms:(item.t!=null?item.t:rec.ms);
+        if(flags.solved||last)continue;
+        let next=order.indexOf(curStage)+1;
+        while(next<3&&flags[order[next]])next++;
+        curStage=order[Math.min(next,3)];
+      }
+    }
+    const cNames=["cross","f2l","oll","pll"];
+    let prevT=0;
+    for(let idx=0;idx<cNames.length;idx++){
+      const name=cNames[idx];
+      const list=stageMoves[name];
+      const endT=stageTimes[name]!=null?stageTimes[name]:null;
+      if(list.length>0||endT!=null){
+        const firstM=list[0];
+        const firstT=firstM&&firstM.t!=null?firstM.t:prevT;
+        const recPause=Math.max(0,firstT-prevT);
+        const dur=endT!=null?Math.max(0,endT-prevT):0;
+        cfopSplits[name]={ms:dur,moves:list.length,recPauseMs:recPause,firstMove:firstM?firstM.m:null,tps:tps(list.length,dur)};
+        if(endT!=null)prevT=endT;
+      }
+    }
+    return Object.assign(base,{
+      moveCount:stamped.length,tps:rec.tps,pauseMs,turningMs,pauseCount:pauses.length,
+      longestPauseMs:sortedPauses[0]||0,longestPauses:sortedPauses.slice(0,3),waste,splits,cfopSplits
+    });
+  }
   function finishSolve(ms,f){
     if(!run)return;
     phase="stopped";
@@ -2255,14 +2616,20 @@ function createApp(opts){
       rec.feedback=analysis.feedback;
       rec.weakness=analysis.weakness&&analysis.weakness.type||"";
     }catch(e){rec.analysis=null;}
+    rec.metrics=computeSolveMetrics(run,rec);
     try{
       if(rec.analysis){
-        const payload=syncPayload(rec.analysis,{child:"ethan",page:"cube",path:"/ethan/cube/",date:rec.date,kind:"cube",sentAt:new Date(wall()).toISOString()});
+        const payload=syncPayload(rec.analysis,{child:"ethan",page:"cube",path:"/ethan/cube/",date:rec.date,kind:"cube",sentAt:new Date(wall()).toISOString(),metrics:rec.metrics});
         lastSyncBody=syncCubeSession(payload)||JSON.stringify(payload);
       }
     }catch(e){}
     const prevPb=bestSingle(S.solves);
     S.solves.push(rec);
+    if(S.solves.length>200){
+      const trimmedPb=bestSingle(S.solves);
+      if(trimmedPb&&(!S.preservedBest||trimmedPb.ms<S.preservedBest.ms))S.preservedBest=trimmedPb;
+      S.solves=S.solves.slice(-200);
+    }
     const off=officialMs(rec);
     if(isFinite(off)&&(S.pb==null||off<S.pb))S.pb=off;
     const nowPb=bestSingle(S.solves);
@@ -2591,6 +2958,50 @@ function createApp(opts){
   function undoStackPath(offMoves,remaining){
     return simplifyAlg((invertAlg(offMoves||[])).concat(parseAlg(remaining||[])));
   }
+  let localOptTable=null;
+  function getLocalOptTable(){
+    if(localOptTable)return localOptTable;
+    localOptTable=new Map();
+    localOptTable.set(SOLVED,[]);
+    const moves=[];
+    ["U","R","F","D","L","B"].forEach(f=>{moves.push(f,f+"'",f+"2");});
+    for(let i=0;i<moves.length;i++){
+      const m1=moves[i];
+      const s1=applyMove(SOLVED,m1);
+      if(!localOptTable.has(s1))localOptTable.set(s1,[m1]);
+      for(let j=0;j<moves.length;j++){
+        const m2=moves[j];
+        if(m2[0]===m1[0])continue;
+        const s2=applyMove(s1,m2);
+        if(!localOptTable.has(s2))localOptTable.set(s2,[m1,m2]);
+      }
+    }
+    return localOptTable;
+  }
+  function optimizeAlg(alg){
+    let current=simplifyAlg(alg);
+    if(current.length<2)return current;
+    const table=getLocalOptTable();
+    let improved=true;
+    let passes=0;
+    while(improved&&passes++<10){
+      improved=false;
+      for(let w=Math.min(4,current.length);w>=2;w--){
+        for(let i=0;i<=current.length-w;i++){
+          const sub=current.slice(i,i+w);
+          const st=applyAlg(SOLVED,sub);
+          const replacement=table.get(st);
+          if(replacement&&replacement.length<w){
+            current=simplifyAlg(current.slice(0,i).concat(replacement,current.slice(i+w)));
+            improved=true;
+            break;
+          }
+        }
+        if(improved)break;
+      }
+    }
+    return current;
+  }
   function adoptPath(moves,opts){
     opts=opts||{};
     moves=simplifyAlg(moves||[]);
@@ -2650,44 +3061,56 @@ function createApp(opts){
     const t=tracker.get();
     if(inHalfTurn(t)){clearReplanTimer();offPathMoves=[];replanning=false;pathReady=true;emit();return;}
     if(!t.fixup&&t.on){offPathMoves=[];pathAnchorRemaining=tracker.remaining();replanning=false;pathReady=true;emit();return;}
-    const remaining=pathAnchorRemaining!=null?pathAnchorRemaining.slice():tracker.remaining();
-    const inversePath=offPathMoves.length===1?simplifyAlg([invertMove(offPathMoves[0])].concat(remaining)):null;
-    if(inversePath&&pathReaches(facelets,inversePath,scrambleTargetState)){
-      adoptPath(inversePath,{method:"inverse"});
-      return;
-    }
-    const fallback=()=>{
-      let stack=undoStackPath(offPathMoves,remaining);
-      if(!pathReaches(facelets,stack,scrambleTargetState)){
-        const short=solveFromToSync(facelets,scrambleTargetState,4);
-        if(short&&pathReaches(facelets,short,scrambleTargetState))stack=short;
-      }
-      if(!pathReaches(facelets,stack,scrambleTargetState)){
-        /* Last resort: still show the undo-stack so he has something to follow. */
-        stack=undoStackPath(offPathMoves,remaining);
-      }
-      adoptPath(stack,{method:"undo-stack"});
-    };
+
     const from=facelets, to=scrambleTargetState;
+    const remaining=pathAnchorRemaining!=null?pathAnchorRemaining.slice():tracker.remaining();
+
     replanning=true;pathReady=false;emit();
+
     const timeout=new Promise(resolve=>setTimeout(()=>resolve(null),3000));
-    const work=Promise.resolve().then(()=>solveFromTo(from,to)).catch(()=>null);
-    const p=Promise.race([work,timeout]).then(path=>{
-      if(gen!==replanGen||phase!=="scrambling")return path||[];
-      if(eq(facelets,scrambleTargetState)){resetReplanState();tracker.setState(facelets);armAfterScramble();return path||[];}
+    const work=solveFromTo(from,to).catch(()=>null);
+    const p=Promise.race([work,timeout]).then(solverRes=>{
+      if(gen!==replanGen||phase!=="scrambling")return solverRes||[];
+      if(eq(facelets,scrambleTargetState)){resetReplanState();tracker.setState(facelets);armAfterScramble();return solverRes||[];}
       const nowT=tracker.get();
-      if(!nowT.fixup&&nowT.on){offPathMoves=[];pathAnchorRemaining=tracker.remaining();replanning=false;pathReady=true;emit();return path||[];}
-      const use=path&&pathReaches(from,path,to)?parseAlg(path):null;
-      /* Facelets may have moved during the wait; re-check from the latest state. */
-      const fromNow=facelets;
-      const useNow=use&&pathReaches(fromNow,use,to)?use:null;
-      if(useNow)adoptPath(useNow,{method:"solver"});
-      else fallback();
-      return useNow||[];
+      if(!nowT.fixup&&nowT.on){offPathMoves=[];pathAnchorRemaining=tracker.remaining();replanning=false;pathReady=true;emit();return solverRes||[];}
+
+      const currentFrom=facelets;
+      const solverPath=solverRes?parseAlg(solverRes):null;
+      const candidates=[];
+
+      const tryAdd=(moves,method)=>{
+        if(!moves)return;
+        const opt=optimizeAlg(moves);
+        if(pathReaches(currentFrom,opt,to)){
+          candidates.push({path:opt,method:method,len:opt.length});
+        }
+      };
+
+      tryAdd(solverPath,"solver");
+      tryAdd(undoStackPath(offPathMoves,remaining),"undo-stack");
+      tryAdd(tracker.remaining(),"tracker");
+      if(!candidates.length)tryAdd(solveFromToSync(currentFrom,to,4),"sync-bfs");
+
+      if(!candidates.length){
+        tryAdd(undoStackPath(offPathMoves,tracker.remaining()),"undo-stack");
+        tryAdd(solveFromToSync(currentFrom,to,4),"sync-bfs");
+      }
+
+      if(candidates.length){
+        candidates.sort((a,b)=>a.len-b.len);
+        adoptPath(candidates[0].path,{method:candidates[0].method});
+        return candidates[0].path;
+      }
+
+      const fallbackPath=optimizeAlg(undoStackPath(offPathMoves,remaining));
+      adoptPath(fallbackPath,{method:"undo-stack"});
+      return fallbackPath;
     }).catch(()=>{
       if(gen!==replanGen||phase!=="scrambling")return [];
-      fallback();
-      return [];
+      const fallbackPath=optimizeAlg(undoStackPath(offPathMoves,pathAnchorRemaining||tracker.remaining()));
+      adoptPath(fallbackPath,{method:"undo-stack"});
+      return fallbackPath;
     });
     pathPromise=p;
     return p;
@@ -3084,8 +3507,9 @@ const Engine={
   formatTime,officialMs,averageOf,bestSingle,bestSplits,weakestStage,splitSegments,pickDrillStage,drillBucket,drillExplain,drillGoalReached,randomDrillScramble,lastLayerScramble,faceletsX2,mapAlgX2,detectBeginnerLL,detect4LookLL,detectDrillCoach,detectStageCoach,COACH_ALGS,coachSummaryText,coachStepLabel,fmtCoachMs,faceletsOnAlgPath,yellowTopSolved,DRILL_REPS,DRILL_LABEL,
   createAlgPlayer,invertAlgStr,analyzeSolve,splitSolveStages,optimalCross,writtenFeedback,recommendWeakness,trendFromRecords,syncPayload,videosForDrill,DRILL_VIDEOS,embedUrlFor,nocookieUrlFor,watchUrlFor,allLessonVideos,skillForVideo,whiteCrossSolved,firstLayerSolved,secondLayerSolved,classifyStageAt,PAUSE_GAP_MS,LBL_TARGET,CFOP_TARGET,
   validMac,randomMoveScramble,clampScrambleLen,svgNet,linearFitElapsed,tps,dayKey,streakFromDays,
-  resultsSyncUrl,syncCubeSession,loadRaw,saveRaw,defState,createApp
+  resultsSyncUrl,syncCubeSession,loadRaw,saveRaw,defState,createApp,diagnoseFocus
 };
+Engine.diagnoseFocus=diagnoseFocus;
 root.CubeEngine=Engine;
 if(typeof module!=="undefined"&&module.exports)module.exports=Engine;
 })(typeof window!=="undefined"?window:typeof globalThis!=="undefined"?globalThis:this);

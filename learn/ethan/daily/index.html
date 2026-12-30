@@ -4484,7 +4484,105 @@ function medIntro(){const T=medTopics()[MED.ti],b=document.getElementById('medCa
    '<div class="row" style="justify-content:center;margin-top:12px"><button class="btn huge" id="medStart" type="button">Start the questions ➜</button></div>';
   document.getElementById('medStart').onclick=()=>{MED.started=true;medWrite(MED);medT0=medT0||Date.now();medQuestion();};}
 function medChoices(q){return q.tf?['True','False']:q.c;}
-function medChoiceOrder(q,ti,qi){const ch=medChoices(q);if(ch.length<2)return ch.map((_,i)=>i);const topics=medTopics();let seq=0;for(let t=0;t<topics.length;t++){const qs=topics[t].q||[];for(let k=0;k<qs.length;k++){if(t===ti&&k===qi){t=topics.length;break;}if(!qs[k].o)seq++;}}const want=seq%ch.length;const rest=ch.map((_,i)=>i).filter(i=>i!==q.a);const out=[];let r=0;for(let p=0;p<ch.length;p++)out.push(p===want?q.a:rest[r++]);return out;}
+let medPosHistory=null;
+function medRandomInt(max){
+  try{if(window.crypto&&window.crypto.getRandomValues){
+    const a=new Uint32Array(1),limit=Math.floor(4294967296/max)*max;
+    do{window.crypto.getRandomValues(a);}while(a[0]>=limit);
+    return a[0]%max;
+  }}catch(e){}
+  return Math.floor(Math.random()*max);
+}
+/* Avoid three equal positions in a row and simple four-step alternation. With only two choices, forbidding every
+   A,B,A would make the sequence deterministic, so binary questions may still show a short A,B,A. */
+function medPositionPattern(prev,pos){
+  const s=prev.concat(pos),L=s.length;
+  if(L>=3&&s[L-1]===s[L-2]&&s[L-2]===s[L-3])return true;
+  if(L>=4){const a=s[L-4],b=s[L-3],c=s[L-2],d=s[L-1];if(a===c&&b===d&&a!==b)return true;}
+  return false;
+}
+function medCardPattern(cards,pos,n){
+  const L=cards.length;
+  if(L<2)return false;
+  if(cards[L-1]===pos&&cards[L-2]===pos)return true;
+  return n>=3&&cards[L-2]===pos&&cards[L-1]!==pos;
+}
+/* Check that the remaining questions today can still satisfy the pattern rules. */
+function medFuturePossible(future,prev,cards,seen,memo){
+  const key=future.length+':'+future.offset+'|'+prev.slice(-3).join(',')+'|'+cards.join(',');
+  if(memo.has(key))return memo.get(key);
+  let possible=future.offset>=future.length;
+  if(!possible){
+    const f=future[future.offset];
+    for(let p=0;p<f.n&&!possible;p++){
+      if(medPositionPattern(prev,p))continue;
+      const opening=!seen.has(f.ci);
+      if(opening&&medCardPattern(cards,p,f.n))continue;
+      if(opening){seen.add(f.ci);cards.push(p);}
+      future.offset++;
+      if(medFuturePossible(future,prev.concat(p).slice(-3),cards,seen,memo))possible=true;
+      future.offset--;
+      if(opening){seen.delete(f.ci);cards.pop();}
+    }
+  }
+  memo.set(key,possible);
+  return possible;
+}
+function medChoiceOrder(q,ti,qi){
+  const ch=medChoices(q),n=ch.length;
+  if(n<2)return ch.map((_,i)=>i);
+  const active=typeof MED!=='undefined'&&MED;
+  let st;
+  if(active){
+    if(!MED.posHist||!Array.isArray(MED.posHist.questions)||!Array.isArray(MED.posHist.cards))MED.posHist={questions:[],cards:[]};
+    st=MED.posHist;
+  }else{
+    if(!medPosHistory)medPosHistory={questions:[],cards:[]};
+    st=medPosHistory;
+  }
+  const ci=active?(MED.ci||0):0;
+  /* Redisplaying the same unanswered question (for example after reloading) draws a new position
+     without counting the previous display as another question. */
+  const token=active?ci+':'+ti+':'+qi+':'+(MED.log?MED.log.length:0):null;
+  if(active&&st.pending&&st.pending.token===token){
+    st.questions=st.pending.questions.slice();
+    st.cards=st.pending.cards.map(c=>({ci:c.ci,pos:c.pos}));
+  }
+  if(active)st.pending={token:token,questions:st.questions.slice(),cards:st.cards.map(c=>({ci:c.ci,pos:c.pos}))};
+
+  const firstOfCard=!!active&&!st.cards.some(c=>c.ci===ci);
+  const positions=ch.map((_,i)=>i),cards=st.cards.map(c=>c.pos);
+  const okQ=p=>!medPositionPattern(st.questions,p);
+  const okC=p=>!firstOfCard||!medCardPattern(cards,p,n);
+  let valid=positions.filter(p=>okQ(p)&&okC(p));
+  if(active&&valid.length>1){
+    try{
+      const topics=medTopics(),future=[];
+      const add=(c,k)=>{const x=topics[MED.cards?MED.cards[c]:MED.ti].q[k];if(x&&!x.o){const len=medChoices(x).length;if(len>1)future.push({ci:c,n:len});}};
+      MED.queue.slice(1).forEach(k=>add(ci,k));
+      if(Array.isArray(MED.cards))for(let c=ci+1;c<MED.cards.length;c++)topics[MED.cards[c]].q.forEach((x,k)=>add(c,k));
+      if(future.length>15)future.length=15;
+      const feasible=valid.filter(p=>{
+        const cs=cards.concat(firstOfCard?[p]:[]);
+        const seen=new Set(st.cards.map(c=>c.ci));seen.add(ci);
+        future.offset=0;
+        return medFuturePossible(future,st.questions.concat(p).slice(-3),cs,seen,new Map());
+      });
+      if(feasible.length)valid=feasible;
+    }catch(e){}
+  }
+  if(!valid.length)valid=positions.filter(okQ);
+  if(!valid.length)valid=positions;
+  const pos=valid[medRandomInt(valid.length)];
+  st.questions.push(pos);if(st.questions.length>20)st.questions.shift();
+  if(firstOfCard)st.cards.push({ci:ci,pos:pos});
+  if(active){try{medWrite(MED);}catch(e){}}
+  const dist=positions.filter(i=>i!==q.a);
+  for(let i=dist.length-1;i>0;i--){const j=medRandomInt(i+1);const t=dist[i];dist[i]=dist[j];dist[j]=t;}
+  const out=[];let d=0;
+  for(let p=0;p<n;p++)out.push(p===pos?q.a:dist[d++]);
+  return out;
+}
 function medQuestion(){const T=medTopics()[MED.ti];if(!MED.queue.length)return medCardFinish();
   const qi=MED.queue[0],q=T.q[qi],b=document.getElementById('medCardBody'),again=MED.log.some(l=>l.qi===qi);
   let h=medHead(T)+'<p class="med-q">'+(again?'<span class="med-again">🔁 Try this one again</span><br>':'')+medEsc(q.p)+'</p>';

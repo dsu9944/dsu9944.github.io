@@ -678,6 +678,10 @@
       if(store.days && store.days[day] && store.days[day].done) return false;
       return scheduled(store, day);
     },
+    doneToday:function(){
+      const store=load(), day=today();
+      return !!(store.days && store.days[day] && store.days[day].done);
+    },
     start:start,
     status:function(){
       const day=today(), store=load();

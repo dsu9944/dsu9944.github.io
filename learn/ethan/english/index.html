@@ -328,6 +328,7 @@ body.ethan .esent b,body.ethan .esent u{color:#1d4ed8}
 <script src="../../shared/mistake-bank.js"></script>
 <script src="../../shared/sentence-fix.js"></script>
 <script src="../../shared/fluency-sprint.js"></script>
+<script src="../../shared/calendar-warmup.js?v=engmed1"></script>
 <script>
 (function(){
 'use strict';
@@ -3058,8 +3059,22 @@ window.DAILY={get S(){return S;},get q(){return q;},get RUN(){return RUN;},get Q
    Worked examples are not repeated. The lesson timer and the "about N minutes" labels scale by the same multiplier. */
 const LESSON_LENGTH={alexia:2,ethan:4};
 const LEN_MULT=Math.max(1,+LESSON_LENGTH[PLAYER]||1); /* ST-17: fractional multipliers such as 1.5 are kept (no rounding) */
-function holidayLengthen(plan){
-  if(!plan||!Array.isArray(plan.items)||LEN_MULT<=1||plan.lenMult===LEN_MULT)return plan;
+/* On calendar warm-up days, including after today's warm-up is finished, Ethan's main English lesson
+   drops one set of holiday copies (4x -> 3x). Every original question and worked example stays.
+   Read the current state each time a plan is built, rather than capturing it when the page loads. */
+function effectiveLenMult(date,variant){
+  try{
+    if(PLAYER==='ethan'&&(variant==null||+variant===0)){
+      if(!date||date===TODAY){
+        const c=window.KidsHubCalWarm;
+        if(c&&(c.shouldRun()||c.doneToday()))return Math.max(1,LEN_MULT-1);
+      }
+    }
+  }catch(e){}
+  return LEN_MULT;
+}
+function holidayLengthen(plan,mult=LEN_MULT){
+  if(!plan||!Array.isArray(plan.items)||LEN_MULT<=1||plan.lenMult)return plan;
   const items=plan.items,used=new Set();
   items.forEach((it,i)=>{if(it.lq==null)it.lq=it.qi!=null?it.qi:i;});
   items.forEach(it=>used.add(it.lq));
@@ -3071,7 +3086,7 @@ function holidayLengthen(plan){
     const qs=chunk.filter(it=>it.kind!=='example');
     /* extra copies = round(questions x (multiplier - 1)), spread evenly across the section's questions (largest remainder),
        so 1.5x adds one copy for every two questions and whole multipliers behave exactly as before (2x = one full copy set, etc.) */
-    const extraN=Math.max(0,Math.round(qs.length*(LEN_MULT-1)));
+    const extraN=Math.max(0,Math.round(qs.length*(mult-1)));
     const full=Math.floor(extraN/Math.max(1,qs.length)),part=extraN-full*qs.length;
     const cp=new Array(qs.length).fill(full);
     if(part>0&&qs.length){const order=qs.map((_,j)=>j).sort((a,b)=>(((a+0.5)*part/qs.length)%1)-(((b+0.5)*part/qs.length)%1)||a-b);
@@ -3079,7 +3094,7 @@ function holidayLengthen(plan){
     const maxCp=Math.max(0,...cp);
     for(let k=1;k<=maxCp;k++)qs.forEach((it,j)=>{if(cp[j]<k)return;const c=Object.assign({},it,{qi:alloc(),lx:k});c.lq=c.qi;delete c.tell; /* keep 1-2 "tell a grown-up" prompts per lesson */if(it.o)c.o=Object.assign({},it.o);out.push(c);});
     i=j;}
-  plan.items=out;plan.lenMult=LEN_MULT;return plan;}
+  plan.items=out;plan.lenMult=mult;return plan;}
 if(LEN_MULT>1){
   const _newRun=newRun;
   /* keep every item's question seed (lq) even when newRun/practiseSection renumber qi by position: originals keep the seed they
@@ -3109,10 +3124,10 @@ if(LEN_MULT>1){
   const _planLesson=planLesson,_lessonPlan=lessonPlan,_lessonAdaptStats=lessonAdaptStats,_home=home;
   /* lessonPlan = tutorPlan(planLesson()). Wrapping the outer lessonPlan lengthens after the tutor has placed its
      quick check, worked example and spaced review, so those scale too. The inner planLesson binding stays original. */
-  lessonPlan=function(date,variant){return holidayLengthen(_lessonPlan(date,variant));};
-  const planLessonLong=function(date,variant){return holidayLengthen(_planLesson(date,variant));};
+  lessonPlan=function(date,variant){return holidayLengthen(_lessonPlan(date,variant),effectiveLenMult(date,variant));};
+  const planLessonLong=function(date,variant){return holidayLengthen(_planLesson(date,variant),effectiveLenMult(date,variant));};
   /* the adaptive "very slow" check compares with the longer lesson time */
-  lessonAdaptStats=function(R,date){const st=_lessonAdaptStats(R,date);if(st&&typeof st.timeRatio==='number')st.timeRatio=st.timeRatio/LEN_MULT;return st;};
+  lessonAdaptStats=function(R,date){const st=_lessonAdaptStats(R,date);if(st&&typeof st.timeRatio==='number')st.timeRatio=st.timeRatio/(R&&R.lenMult||LEN_MULT);return st;};
   /* ST-17: keep the longer holiday English lesson free of repeated questions where the word pools allow it.
      The built-in duplicate check compares only the length of a question's picture, so different picture words can look
      like duplicates and the retry can stop early. After the lesson is built, any repeated question is replaced by a fresh
@@ -3158,14 +3173,16 @@ if(LEN_MULT>1){
     }catch(e){}
     return Q;};
   const LESSON_MS_LEN=LESSON_MS*LEN_MULT,LESSON_MIN=Math.round(LESSON_MS/60000),LESSON_MIN_LEN=Math.round(LESSON_MS_LEN/60000);
-  timeUI=function(){if(!RUN)return;const left=Math.max(0,LESSON_MS_LEN-RUN.el),mm=Math.floor(left/60000),ss=Math.floor(left%60000/1000);
-    $('#timeTxt').textContent=left?`⏱️ ${mm}:${pad(ss)}`:'⏱️ 0:00';const tb=$('#timeBar');tb.firstElementChild.style.width=Math.min(100,100*RUN.el/LESSON_MS_LEN)+'%';tb.classList.toggle('over',!left);
+  timeUI=function(){if(!RUN)return;const limit=LESSON_MS*(RUN.lenMult||LEN_MULT);const left=Math.max(0,limit-RUN.el),mm=Math.floor(left/60000),ss=Math.floor(left%60000/1000);
+    $('#timeTxt').textContent=left?`⏱️ ${mm}:${pad(ss)}`:'⏱️ 0:00';const tb=$('#timeBar');tb.firstElementChild.style.width=Math.min(100,100*RUN.el/limit)+'%';tb.classList.toggle('over',!left);
     $('#timesUp').classList.toggle('hidden',!!left);};
   const fixLabels=()=>{try{const tu=$('#timesUp');if(tu)tu.textContent=tu.textContent.replace(`${LESSON_MIN} minutes are up`,`${LESSON_MIN_LEN} minutes are up`);
     document.querySelectorAll('#homeBody .tag').forEach(t=>{if(t.textContent.indexOf(`about ${LESSON_MIN} minutes`)>=0)t.textContent=t.textContent.replace(`about ${LESSON_MIN} minutes`,`about ${LESSON_MIN_LEN} minutes`);});}catch(e){}};
   /* a lesson saved earlier today but not started yet (no answers) is rebuilt at the new length */
-  const upgradeSaved=()=>{try{const R=S.run;if(R&&R.date===TODAY&&!R.finished&&!R.practice&&(!R.res||!R.res.length)&&!R.i&&R.doneIdx==null&&R.lenMult!==LEN_MULT){S.run=null;save();}}catch(e){}};
+  const upgradeSaved=()=>{try{const R=S.run;if(R&&R.date===TODAY&&!R.finished&&!R.practice&&(!R.res||!R.res.length)&&!R.i&&R.doneIdx==null&&R.lenMult!==effectiveLenMult(R.date,R.extra?R.variant:0)){S.run=null;save();}}catch(e){}};
   home=function(){upgradeSaved();const r=_home.apply(this,arguments);fixLabels();return r;};
+  const _startLessonLen=startLesson;
+  startLesson=function(extra){if(!extra)upgradeSaved();return _startLessonLen.apply(this,arguments);};
   if(window.DAILY){window.DAILY.buildAll=buildAll;window.DAILY.planLesson=planLessonLong;window.DAILY.lessonPlan=lessonPlan;window.DAILY.lessonAdaptStats=lessonAdaptStats;window.DAILY.LESSON_LEN_MULT=LEN_MULT;window.DAILY.LESSON_LENGTH=LESSON_LENGTH;window.DAILY.LESSON_MS_LEN=LESSON_MS_LEN;}
 }
 
@@ -5061,7 +5078,105 @@ function medIntro(){const T=medTopics()[MED.ti],b=document.getElementById('medCa
    '<div class="row" style="justify-content:center;margin-top:12px"><button class="btn huge" id="medStart" type="button">Start the questions ➜</button></div>';
   document.getElementById('medStart').onclick=()=>{MED.started=true;medWrite(MED);medT0=medT0||Date.now();medQuestion();};}
 function medChoices(q){return q.tf?['True','False']:q.c;}
-function medChoiceOrder(q,ti,qi){const ch=medChoices(q);if(ch.length<2)return ch.map((_,i)=>i);const topics=medTopics();let seq=0;for(let t=0;t<topics.length;t++){const qs=topics[t].q||[];for(let k=0;k<qs.length;k++){if(t===ti&&k===qi){t=topics.length;break;}if(!qs[k].o)seq++;}}const want=seq%ch.length;const rest=ch.map((_,i)=>i).filter(i=>i!==q.a);const out=[];let r=0;for(let p=0;p<ch.length;p++)out.push(p===want?q.a:rest[r++]);return out;}
+let medPosHistory=null;
+function medRandomInt(max){
+  try{if(window.crypto&&window.crypto.getRandomValues){
+    const a=new Uint32Array(1),limit=Math.floor(4294967296/max)*max;
+    do{window.crypto.getRandomValues(a);}while(a[0]>=limit);
+    return a[0]%max;
+  }}catch(e){}
+  return Math.floor(Math.random()*max);
+}
+/* Avoid three equal positions in a row and simple four-step alternation. With only two choices, forbidding every
+   A,B,A would make the sequence deterministic, so binary questions may still show a short A,B,A. */
+function medPositionPattern(prev,pos){
+  const s=prev.concat(pos),L=s.length;
+  if(L>=3&&s[L-1]===s[L-2]&&s[L-2]===s[L-3])return true;
+  if(L>=4){const a=s[L-4],b=s[L-3],c=s[L-2],d=s[L-1];if(a===c&&b===d&&a!==b)return true;}
+  return false;
+}
+function medCardPattern(cards,pos,n){
+  const L=cards.length;
+  if(L<2)return false;
+  if(cards[L-1]===pos&&cards[L-2]===pos)return true;
+  return n>=3&&cards[L-2]===pos&&cards[L-1]!==pos;
+}
+/* Check that the remaining questions today can still satisfy the pattern rules. */
+function medFuturePossible(future,prev,cards,seen,memo){
+  const key=future.length+':'+future.offset+'|'+prev.slice(-3).join(',')+'|'+cards.join(',');
+  if(memo.has(key))return memo.get(key);
+  let possible=future.offset>=future.length;
+  if(!possible){
+    const f=future[future.offset];
+    for(let p=0;p<f.n&&!possible;p++){
+      if(medPositionPattern(prev,p))continue;
+      const opening=!seen.has(f.ci);
+      if(opening&&medCardPattern(cards,p,f.n))continue;
+      if(opening){seen.add(f.ci);cards.push(p);}
+      future.offset++;
+      if(medFuturePossible(future,prev.concat(p).slice(-3),cards,seen,memo))possible=true;
+      future.offset--;
+      if(opening){seen.delete(f.ci);cards.pop();}
+    }
+  }
+  memo.set(key,possible);
+  return possible;
+}
+function medChoiceOrder(q,ti,qi){
+  const ch=medChoices(q),n=ch.length;
+  if(n<2)return ch.map((_,i)=>i);
+  const active=typeof MED!=='undefined'&&MED;
+  let st;
+  if(active){
+    if(!MED.posHist||!Array.isArray(MED.posHist.questions)||!Array.isArray(MED.posHist.cards))MED.posHist={questions:[],cards:[]};
+    st=MED.posHist;
+  }else{
+    if(!medPosHistory)medPosHistory={questions:[],cards:[]};
+    st=medPosHistory;
+  }
+  const ci=active?(MED.ci||0):0;
+  /* Redisplaying the same unanswered question (for example after reloading) draws a new position
+     without counting the previous display as another question. */
+  const token=active?ci+':'+ti+':'+qi+':'+(MED.log?MED.log.length:0):null;
+  if(active&&st.pending&&st.pending.token===token){
+    st.questions=st.pending.questions.slice();
+    st.cards=st.pending.cards.map(c=>({ci:c.ci,pos:c.pos}));
+  }
+  if(active)st.pending={token:token,questions:st.questions.slice(),cards:st.cards.map(c=>({ci:c.ci,pos:c.pos}))};
+
+  const firstOfCard=!!active&&!st.cards.some(c=>c.ci===ci);
+  const positions=ch.map((_,i)=>i),cards=st.cards.map(c=>c.pos);
+  const okQ=p=>!medPositionPattern(st.questions,p);
+  const okC=p=>!firstOfCard||!medCardPattern(cards,p,n);
+  let valid=positions.filter(p=>okQ(p)&&okC(p));
+  if(active&&valid.length>1){
+    try{
+      const topics=medTopics(),future=[];
+      const add=(c,k)=>{const x=topics[MED.cards?MED.cards[c]:MED.ti].q[k];if(x&&!x.o){const len=medChoices(x).length;if(len>1)future.push({ci:c,n:len});}};
+      MED.queue.slice(1).forEach(k=>add(ci,k));
+      if(Array.isArray(MED.cards))for(let c=ci+1;c<MED.cards.length;c++)topics[MED.cards[c]].q.forEach((x,k)=>add(c,k));
+      if(future.length>15)future.length=15;
+      const feasible=valid.filter(p=>{
+        const cs=cards.concat(firstOfCard?[p]:[]);
+        const seen=new Set(st.cards.map(c=>c.ci));seen.add(ci);
+        future.offset=0;
+        return medFuturePossible(future,st.questions.concat(p).slice(-3),cs,seen,new Map());
+      });
+      if(feasible.length)valid=feasible;
+    }catch(e){}
+  }
+  if(!valid.length)valid=positions.filter(okQ);
+  if(!valid.length)valid=positions;
+  const pos=valid[medRandomInt(valid.length)];
+  st.questions.push(pos);if(st.questions.length>20)st.questions.shift();
+  if(firstOfCard)st.cards.push({ci:ci,pos:pos});
+  if(active){try{medWrite(MED);}catch(e){}}
+  const dist=positions.filter(i=>i!==q.a);
+  for(let i=dist.length-1;i>0;i--){const j=medRandomInt(i+1);const t=dist[i];dist[i]=dist[j];dist[j]=t;}
+  const out=[];let d=0;
+  for(let p=0;p<n;p++)out.push(p===pos?q.a:dist[d++]);
+  return out;
+}
 function medQuestion(){const T=medTopics()[MED.ti];if(!MED.queue.length)return medCardFinish();
   const qi=MED.queue[0],q=T.q[qi],b=document.getElementById('medCardBody'),again=MED.log.some(l=>l.qi===qi);
   let h=medHead(T)+'<p class="med-q">'+(again?'<span class="med-again">🔁 Try this one again</span><br>':'')+medEsc(q.p)+'</p>';
@@ -5453,7 +5568,6 @@ try{flushOutbox('load');}catch(e){}
 <script src="../../shared/easter.js?v=preview1" defer></script>
 <script src="../../shared/streak.js?v=preview1" defer></script>
 <script src="../../shared/lesson-tools.js?v=preview1" defer></script>
-<script src="../../shared/calendar-warmup.js?v=preview1"></script>
 <script src="../../shared/keyboard-answers.js?v=preview1"></script>
 </body>
 </html>

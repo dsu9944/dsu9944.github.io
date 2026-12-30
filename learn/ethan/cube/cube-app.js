@@ -8,6 +8,8 @@ const app = E.createApp();
 window.CUBE = app;
 
 const THEME_KEY="kidsHub.p.ethan.cube.theme";
+let memoryFocus=null;
+const FOCUS_KEY=THEME_KEY.slice(0,-5)+"focus";
 const METRO_KEY="kidsHub.p.ethan.cube.metro";
 let metroBpm=60;
 let metroSound=true;
@@ -169,7 +171,7 @@ function debugText(v){
   const evs=(cubeDebug.events||[]).map(e=>{
     try{return JSON.stringify(e);}catch(err){return String(e&&e.type||e);}
   }).join("\n");
-  const ver=(document.querySelector("#buildVer")||{}).textContent||"v16 · 24 Nov";
+  const ver=(document.querySelector("#buildVer")||{}).textContent||"v17 · 30 Dec";
   return [
     "build: "+String(ver).trim(),
     "protocol: "+(cubeDebug.protocol||guessProtocol(v.deviceName)||"unknown — GAN 356 i3 is Gen2"),
@@ -260,6 +262,19 @@ function hasWebBluetooth(){return typeof navigator!=="undefined" && !!navigator.
 
 function show(el,on){if(!el)return;el.classList.toggle("hidden",!on);}
 function setText(id,t){const n=$(id);if(n)n.textContent=t;}
+function setHTML(el,html){
+  if(typeof el==="string")el=$(el);
+  if(!el)return;
+  if(el.__lastHTML===html)return;
+  el.__lastHTML=html;
+  el.innerHTML=html;
+}
+function sydneyDayDiff(ymd1,ymd2){
+  if(!ymd1||!ymd2)return 0;
+  const d1=new Date(ymd1+"T00:00:00Z");
+  const d2=new Date(ymd2+"T00:00:00Z");
+  return Math.round((d2.getTime()-d1.getTime())/(86400*1000));
+}
 function displayFaceletsFor(v){
   if(v&&v.coach&&v.coach.active&&v.coach.yellowTop)return E.faceletsX2(v.facelets);
   return v&&v.facelets;
@@ -681,7 +696,7 @@ async function requestFacelets(force){
 }
 async function nextScramble(alg){
   if(alg)return app.setScramble(alg);
-  const n=(app.get()&&app.get().settings&&app.get().settings.scrambleLen)||13;
+  const n=(app.get()&&app.get().settings&&app.get().settings.scrambleLen)||10;
   return app.setScramble(E.randomMoveScramble(null,n));
 }
 function twistyClass(){
@@ -1694,62 +1709,189 @@ function coachTabHTML(v){
   if(!out)return `<div class="empty-card" id="coachEmpty">After a solve, this tab shows where time went and what to practise next. Finish a timed solve on the Practice tab, then come back here.</div>`;
   return out;
 }
-function lessonsHTML(){
-  const all=E.allLessonVideos?E.allLessonVideos():(E.DRILL_VIDEOS?Object.keys(E.DRILL_VIDEOS).map(k=>Object.assign({key:k,skill:E.skillForVideo?E.skillForVideo(E.DRILL_VIDEOS[k]):""},E.DRILL_VIDEOS[k])):[]);
-  const groups=[];
-  const order=["Look-ahead","Cross","F2L","Finger tricks","Last layer","Beginner"];
-  const by={};
-  all.forEach(v=>{
-    const g=v.skill||"Beginner";
-    if(!by[g]){by[g]=[];groups.push(g);}
-    by[g].push(v);
-  });
-  const skills=order.filter(s=>by[s]&&by[s].length).concat(groups.filter(s=>order.indexOf(s)<0));
-  return skills.map(s=>{
-    const cards=by[s].map(v=>`<button type="button" class="lesson-card" data-lesson-id="${v.id}" data-title="${String(v.title||"").replace(/"/g,"&quot;")}" data-url="${ytWatchUrl(v)}">
-        <img src="${thumbUrl(v.id)}" alt="${String(v.title||"").replace(/"/g,"&quot;")}" width="154" height="86">
-        <span>${v.title||"Video"}</span>
-      </button>`).join("");
-    return `<h3 class="lesson-skill">${s}</h3><div class="lesson-list">${cards}</div>`;
-  }).join("");
+function checkLessonsFocus(force=false){
+  if(currentView!=="lessons")return;
+  const box=$("#lessonEmbed");
+  const isVideoOpen=box&&!box.hidden&&box.querySelector("iframe");
+  if(isVideoOpen&&!force)return;
+  let raw=memoryFocus;
+  try{raw=localStorage.getItem(FOCUS_KEY)||memoryFocus;}catch(e){}
+  const v=app.get();
+  const solves=(v&&v.solves)||[];
+  const method=(v&&v.settings&&v.settings.splitsMode)||"lbl";
+  const todayYmd=sydneyYmd(new Date());
+  let saved=null;
+  try{saved=JSON.parse(raw);}catch(e){}
+  if(!saved){
+    if(currentView!=="lessons")return;
+    const diag=E.diagnoseFocus?E.diagnoseFocus(solves,method,null):null;
+    if(!diag)return;
+    saved={startedAt:Date.now(),sydneyYmd:todayYmd,focus:diag,history:[]};
+    memoryFocus=JSON.stringify(saved);try{localStorage.setItem(FOCUS_KEY,memoryFocus);}catch(e){}
+  }else{
+    const diff=sydneyDayDiff(saved.sydneyYmd,todayYmd);
+    if(diff>=3){
+      const diag=E.diagnoseFocus?E.diagnoseFocus(solves,method,Object.assign({},saved.focus,{startedAt:saved.startedAt})):saved.focus;
+      if(!saved.history)saved.history=[];
+      saved.history=saved.history.filter(item=>item.focus&&saved.focus&&item.focus.key!==saved.focus.key);
+      saved.history.unshift({startedAt:saved.startedAt,sydneyYmd:saved.sydneyYmd,focus:saved.focus});
+      saved.history=saved.history.slice(0,10);
+      saved.startedAt=Date.now();
+      saved.sydneyYmd=todayYmd;
+      saved.focus=diag;
+      memoryFocus=JSON.stringify(saved);try{localStorage.setItem(FOCUS_KEY,memoryFocus);}catch(e){}
+    }
+  }
+  if(currentView==="lessons")renderLessonsView(saved);
+}
+function renderLessonsView(saved){
+  const list=$("#lessonList");
+  if(!list)return;
+  if(!saved||!saved.focus){
+    setHTML(list,'<p class="muted">No coaching focus available yet.</p>');
+    list.setAttribute("data-filled","1");
+    return;
+  }
+  const focus=saved.focus;
+  const todayYmd=sydneyYmd(new Date());
+  const diff=sydneyDayDiff(saved.sydneyYmd,todayYmd);
+  const daysLeft=Math.max(0,3-diff);
+  const nextText=daysLeft===1?"We'll check your progress tomorrow":"We'll check your progress in "+daysLeft+" days";
+  const v0=(focus.videoKey&&E.DRILL_VIDEOS&&E.DRILL_VIDEOS[focus.videoKey])||null;
+  const vidCard=v0?`<button type="button" class="lesson-card focus-video-card" data-lesson-id="${v0.id}" data-title="${String(v0.title||"").replace(/"/g,"&quot;")}">
+    <img src="${thumbUrl(v0.id)}" alt="${String(v0.title||"").replace(/"/g,"&quot;")}" width="154" height="86">
+    <div class="focus-vid-info">
+      <span class="focus-vid-kicker">Watch video</span>
+      <span class="focus-vid-title">${v0.title||"Video"}</span>
+    </div>
+  </button>`:"";
+  let earlierHtml="";
+  if(saved.history&&saved.history.length>0){
+    earlierHtml=saved.history.map(item=>{
+      const f=item.focus;
+      if(!f)return "";
+      const ev0=(f.videoKey&&E.DRILL_VIDEOS&&E.DRILL_VIDEOS[f.videoKey])||null;
+      const eVid=ev0?`<button type="button" class="lesson-card focus-video-card" data-lesson-id="${ev0.id}">
+        <img src="${thumbUrl(ev0.id)}" alt="" width="120" height="68">
+        <span>${ev0.title||"Video"}</span>
+      </button>`:"";
+      return `<div class="focus-earlier-item">
+        <div class="focus-earlier-date">${item.sydneyYmd||""}</div>
+        <strong>${f.title||""}</strong>
+        <p class="focus-tip">${f.tip||""}</p>
+        ${eVid}
+      </div>`;
+    }).join("");
+  }
+  const html=`<div class="focus-card">
+    <h3 class="focus-title">${focus.title||"Focus Area"}</h3>
+    ${focus.reason?`<p class="focus-reason">${focus.reason}</p>`:""}
+    ${focus.tip?`<p class="focus-tip">${focus.tip}</p>`:""}
+    ${vidCard}
+    ${focus.practice?`<div class="focus-practice-box">
+      <p><strong>Practice:</strong> ${focus.practice}</p>
+      <button class="btn focus-practise-btn" type="button" id="practiseFocusBtn" data-drill="${focus.drill||""}">Practise this</button>
+    </div>`:""}
+    <p class="focus-next-line">${nextText}</p>
+  </div>
+${earlierHtml?`<details class="focus-earlier"><summary>Earlier tips</summary>${earlierHtml}</details>`:""}`;
+  setHTML(list,html);
+  list.setAttribute("data-filled","1");
 }
 function fillLessons(){
-  const list=$("#lessonList");
-  if(!list||list.getAttribute("data-filled")==="1")return;
-  list.innerHTML=lessonsHTML();
-  list.setAttribute("data-filled","1");
+  checkLessonsFocus(false);
 }
 function setLessonsOpen(on){
   if(on)setView("lessons");
   else if(currentView==="lessons")setView("practice");
 }
-function openLesson(id){
-  const all=E.allLessonVideos?E.allLessonVideos():[];
-  const v0=all.filter(v=>v.id===id)[0]||{id:id,title:"Video",url:"https://www.youtube.com/watch?v="+id};
+function openLesson(v0_or_id){
   const box=$("#lessonEmbed");
   if(!box)return;
+  const id=typeof v0_or_id==="string"?v0_or_id:(v0_or_id&&v0_or_id.id);
+  const curVid=box.getAttribute("data-vid");
+  const curFrame=box.querySelector("iframe");
+  if(curVid===id&&!box.hidden&&curFrame&&curFrame.src){
+    try{box.scrollIntoView({block:"nearest"});}catch(e){}
+    return;
+  }
+  let v0=null;
+  if(typeof v0_or_id==="object"&&v0_or_id)v0=v0_or_id;
+  else if(E.allLessonVideos&&(E.allLessonVideos().filter(v=>v.id===id)[0]))v0=E.allLessonVideos().filter(v=>v.id===id)[0];
+  else v0={id:id,title:"Video"};
   const src=embedSrc(v0);
-  const open=ytWatchUrl(v0);
+  box.setAttribute("data-vid",id);
   box.hidden=false;
-  box.innerHTML=`<div class="vid-frame"><iframe src="${src}" title="${String(v0.title||"Video").replace(/"/g,"&quot;")}" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen loading="lazy"></iframe></div>`;
+  box.removeAttribute("hidden");
+  box.innerHTML=`<div class="vid-frame"><iframe src="${src}" title="${String(v0.title||"Video").replace(/"/g,"&quot;")}" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen loading="lazy"></iframe></div>
+  <button class="btn ghost lesson-close-btn" type="button" id="closeLessonVideo">Close video</button>`;
   try{box.scrollIntoView({block:"nearest"});}catch(e){}
 }
+function updatePanelPreservingIframe(elSelector,html){
+  const el=$(elSelector);
+  if(!el)return;
+  const on=!!html;
+  el.classList.toggle("hidden",!on);
+  if(!on){
+    el.hidden=true;
+    el.setAttribute("hidden","");
+    if(el.__lastHTML!==""){el.__lastHTML="";el.innerHTML="";}
+    return;
+  }
+  el.hidden=false;
+  el.removeAttribute("hidden");
+  if(el.__lastHTML===html)return;
+  const openBody=el.querySelector("#watchBody:not(.hidden), #tipWatchBody:not(.hidden)");
+  const openFrame=el.querySelector("iframe");
+  const isOpen=!!(openBody||(openFrame&&openFrame.src));
+  if(!isOpen){
+    el.__lastHTML=html;
+    el.innerHTML=html;
+    return;
+  }
+  const curCard=el.querySelector("[data-vid]");
+  const curVid=curCard?curCard.getAttribute("data-vid"):(openFrame?openFrame.getAttribute("data-vid"):null);
+  const template=document.createElement("template");
+  template.innerHTML=html;
+  const temp=template.content;
+  const newCard=temp.querySelector("[data-vid]");
+  const newVid=newCard?newCard.getAttribute("data-vid"):null;
+  if(!curVid||!newVid||curVid!==newVid){
+    el.__lastHTML=html;
+    el.innerHTML=html;
+    return;
+  }
+  el.__lastHTML=html;
+  if(curCard&&newCard){
+    curCard.replaceWith(newCard);
+    const btn=newCard.querySelector("#watchToggle, #tipWatchToggle");
+    if(btn)btn.textContent="Hide video";
+  }
+  const tempLast=temp.querySelector(".coach-last");
+  const curLast=el.querySelector(".coach-last");
+  if(curLast&&tempLast){
+    [...tempLast.children].forEach(child=>{
+      if(child.classList.contains("watch"))return;
+      const cls=child.className.split(" ")[0];
+      const existing=cls?curLast.querySelector("."+cls):null;
+      if(existing)existing.replaceWith(child);
+    });
+  }
+  const tempTrends=temp.querySelector(".coach-trends");
+  const curTrends=el.querySelector(".coach-trends");
+  if(curTrends&&tempTrends)curTrends.replaceWith(tempTrends);
+  else if(!curTrends&&tempTrends)el.appendChild(tempTrends);
+  else if(curTrends&&!tempTrends)curTrends.remove();
+}
 function fillSidePanels(v){
-  function put(id, html){
-    const el=$(id); if(!el)return;
-    const on=!!html;
-    el.classList.toggle("hidden",!on);
-    if(on){el.hidden=false;el.removeAttribute("hidden");el.innerHTML=html;}
-    else{el.hidden=true;el.setAttribute("hidden","");el.innerHTML="";}
-  }
-  put("#videoPanel", videoPanelHTML(v));
-  put("#reviewCard", reviewHTML(v));
-  put("#trendsCard", "");
-  const body=$("#coachTabBody");
-  if(body)body.innerHTML=coachTabHTML(v);
-  if(v.resetNote){
-    /* keep the note visible via hint */
-  }
+  updatePanelPreservingIframe("#videoPanel", videoPanelHTML(v));
+  [["#reviewCard",reviewHTML(v)],["#trendsCard",""]].forEach(([id,html])=>{
+    const el=$(id);if(!el)return;
+    el.classList.toggle("hidden",!html);
+    if(el.hidden!==!html)el.hidden=!html;
+    setHTML(el,html);
+  });
+  updatePanelPreservingIframe("#coachTabBody", coachTabHTML(v));
 }
 function replayLastSolve(optCross){
   const v=app.get();
@@ -1836,14 +1978,12 @@ function render(v){
   if(v.lastError){err.textContent=v.lastError;show(err,true);}else show(err,false);
 
   if(showNet){
-    const net=$("#cubeNet");
-    if(net)net.innerHTML=v.svg||E.svgNet(v.facelets,260);
+    setHTML("#cubeNet",v.svg||E.svgNet(v.facelets,260));
   }
-  const call=$("#callout");
-  if(call)call.innerHTML=calloutHTML(v);
+  setHTML("#callout",calloutHTML(v));
   const scr=$("#scramble");
   if(scr){
-    scr.innerHTML=scrambleHTML(v);
+    setHTML(scr,scrambleHTML(v));
     scr.classList.toggle("locked",!!v.locked && !(v.coach&&v.coach.active&&v.phase!=="scrambling"));
   }
   const panel=$("#coachPanel");
@@ -1854,7 +1994,7 @@ function render(v){
       if(panel.__coachKey!==coachKey){panel.innerHTML=coachHtml;panel.__coachKey=coachKey;}
       else{const st=coachHtml.match(/Step time [^<]*/);const stEl=st&&panel.querySelector("p.times");if(stEl&&stEl.textContent!==st[0]&&/^Step time /.test(stEl.textContent))stEl.textContent=st[0];}
       panel.__coachHtml=coachHtml;}
-    else{panel.hidden=true;panel.setAttribute("hidden","");panel.innerHTML="";}
+    else{if(!panel.hidden)panel.hidden=true;if(panel.firstChild)panel.innerHTML="";}
     const metroOn=on&&!!(v.coach&&v.coach.metronome)&&v.coach.phase!=="done"&&currentView==="practice"&&document.visibilityState!=="hidden";
     if(metroOn){
       if(!metroRunning)startMetroBeat();
@@ -1879,9 +2019,8 @@ function render(v){
   if(v.resetNote){/* shown in debug and as a short hint overlay via hint if just reset */}
 
   setText("#hint",phaseHint(v));
-  $("#splits").innerHTML=splitsHTML(v);
-  const sb=$("#sessionBanner");
-  if(sb)sb.innerHTML=sessionBannerHTML(v);
+  setHTML("#splits",splitsHTML(v));
+  setHTML("#sessionBanner",sessionBannerHTML(v));
   applyConnectButton(v);
 
   const cele=$("#cele");
@@ -1906,13 +2045,11 @@ function renderChrome(v){
   setText("#statAo12",st.ao12?st.ao12.text:"—");
   setText("#statStreak",(st.streak||0)+" day"+(st.streak===1?"":"s"));
   setText("#statStars",String(st.stars||0));
-  const chart=$("#chart"); if(chart)chart.innerHTML=chartSVG(st.trend);
+  setHTML("#chart",chartSVG(st.trend));
   const bs=st.bestSplits||{};
-  const best=$("#bestSplits");
-  if(best)best.innerHTML=E.stagesFor(v.settings.splitsMode).map(id=>`<li><b>${E.STAGE_LABEL[id]}</b> ${bs[id]?bs[id].text:"—"}</li>`).join("");
-  const hist=$("#history"); if(hist)hist.innerHTML=historyHTML(v);
-  const box=$("#sessionBox");
-  if(box)box.innerHTML=sessionHTML(v);
+  setHTML("#bestSplits",E.stagesFor(v.settings.splitsMode).map(id=>`<li><b>${E.STAGE_LABEL[id]}</b> ${bs[id]?bs[id].text:"—"}</li>`).join(""));
+  setHTML("#history",historyHTML(v));
+  setHTML("#sessionBox",sessionHTML(v));
   const insp=$("#optInspect");if(insp)insp.checked=v.settings.inspect!==false;
   const mode=$("#optMode");if(mode)mode.value=v.settings.splitsMode||"lbl";
   const llm=$("#optLlMethod");if(llm)llm.value=(v.settings&&v.settings.llMethod)||"beginner";
@@ -2018,6 +2155,10 @@ function bind(){
     themeSel.addEventListener("change",()=>applyTheme(themeSel.value));
   }
   const lessonList=$("#lessonList");
+  $("#lessonsPanel").addEventListener("click",e=>{
+    const b=e.target.closest?e.target.closest("#practiseFocusBtn,#closeLessonVideo"):null;
+    if(b)onSessionClick(e);
+  });
   if(lessonList)lessonList.addEventListener("click",e=>{
     const card=e.target.closest?e.target.closest(".lesson-card"):null;
     if(!card)return;
@@ -2037,7 +2178,12 @@ function bind(){
       else if(btn.id==="coachNextCase"){
         if(app.coachNextCase){app.coachNextCase();onScrambleChanged();}
       }
-      else if(btn.id==="practiseThis"||btn.id==="practiseThisCoach"){const typ=btn.getAttribute("data-drill")||"";if(app.startTargetedDrill){app.startTargetedDrill(typ,btn.getAttribute("data-why")||"");onScrambleChanged();setView("practice");}}
+      else if(btn.id==="practiseThis"||btn.id==="practiseThisCoach"||btn.id==="practiseFocusBtn"){const typ=btn.getAttribute("data-drill")||"";if(app.startTargetedDrill){app.startTargetedDrill(typ,btn.getAttribute("data-why")||"");onScrambleChanged();setView("practice");}}
+      else if(btn.id==="closeLessonVideo"){
+        const box=$("#lessonEmbed");
+        if(box){box.hidden=true;box.setAttribute("hidden","");box.innerHTML="";box.removeAttribute("data-vid");}
+        checkLessonsFocus(true);
+      }
       else if(btn.id==="reviewMore"){moreDetail=true;setView("coach");}
       else if(btn.id==="replaySolve"||btn.id==="replaySolveCoach"){replayLastSolve(false);}
       else if((btn.id==="replayOpt"||btn.id==="replayOptCoach")){replayLastSolve(true);}
@@ -2064,6 +2210,8 @@ function bind(){
   if(cubeCard)cubeCard.addEventListener("click",onSessionClick);
   const sessionBox=$("#sessionBox");
   if(sessionBox)sessionBox.addEventListener("click",onSessionClick);
+  const coachTabBody=$("#coachTabBody");
+  if(coachTabBody)coachTabBody.addEventListener("click",onSessionClick);
 
   $("#history").addEventListener("click",e=>{
     const del=e.target.getAttribute("data-del");
@@ -2098,7 +2246,7 @@ function bind(){
   }
   if(window.__ethanLiveTimerStarted)return;
   window.__ethanLiveTimerStarted=true;
-  let liveTimerRaf=0, liveTimerIv=0;
+  let liveTimerRaf=0, liveTimerIv=0, lastLiveTick=0, liveTickFast=false;
   function tickLiveTimer(){
     try{
       if(app.tickNext)app.tickNext();
@@ -2106,6 +2254,7 @@ function bind(){
       tickMemoriseHint();
       const v=app.get();
       if(!v)return;
+      liveTickFast=!!(v.running||v.phase==="inspect"||v.phase==="scrambling"||v.timerMode==="step");
       const lab=$("#timerLabel");
       if(lab){
         lab.textContent=v.timerLabel||"";
@@ -2124,36 +2273,44 @@ function bind(){
         const timer=$("#timer"); if(timer)timer.textContent="0.00";
       }else if(v.phase==="inspect"||v.phase==="stopped"){
         const timer=$("#timer"); if(timer)timer.textContent=timerText(v);
-        const call=$("#callout"); if(call)call.innerHTML=calloutHTML(v);
+        setHTML("#callout",calloutHTML(v));
         const hint=$("#hint"); if(hint)hint.textContent=phaseHint(v);
         const live=$("#liveTimer");
         if(live&&v.phase==="stopped"){
           const rec=v.lastSolve||(v.solves&&v.solves[v.solves.length-1]);
           live.textContent=rec?E.formatTime(rec.ms,rec.penalty):E.formatTime(v.elapsed||0);
         }
-        const sb=$("#sessionBanner");
-        if(sb&&v.sessionProgress)sb.innerHTML=sessionBannerHTML(v);
+        if(v.sessionProgress)setHTML("#sessionBanner",sessionBannerHTML(v));
       }
     }catch(e){
       cubeDebug.lastError=String(e&&e.message||e||"liveTimer");
     }
   }
-  function loopLiveTimer(){
+  function throttledTickLiveTimer(){
+    const now=(typeof performance!=="undefined"&&performance.now)?performance.now():Date.now();
+    const interval=liveTickFast?28:190;
+    if(now-lastLiveTick<interval)return;
+    lastLiveTick=now;
     tickLiveTimer();
+  }
+  function loopLiveTimer(){
+    throttledTickLiveTimer();
     if(typeof requestAnimationFrame==="function"){
       liveTimerRaf=requestAnimationFrame(loopLiveTimer);
     }
   }
-  /* Independent of cube events: rAF for a smooth count, 30ms interval as a fallback if rAF stalls. */
   if(typeof requestAnimationFrame==="function")liveTimerRaf=requestAnimationFrame(loopLiveTimer);
-  liveTimerIv=setInterval(tickLiveTimer,30);
+  liveTimerIv=setInterval(throttledTickLiveTimer,30);
 }
 
 
 function init(){
+  E.setSolveFromTo((from,to)=>window.CubeLocalSolver?window.CubeLocalSolver.solveFromTo(from,to):Promise.resolve(null));
   hookApp();
   syncTwistyApi();
-  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")requestFacelets();});
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){requestFacelets();checkLessonsFocus(false);}});
+  window.addEventListener("pageshow",()=>checkLessonsFocus(false));
+  setInterval(()=>checkLessonsFocus(false),30000);
   document.addEventListener("visibilitychange",()=>{try{render(app.get());}catch(e){}});
   window.addEventListener("focus",()=>requestFacelets());
   app.setIos(isIos());
