@@ -44,7 +44,6 @@ window.addEventListener("unhandledrejection",function(e){
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
   </a>
   <h1>Speedcubing</h1>
-  <span class="ver" id="buildVer" title="Page build">v17 · 30 Dec</span>
   <div class="status-cluster">
     <span class="dot" id="connDot" title="Connection" aria-hidden="true"></span>
     <span id="battery" class="hidden" title="Battery"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="18" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M22 10v4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span id="batteryPct"></span></span>
@@ -55,9 +54,7 @@ window.addEventListener("unhandledrejection",function(e){
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg>
     </button>
     <div id="headerMenu" class="menu hidden" role="menu">
-      <button type="button" id="resyncBtn" role="menuitem">Re-sync</button>
       <button type="button" id="resetBtn" role="menuitem">My cube is solved</button>
-      <button type="button" id="debugBtn" role="menuitem" aria-pressed="false">Debug</button>
       <button type="button" id="helpToggle" role="menuitem">How to connect the i3</button>
       <button type="button" id="menuSettings" data-view="settings" role="menuitem">Settings</button>
       <a id="switchBtn" href="../../index.html?switch=1" role="menuitem">Switch player</a>
@@ -75,14 +72,6 @@ window.addEventListener("unhandledrejection",function(e){
   <button type="button" class="nav-item" data-view="coach" id="tabCoach">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M8 15v-4"/><path d="M12 15V8"/><path d="M16 15v-6"/></svg>
     Coach
-  </button>
-  <button type="button" class="nav-item" data-view="lessons" id="lessonsBtn" aria-pressed="false">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 9l6 3-6 3V9z"/></svg>
-    Lessons
-  </button>
-  <button type="button" class="nav-item" data-view="history" id="tabHistory">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-    History
   </button>
   <button type="button" class="nav-item" data-view="settings" id="tabSettings">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9c.3.6.9 1 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
@@ -122,9 +111,12 @@ window.addEventListener("unhandledrejection",function(e){
       <div id="reviewCard" class="review hidden" hidden></div>
       <div id="sessionBanner"></div>
       <div class="primary-row">
-        <button class="btn" id="startSolveBtn" type="button">Start solve anyway</button>
-        <button class="btn ghost" id="nextBtn" type="button">Next</button>
-        <button class="btn ghost" id="newScrambleBtn" type="button">Skip / new scramble</button>
+        <button class="btn" id="startSolveBtn" type="button">Start solve</button>
+        <button class="btn hidden" id="nextBtn" type="button">Next</button>
+        <button class="btn ghost hidden" id="newScrambleBtn" type="button">Skip / new scramble</button>
+      </div>
+      <div class="secondary-row" style="margin-top:6px;text-align:center">
+        <button class="link-btn hidden" id="secondaryAction" type="button"></button>
       </div>
       <div id="algPlayerPanel" class="algplayer hidden" hidden></div>
     </div>
@@ -136,29 +128,27 @@ window.addEventListener("unhandledrejection",function(e){
     <div id="coachTabBody">
       <div class="empty-card" id="coachEmpty">After a solve, this tab shows where time went and what to practise next. Finish a timed solve on the Practice tab, then come back here.</div>
     </div>
-  </section>
-
-  <section class="view" id="lessonsPanel" hidden>
-    <h2>Lessons</h2>
-    <p class="muted">Tap a video to watch it here.</p>
-    <div id="lessonList"></div>
-    <div id="lessonEmbed" hidden></div>
-  </section>
-
-  <section class="view" id="view-history">
-    <h2>History</h2>
-    <div class="stats">
-      <div class="stat"><b id="statPb">—</b><span>Personal best</span></div>
-      <div class="stat"><b id="statAo5">—</b><span>Average of 5</span></div>
-      <div class="stat"><b id="statAo12">—</b><span>Average of 12</span></div>
-      <div class="stat"><b id="statStreak">0 days</b><span>Daily streak</span></div>
-      <div class="stat"><b id="statStars">0</b><span>Stars</span></div>
+    <div class="coach-layout">
+      <div id="lessonsPanel">
+        <h3>Lessons</h3>
+        <div id="lessonList"></div>
+        <div id="lessonEmbed" hidden></div>
+      </div>
+      <div id="view-history">
+        <h3>History</h3>
+        <div class="stats">
+          <div class="stat"><b id="statPb">—</b><span>Personal best</span></div>
+          <div class="stat"><b id="statAo5">—</b><span>Average of 5</span></div>
+          <div class="stat"><b id="statAo12">—</b><span>Average of 12</span></div>
+          <div class="stat"><b id="statStreak">0 days</b><span>Daily streak</span></div>
+        </div>
+        <div id="chart"></div>
+        <h3>Best splits</h3>
+        <ul id="bestSplits"></ul>
+        <h3>Recent solves</h3>
+        <div id="history"></div>
+      </div>
     </div>
-    <div id="chart"></div>
-    <h3>Best splits</h3>
-    <ul id="bestSplits"></ul>
-    <h3>Recent solves</h3>
-    <div id="history"></div>
   </section>
 
   <section class="view" id="view-settings">
@@ -190,6 +180,8 @@ window.addEventListener("unhandledrejection",function(e){
 
     <button class="btn ghost" id="grownToggle" type="button">Grown-up settings</button>
     <div id="grownPanel" class="help">
+      <button type="button" class="btn ghost" id="resyncBtn" style="margin-bottom:8px">Re-sync</button>
+      <button type="button" class="btn ghost" id="debugBtn" aria-pressed="false" style="margin-bottom:8px">Debug</button>
       <label class="opt">Theme
         <select id="optTheme">
           <option value="dark">Dark</option>
@@ -230,7 +222,7 @@ window.addEventListener("unhandledrejection",function(e){
 </div>
 <pre id="cubeDebug" class="hidden" aria-live="off"></pre>
 
-<footer>Progress is saved in this browser on this device only. <span class="ver">v17 · 30 Dec</span></footer>
+<footer>Progress is saved in this browser on this device only.</footer>
 
 <div id="cele" class="hidden"><div class="pop">
   <h2 id="celeText">New personal best!</h2>

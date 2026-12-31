@@ -78,25 +78,19 @@ function closeMenu(){
   if(b)b.setAttribute("aria-expanded","false");
 }
 function setView(name){
+  if(name==="lessons"||name==="history")name="coach";
   currentView=name||"practice";
   document.body.setAttribute("data-view",currentView);
-  const map={practice:"view-practice",coach:"view-coach",lessons:"lessonsPanel",history:"view-history",settings:"view-settings"};
+  const map={practice:"view-practice",coach:"view-coach",settings:"view-settings"};
   Object.keys(map).forEach(k=>{
     const el=$("#"+map[k]);
     if(!el)return;
     const on=k===currentView;
     el.classList.toggle("active",on);
     el.classList.toggle("hidden",!on);
-    if(k==="lessons"){
-      el.hidden=!on;
-      if(on){el.removeAttribute("hidden");}
-      else el.setAttribute("hidden","");
-    }
   });
   $$(".nav-item").forEach(b=>b.classList.toggle("on",b.getAttribute("data-view")===currentView));
-  const lb=$("#lessonsBtn");
-  if(lb)lb.setAttribute("aria-pressed",currentView==="lessons"?"true":"false");
-  if(currentView==="lessons")fillLessons();
+  if(currentView==="coach")fillLessons();
   closeMenu();
   try{if(app)render(app.get());}catch(e){}
 }
@@ -171,7 +165,7 @@ function debugText(v){
   const evs=(cubeDebug.events||[]).map(e=>{
     try{return JSON.stringify(e);}catch(err){return String(e&&e.type||e);}
   }).join("\n");
-  const ver=(document.querySelector("#buildVer")||{}).textContent||"v17 · 30 Dec";
+  const ver=(document.querySelector("#settingsVer")||{}).textContent||"v17 · 30 Dec";
   return [
     "build: "+String(ver).trim(),
     "protocol: "+(cubeDebug.protocol||guessProtocol(v.deviceName)||"unknown — GAN 356 i3 is Gen2"),
@@ -1206,41 +1200,27 @@ function calloutHTML(v){
     return `<div class="callout next">Go!</div>${sub}`;
   }
   if(v.phase==="stopped"){
-    const rec=v.lastSolve||(v.solves&&v.solves[v.solves.length-1]);
-    const t=rec?E.formatTime(rec.ms,rec.penalty):E.formatTime(v.elapsed||0);
-    const sec=Math.ceil((v.nextIn||0)/1000);
-    const next=sec>0?`<p class="callout-sub">Next scramble in ${sec}…</p>`:`<p class="callout-sub">Loading the next scramble…</p>`;
-    const sum=c&&c.summary?`<p class="callout-sub">${c.summary.text}${(c.summary.lines&&c.summary.lines.length)?" — "+c.summary.lines.join(" · "):""}</p>`:"";
-    return `<div class="callout done">Solved!</div>${splitsLine(v)}${sum}${next}`;
+    return "";
   }
   if(v.phase==="inspect"){
-    const used=v.inspectUsed||0;
-    if(used>17000){
-      return `${coachLine}<div class="callout fix">Inspection DNF</div><p class="callout-sub">Too long — this solve won't count.</p>`;
-    }
-    if(used>15000){
-      return `${coachLine}<div class="callout fix">Inspection +2</div><p class="callout-sub">+2 if you start now.</p>`;
-    }
-    const s=Math.ceil((15000-used)/1000);
-    if(coachLine)return `${coachLine}<p class="callout-sub">Inspection ${s>0?s:0}. Your first turn starts the timer.</p>`;
-    return `<div class="callout next">Scrambled! Inspection ${s>0?s:0}</div><p class="callout-sub">Look at the cube. Your first turn starts the timer.</p>`;
+    return "";
   }
   if(v.phase==="ready"){
     if(coachLine)return `${coachLine}<p class="callout-sub">Start solving — the timer starts on your first turn.</p>`;
     return `<div class="callout done">Scrambled! Start solving — the timer starts on your first turn.</div>`;
   }
   if(v.replanning||(v.phase==="scrambling"&&v.pathReady===false)){
-    return `<div class="callout next">Working out the scramble…</div><p class="callout-sub">Keep turning — I'll rewrite the moves in a moment.</p>`;
+    const m=v.current||(v.scramble&&v.scramble[v.k])||"";
+    return m?`<div class="callout next">Next: <b>${m}</b></div>`:"";
   }
   if(v.fixup){
-    const nxt=v.currentScramble||(v.scramble&&v.scramble[v.k])||"";
-    return `<div class="callout fix">Fix-up: <b>${v.fixup}</b></div>${nxt?`<p class="callout-sub">Then we'll go on with ${nxt}${v.halfLabel?" ("+v.halfLabel+")":""}.</p>`:""}`;
+    const m=v.current||(v.scramble&&v.scramble[v.k])||"";
+    return m?`<div class="callout next">Next: <b>${m}</b></div>`:"";
   }
   const m=v.current||(v.scramble&&v.scramble[v.k])||"";
   if(!m)return "";
   const half=v.halfLabel?`<span class="half-big">${v.halfLabel}</span>`:"";
-  const note=v.replanNote?`<p class="callout-sub">Scramble updated, keep going.</p>`:"";
-  return `<div class="callout next">Next: <b>${m}</b>${half}</div>${note}`;
+  return `<div class="callout next">Next: <b>${m}</b>${half}</div>`;
 }
 function coachStripHTML(c){
   if(!c||!c.active)return "";
@@ -1285,11 +1265,12 @@ function scrambleHTML(v){
 }
 function timerText(v){
   if(v.phase==="inspect"){
-    const used=v.inspectUsed||0;
-    if(used>17000)return "DNF";
-    if(used>15000)return "+2";
-    const s=Math.ceil((15000-used)/1000);
-    return s>0?String(s):"0";
+    const s=Math.max(0,Math.ceil((15000-(v.inspectUsed||0))/1000));
+    return String(s);
+  }
+  if(v.phase==="stopped"){
+    const rec=v.lastSolve||(v.solves&&v.solves[v.solves.length-1]);
+    return rec?E.formatTime(rec.ms,rec.penalty):E.formatTime(v.elapsed||0);
   }
   if(v.phase==="wait"||v.timerMode==="off")return "0.00";
   if(v.timerMode==="step")return E.formatTime(v.stepElapsed||v.elapsed||0);
@@ -1301,9 +1282,6 @@ function phaseHint(v){
   if(v.ios&&!v.connected)return "On an iPhone or iPad the smart cube can't connect, but you can still use the timer with a tap or the spacebar.";
   if(v.phase==="needSolved")return "Do the big move next. I'll tick off each turn as you go. If the picture is wrong, tap Re-sync or Debug.";
   if(v.phase==="scrambling"){
-    if(v.replanning||v.pathReady===false)return "Working out the scramble from how your cube is now…";
-    if(v.replanNote)return "Scramble updated, keep going.";
-    if(v.fixup)return "Turn "+v.fixup+" to fix that, then we'll carry on.";
     if(!v.connected)return "No cube connected — scramble by hand, then hold the timer (or spacebar) to start.";
     if(v.halfLabel)return "Halfway through "+(v.current||"that turn")+" — one more quarter turn to finish it. That's not a mistake.";
     return "Do the big move next. I'll tick off each turn as you go. If you want to start the solve early, tap Start solve anyway.";
@@ -1316,10 +1294,7 @@ function phaseHint(v){
     if(v.coach.holdText&&v.coach.phase==="hold")return v.coach.holdText;
   }
   if(v.phase==="inspect"){
-    const used=v.inspectUsed||0;
-    if(used>17000)return "Too long — this solve won't count.";
-    if(used>15000)return "+2 if you start now.";
-    return "Scrambled! Inspection — your first turn starts the timer."+(used>12000?" Time's nearly up!":"");
+    return "Inspection — look at the cube.";
   }
   if(v.phase==="ready")return "Scrambled! Start solving — the timer starts on your first turn.";
   if(v.phase==="running"){
@@ -1328,11 +1303,7 @@ function phaseHint(v){
     return "Go! The timer stops when the cube is solved.";
   }
   if(v.phase==="stopped"){
-    const rec=v.lastSolve||v.solves[v.solves.length-1];
-    const sec=Math.ceil((v.nextIn||0)/1000);
-    const t=rec?E.formatTime(rec.ms,rec.penalty):"";
-    const msg=v.celebration==="pb"?"New personal best! "+t : (t?t+" — nice solve!":"Done!");
-    return msg+(sec>0?" Next scramble in "+sec+"…":"");
+    return "";
   }
   if(v.celebration==="pb"&&v.phase==="scrambling"){
     const rec=v.solves[v.solves.length-1];
@@ -1505,6 +1476,7 @@ function sessionHTML(v){
   return "";
 }
 function splitsHTML(v){
+  if(v.phase==="stopped")return "";
   const mode=v.settings.splitsMode||"lbl";
   const ids=E.stagesFor(mode);
   const run=v.run&&v.run.splits||{};
@@ -1612,27 +1584,32 @@ function stageBarHTML(stages,total){
   total=Math.max(1,total||(stages||[]).reduce((s,x)=>s+(x.ms||0),0));
   return (stages||[]).map(s=>`<span class="${s.name}" style="width:${Math.max(4,(s.ms||0)/total*100)}%" title="${s.name}"></span>`).join("");
 }
+function getCleanFeedbackSentence(rec){
+  if(!rec)return "Nice solve!";
+  const a=rec.analysis;
+  if(a&&a.tip&&a.tip.tip){
+    const t=a.tip.tip.trim();
+    const s=t.split(/(?<=[.!?])\s+/)[0];
+    if(s)return s;
+  }
+  const raw=(a&&a.feedback)||rec.feedback||"";
+  if(raw){
+    const sentences=raw.split(/(?<=[.!?])\s+/).map(s=>s.trim()).filter(Boolean);
+    for(const s of sentences){
+      if(!/^that solve was/i.test(s) && !/^solve time/i.test(s) && !/^\d+(\.\d+)?s\b/i.test(s)){
+        return s;
+      }
+    }
+    if(sentences[0])return sentences[0];
+  }
+  return "Nice solve!";
+}
 function reviewHTML(v){
+  if(v.phase!=="stopped")return "";
   const rec=v.lastSolve;
-  const a=rec&&rec.analysis;
-  if(!a||v.phase!=="stopped")return "";
-  const stages=a.stages||[];
-  const total=Math.max(1,a.timeMs||stages.reduce((s,x)=>s+(x.ms||0),0));
-  const drill=(a.weakness&&a.weakness.type)||a.drill||"";
-  const sentence=a.feedback||rec.feedback||(a.tip&&a.tip.tip)||"";
-  const hasTrace=rec.source!=="manual"&&(rec.trace&&rec.trace.length>0);
-  const pauseMs=a.pauseMs||0;
-  const turningMs=Math.max(0,(a.timeMs||rec.ms||0)-pauseMs);
-  const splitLine=hasTrace?`<p class="turn-pause-line">Turning ${(turningMs/1000).toFixed(1)}s · Pauses ${(pauseMs/1000).toFixed(1)}s</p>`:"";
+  const sentence=getCleanFeedbackSentence(rec);
   return `<div class="review-compact">
-    <div class="review-time">${E.formatTime(a.timeMs||rec.ms||0)}</div>
-    <div class="stagebar">${stageBarHTML(stages,total)}</div>
-    ${splitLine}
     <p class="feedback">${sentence}</p>
-    <div class="player-btns">
-      <button class="btn" type="button" id="practiseThis" data-drill="${drill}" data-why="${(a.weakness&&a.weakness.why)||""}">Practise this</button>
-      <button class="btn ghost" type="button" id="reviewMore">More detail</button>
-    </div>
   </div>`;
 }
 function loseTimeRows(v){
@@ -1710,7 +1687,7 @@ function coachTabHTML(v){
   return out;
 }
 function checkLessonsFocus(force=false){
-  if(currentView!=="lessons")return;
+  if(currentView!=="coach")return;
   const box=$("#lessonEmbed");
   const isVideoOpen=box&&!box.hidden&&box.querySelector("iframe");
   if(isVideoOpen&&!force)return;
@@ -1723,7 +1700,6 @@ function checkLessonsFocus(force=false){
   let saved=null;
   try{saved=JSON.parse(raw);}catch(e){}
   if(!saved){
-    if(currentView!=="lessons")return;
     const diag=E.diagnoseFocus?E.diagnoseFocus(solves,method,null):null;
     if(!diag)return;
     saved={startedAt:Date.now(),sydneyYmd:todayYmd,focus:diag,history:[]};
@@ -1742,7 +1718,7 @@ function checkLessonsFocus(force=false){
       memoryFocus=JSON.stringify(saved);try{localStorage.setItem(FOCUS_KEY,memoryFocus);}catch(e){}
     }
   }
-  if(currentView==="lessons")renderLessonsView(saved);
+  if(currentView==="coach")renderLessonsView(saved);
 }
 function renderLessonsView(saved){
   const list=$("#lessonList");
@@ -2004,12 +1980,51 @@ function render(v){
   }
   fillSidePanels(v);
   const startSol=$("#startSolveBtn");
-  if(startSol)startSol.classList.toggle("hidden",v.phase!=="scrambling");
   const nextBtn=$("#nextBtn");
-  if(nextBtn)nextBtn.classList.toggle("hidden",v.phase!=="stopped");
+  const newScrBtn=$("#newScrambleBtn");
+  const secLink=$("#secondaryAction");
+  if(startSol)startSol.classList.add("hidden");
+  if(nextBtn)nextBtn.classList.add("hidden");
+  if(newScrBtn)newScrBtn.classList.add("hidden");
+  if(secLink){secLink.classList.add("hidden");secLink.textContent="";}
+  if(v.phase==="stopped"){
+    if(nextBtn){
+      nextBtn.classList.remove("hidden");
+      nextBtn.classList.remove("ghost");
+      nextBtn.textContent="Next";
+    }
+  }else if(v.phase==="inspect"||v.phase==="running"){
+    /* mid-solve / inspection: hide main buttons */
+  }else if(v.phase==="scrambling"){
+    if(v.connected){
+      if(newScrBtn){
+        newScrBtn.classList.remove("hidden");
+        newScrBtn.textContent="Skip scramble";
+      }
+      if(secLink){
+        secLink.classList.remove("hidden");
+        secLink.textContent="Start solve anyway";
+        secLink.onclick=()=>app.startSolveAnyway();
+      }
+    }else{
+      if(startSol){
+        startSol.classList.remove("hidden");
+        startSol.textContent="Start solve";
+      }
+      if(secLink){
+        secLink.classList.remove("hidden");
+        secLink.textContent="Skip scramble";
+        secLink.onclick=()=>nextScramble();
+      }
+    }
+  }else{
+    if(newScrBtn){
+      newScrBtn.classList.remove("hidden");
+      newScrBtn.textContent="New scramble";
+    }
+  }
   const fix=$("#fixup");
   if(fix)show(fix,false);
-
   const timer=$("#timer");
   timer.textContent=timerText(v);
   timer.className="timer ph-"+((v.timerMode==="step")?"ready":v.phase)+(v.hold&&v.hold.ready?" ready":"");
@@ -2028,6 +2043,15 @@ function render(v){
   if(v.celebration==="pb"){
     const st=v.stats||{};
     setText("#celeText","New personal best! "+(st.pb?st.pb.text:""));
+    if(!cele.__autoDismiss){
+      cele.__autoDismiss=setTimeout(()=>{
+        if(app.dismissCelebration)app.dismissCelebration();
+        cele.__autoDismiss=null;
+      },4000);
+    }
+  }else if(cele.__autoDismiss){
+    clearTimeout(cele.__autoDismiss);
+    cele.__autoDismiss=null;
   }
   if(showDebug){
     const dbg=$("#cubeDebug");
@@ -2044,7 +2068,6 @@ function renderChrome(v){
   setText("#statAo5",st.ao5?st.ao5.text:"—");
   setText("#statAo12",st.ao12?st.ao12.text:"—");
   setText("#statStreak",(st.streak||0)+" day"+(st.streak===1?"":"s"));
-  setText("#statStars",String(st.stars||0));
   setHTML("#chart",chartSVG(st.trend));
   const bs=st.bestSplits||{};
   setHTML("#bestSplits",E.stagesFor(v.settings.splitsMode).map(id=>`<li><b>${E.STAGE_LABEL[id]}</b> ${bs[id]?bs[id].text:"—"}</li>`).join(""));
@@ -2124,14 +2147,7 @@ function bind(){
   if(dbgBtn)dbgBtn.addEventListener("click",()=>setShowDebug(!showDebug));
   const copyDbg=$("#copyDebugBtn");
   if(copyDbg)copyDbg.addEventListener("click",()=>{copyDebugLog();});
-  const lessonsBtn=$("#lessonsBtn");
-  if(lessonsBtn)lessonsBtn.addEventListener("click",()=>{
-    const panel=$("#lessonsPanel");
-    const isOpen=currentView==="lessons"&&panel&&!panel.hidden&&!panel.classList.contains("hidden");
-    setLessonsOpen(!isOpen);
-  });
   $$(".nav-item").forEach(btn=>{
-    if(btn.id==="lessonsBtn")return;
     btn.addEventListener("click",()=>setView(btn.getAttribute("data-view")||"practice"));
   });
   const menuBtn=$("#menuBtn");
@@ -2155,12 +2171,12 @@ function bind(){
     themeSel.addEventListener("change",()=>applyTheme(themeSel.value));
   }
   const lessonList=$("#lessonList");
-  $("#lessonsPanel").addEventListener("click",e=>{
+  $("#view-coach").addEventListener("click",e=>{
     const b=e.target.closest?e.target.closest("#practiseFocusBtn,#closeLessonVideo"):null;
     if(b)onSessionClick(e);
   });
   if(lessonList)lessonList.addEventListener("click",e=>{
-    const card=e.target.closest?e.target.closest(".lesson-card"):null;
+    const card=e.target.closest?e.target.closest(".lesson-card,.focus-video-card"):null;
     if(!card)return;
     const id=card.getAttribute("data-lesson-id");
     if(id)openLesson(id);
@@ -2249,7 +2265,8 @@ function bind(){
   let liveTimerRaf=0, liveTimerIv=0, lastLiveTick=0, liveTickFast=false;
   function tickLiveTimer(){
     try{
-      if(app.tickNext)app.tickNext();
+      const cur=app.get();
+      if(app.tickNext && cur && cur.phase!=="stopped")app.tickNext();
       tickAlgPlayer();
       tickMemoriseHint();
       const v=app.get();
