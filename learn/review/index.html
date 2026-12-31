@@ -104,6 +104,19 @@ footer{text-align:center;color:#6b7280;font-size:.85rem;padding:10px 16px 24px}
         <button data-status="all" type="button">All previous</button>
         <button data-status="mastered" type="button">Mastered</button>
       </div>
+      <div class="seg" role="group" aria-label="Date">
+        <button data-date="all" type="button">All dates</button>
+        <button data-date="7d" type="button">Last 7d</button>
+        <button data-date="30d" type="button">Last 30d</button>
+      </div>
+      <div class="seg" role="group" aria-label="Repeats">
+        <button id="btnRepeats" type="button">🔁 Repeats</button>
+      </div>
+      <div class="seg" role="group" aria-label="Topic">
+        <select id="topicSelect" aria-label="Filter topic" style="border:none;background:transparent;font-weight:bold;font-family:inherit;padding:4px 8px;color:#4b5563;cursor:pointer;outline:none;">
+          <option value="all">All topics</option>
+        </select>
+      </div>
       <div class="seg" role="group" aria-label="View">
         <button id="modeWalk" type="button">👉 Walkthrough</button>
         <button id="modeList" type="button">📋 List</button>
@@ -161,7 +174,7 @@ footer{text-align:center;color:#6b7280;font-size:.85rem;padding:10px 16px 24px}
 const MB = window.KidsHubMistakeBank;
 const KIDS = {ethan:'Ethan', alexia:'Alexia'};
 const $ = s => document.querySelector(s);
-const state = {kid:'ethan', subject:'all', status:null, mode:'walk', index:0, revealed:false, list:[], all:[], expanded:new Set(), msg:''};
+const state = {kid:'ethan', subject:'all', status:null, dateRange:'all', repeatsOnly:false, topicFilter:'all', mode:'walk', index:0, revealed:false, list:[], all:[], expanded:new Set(), msg:''};
 
 /* ---------- safe rendering ---------- */
 function esc(s){const d=document.createElement('div');d.textContent=s==null?'':String(s);return d.innerHTML;}
@@ -209,10 +222,29 @@ function loadKid(){
   try{ state.all = MB && MB.getAllMistakes ? MB.getAllMistakes(state.kid) : []; }catch(e){ state.all=[]; }
 }
 function subjectList(){ return state.all.filter(m=>state.subject==='all'||m.subject===state.subject); }
+function getCutoffDate(days){
+  const d = new Date(); d.setDate(d.getDate() - days);
+  return d.toISOString().slice(0, 10);
+}
 function filtered(){
   let L=subjectList();
   if(state.status==='needs') L=L.filter(m=>m.status!=='mastered');
   else if(state.status==='mastered') L=L.filter(m=>m.status==='mastered');
+  if(state.dateRange==='7d'){
+    const c = getCutoffDate(7);
+    L=L.filter(m=>(m.lastMissed&&m.lastMissed>=c)||(m.missedDates&&m.missedDates.some(dt=>dt>=c)));
+  }else if(state.dateRange==='30d'){
+    const c = getCutoffDate(30);
+    L=L.filter(m=>(m.lastMissed&&m.lastMissed>=c)||(m.missedDates&&m.missedDates.some(dt=>dt>=c)));
+  }
+  if(state.repeatsOnly){
+    const counts = {};
+    L.forEach(m => { if(m.topic) counts[m.topic] = (counts[m.topic] || 0) + 1; });
+    L = L.filter(m => m.topic && counts[m.topic] > 1);
+  }
+  if(state.topicFilter&&state.topicFilter!=='all'){
+    L=L.filter(m=>m.topic===state.topicFilter);
+  }
   return L;
 }
 
@@ -221,6 +253,23 @@ function renderControls(){
   document.querySelectorAll('[data-kid]').forEach(b=>{const on=b.dataset.kid===state.kid;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});
   document.querySelectorAll('[data-subject]').forEach(b=>{const on=b.dataset.subject===state.subject;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});
   document.querySelectorAll('[data-status]').forEach(b=>{const on=b.dataset.status===state.status;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});
+  document.querySelectorAll('[data-date]').forEach(b=>{const on=b.dataset.date===state.dateRange;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});
+  const repBtn=$('#btnRepeats');if(repBtn){repBtn.classList.toggle('on',state.repeatsOnly);repBtn.setAttribute('aria-pressed',state.repeatsOnly);}
+  const topSel=$('#topicSelect');
+  if(topSel){
+    const curr = state.topicFilter;
+    const topicCounts = {};
+    subjectList().forEach(m => {
+      if(m.topic) topicCounts[m.topic] = (topicCounts[m.topic] || 0) + (m.missedCount || 1);
+    });
+    let html = '<option value="all">All topics</option>';
+    Object.keys(topicCounts).sort().forEach(t => {
+      const name = t.replace(/[._-]+/g,' ').trim();
+      const capName = name ? name.charAt(0).toUpperCase() + name.slice(1) : t;
+      html += `<option value="${esc(t)}"${t===curr?' selected':''}>${esc(capName)} (${topicCounts[t]})</option>`;
+    });
+    topSel.innerHTML = html;
+  }
   $('#modeWalk').classList.toggle('on',state.mode==='walk'); $('#modeList').classList.toggle('on',state.mode==='list');
   const S=subjectList(), needs=S.filter(m=>m.status!=='mastered').length, mast=S.length-needs;
   $('#summary').textContent = `${KIDS[state.kid]}: ${S.length} mistake${S.length===1?'':'s'} · ${needs} needing review · ${mast} mastered` + (state.subject!=='all'?` (${state.subject==='maths'?'Maths':'English'})`:'');
@@ -336,6 +385,9 @@ function mark(mastered){
 $('#kidA').onclick=()=>setKid('ethan'); $('#kidB').onclick=()=>setKid('alexia');
 document.querySelectorAll('[data-subject]').forEach(b=>b.onclick=()=>{state.subject=b.dataset.subject;state.index=0;state.revealed=false;state.msg='';render();});
 document.querySelectorAll('[data-status]').forEach(b=>b.onclick=()=>{state.status=b.dataset.status;state.index=0;state.revealed=false;state.msg='';render();});
+document.querySelectorAll('[data-date]').forEach(b=>b.onclick=()=>{state.dateRange=b.dataset.date;state.index=0;state.revealed=false;state.msg='';render();});
+const rBtn=$('#btnRepeats'); if(rBtn) rBtn.onclick=()=>{state.repeatsOnly=!state.repeatsOnly;state.index=0;state.revealed=false;state.msg='';render();};
+const tSel=$('#topicSelect'); if(tSel) tSel.onchange=()=>{state.topicFilter=tSel.value;state.index=0;state.revealed=false;state.msg='';render();};
 $('#modeWalk').onclick=()=>{state.mode='walk';state.revealed=false;render();};
 $('#modeList').onclick=()=>{state.mode='list';render();};
 $('#revealBtn').onclick=()=>{state.revealed=true;renderWalk();};
@@ -378,5 +430,6 @@ window.PARENT_REVIEW={state, render};
 <script src="../shared/graphics-icons.js?v=gfx1" defer></script>
 <script src="../shared/graphics.js?v=gfx1" defer></script>
 <script src="../shared/easter.js?v=preview1" defer></script>
+<script src="../shared/sentence-diff.js"></script><script src="../shared/fraction-bars.js"></script><script src="../shared/spelling-hints.js"></script><script src="../shared/display-settings.js"></script>
 </body>
 </html>

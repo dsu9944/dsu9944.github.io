@@ -1362,43 +1362,66 @@ function whiteCrossSolved(f){
   const c=cubiesFromFacelets(f);if(!c)return false;
   return c.ep[0]===0&&c.ep[1]===1&&c.ep[2]===2&&c.ep[3]===3&&!c.eo[0]&&!c.eo[1]&&!c.eo[2]&&!c.eo[3];
 }
+/* Fast optimal cross: breadth-first search on the four cross edges only (position + orientation),
+   using edge move tables built once from applyMove. Same answers as the old facelet search, ~1000x faster. */
+let crossTables=null;
+function crossEdgeTables(){
+  if(crossTables)return crossTables;
+  const solved=cubiesFromFacelets(SOLVED);
+  const tabs={};
+  CROSS_MOVES.forEach(mv=>{
+    const c=cubiesFromFacelets(applyMove(SOLVED,mv));
+    const to=new Array(12),fl=new Array(12);
+    for(let j=0;j<12;j++){
+      const i=c.ep[j];
+      to[i]=j;
+      fl[i]=(solved.eo[i]||0)^(c.eo[j]||0);
+    }
+    tabs[mv]={to,fl};
+  });
+  crossTables=tabs;
+  return tabs;
+}
 function optimalCross(facelets){
   if(!facelets)return {moves:[],len:0,found:false};
   if(whiteCrossSolved(facelets))return {moves:[],len:0,found:true};
-  const startKey=crossPiecesKey(facelets);
-  if(startKey==null)return {moves:[],len:-1,found:false};
-  const dist=Object.create(null);
-  const prev=Object.create(null);
-  dist[startKey]=0;
-  const q=[facelets];
-  let qi=0;
-  const MAX=8;
-  while(qi<q.length){
-    const f=q[qi++];
-    const k=crossPiecesKey(f);
-    const d=dist[k];
-    if(d>=MAX)continue;
-    for(let i=0;i<CROSS_MOVES.length;i++){
-      const mv=CROSS_MOVES[i];
-      const nf=applyMove(f,mv);
-      const nk=crossPiecesKey(nf);
-      if(nk==null||dist[nk]!=null)continue;
-      dist[nk]=d+1;
-      prev[nk]={k,mv};
-      if(whiteCrossSolved(nf)){
-        const sol=[];
-        let x=nk;
-        while(x!==startKey){
-          const p=prev[x];
-          if(!p)break;
-          sol.push(p.mv);
-          x=p.k;
+  const c0=cubiesFromFacelets(facelets);
+  if(!c0)return {moves:[],len:-1,found:false};
+  const pos=[-1,-1,-1,-1],ori=[0,0,0,0];
+  for(let i=0;i<12;i++){const p=c0.ep[i];if(p<4){pos[p]=i;ori[p]=c0.eo[i]&1;}}
+  if(pos.some(x=>x<0))return {moves:[],len:-1,found:false};
+  const keyOf=()=>(((pos[0]*2+ori[0])*24+(pos[1]*2+ori[1]))*24+(pos[2]*2+ori[2]))*24+(pos[3]*2+ori[3]);
+  const solvedKey=(()=>{const a=pos.slice(),b=ori.slice();for(let p=0;p<4;p++){pos[p]=p;ori[p]=0;}const k=keyOf();for(let p=0;p<4;p++){pos[p]=a[p];ori[p]=b[p];}return k;})();
+  const tabs=crossEdgeTables();
+  const startKey=keyOf();
+  const prevMove=new Int8Array(331776).fill(-1);
+  const prevKey=new Int32Array(331776).fill(-1);
+  const seen=new Uint8Array(331776);
+  let frontier=[startKey];
+  seen[startKey]=1;
+  const depthLimit=8;
+  for(let d=0;d<depthLimit&&frontier.length;d++){
+    const next=[];
+    for(let fi=0;fi<frontier.length;fi++){
+      const k=frontier[fi];
+      let x=k;const pp=[0,0,0,0],oo=[0,0,0,0];
+      for(let p=3;p>=0;p--){const v=x%24;x=(x-v)/24;pp[p]=Math.floor(v/2);oo[p]=v&1;}
+      for(let mi=0;mi<CROSS_MOVES.length;mi++){
+        const tb=tabs[CROSS_MOVES[mi]];
+        for(let p=0;p<4;p++){pos[p]=tb.to[pp[p]];ori[p]=oo[p]^tb.fl[pp[p]];}
+        const nk=keyOf();
+        if(seen[nk])continue;
+        seen[nk]=1;prevMove[nk]=mi;prevKey[nk]=k;
+        if(nk===solvedKey){
+          const sol=[];let y=nk;
+          while(y!==startKey){sol.push(CROSS_MOVES[prevMove[y]]);y=prevKey[y];}
+          sol.reverse();
+          return {moves:sol,len:sol.length,found:true};
         }
-        sol.reverse();
-        return {moves:sol,len:sol.length,found:true};
+        next.push(nk);
       }
-      q.push(nf);
     }
+    frontier=next;
   }
   return {moves:[],len:-1,found:false};
 }

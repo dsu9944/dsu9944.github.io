@@ -2360,7 +2360,7 @@ function key(k){if(!q||q.done||!q.fields)return;const A=q.active,i=q.fields.find
 function updCheck(){const c=$('#checkBtn');if(!q||q.example)return;const locked=!!(q.planStep&&!q._planUnlocked);c.classList.toggle('hidden',q.kind==='choice'||q.done||locked);if(q.kind==='text'){c.disabled=!(q.f&&String(q.f.txt||'').trim().length>0);return;}c.disabled=!(q.fields&&q.fields.every(f=>q.f[f.id]!==''));}
 const same=(a,b)=>{a=String(a).trim();b=String(b).trim();if(/^-?\d*\.?\d+$/.test(a)&&/^-?\d*\.?\d+$/.test(b))return Math.abs(+a- +b)<1e-9;return a===b;};
 function gradeEntry(){if(q.check)return !!q.check(q.f);return q.fields.every(f=>same(q.f[f.id],q.answer[f.id]));}
-function showHint(guided){if(!q||q.done)return;if(!guided)q.usedHint=true;else q.guidedHint=true;$('#hintBox').innerHTML=(guided?'<span class="guided">🧭 Guided practice: here is a tip to get you started</span>':'')+'💡 <span class="h1">'+(q.hint||'Have a careful look at the picture.')+'</span>'+(q.hint2?'<div class="more"><button class="btn ghost" id="moreHint">🔎 '+(CFG.moreLabel||'Show me more help')+'</button></div>':'');
+function showHint(guided){if(!q||q.done)return;if(!guided)q.usedHint=true;else q.guidedHint=true;$('#hintBox').innerHTML=(guided?'<span class="guided">🧭 Guided practice: here is a tip to get you started</span>':'')+'💡 <span class="h1">'+(q.hint||'Have a careful look at the picture.')+'</span>'+(q.hint2?'<div class="more"><button class="btn ghost" id="moreHint">🔎 '+(CFG.moreLabel||'Show me more help')+'</button></div>':'');if(window.KidsHubSpellingHints)window.KidsHubSpellingHints.enhanceHint($('#hintBox'),q);
   const mb=$('#moreHint');if(mb)mb.onclick=()=>{if(!q||q.done)return;if(!q.guidedHint)q.usedHint=true;mb.parentNode.outerHTML='<div class="hint2">🔎 '+q.hint2+'</div>';sfx('tap');};$('#hintBox').classList.remove('hidden');$('#hintBtn').disabled=true;if(!guided)sfx('tap');}
 function answer(ok){if(!q||q.done)return;q.done=true;const it=q.it,rk=q.redo;RUN.asked=(RUN.asked||0)+1;RUN.awaitNext=true;
   /* ST-21: grade only the final answer (same fix as the maths pages). */
@@ -2392,7 +2392,8 @@ function answer(ok){if(!q||q.done)return;q.done=true;const it=q.it,rk=q.redo;RUN
   const fb=$('#feedback');fb.className='feedback '+(ok?'good':'bad');
   const mainDone=rk?RUN.i>=RUN.items.length:RUN.i>=RUN.items.length-1,pend=pendingRedos().length;
   const nextLbl=mainDone?(pend?(rk&&RUN.i>=RUN.items.length?'🔧 Next to fix ➜':'🔧 Fix-up round ➜'):'See my results ➜'):'Next question ➜';
-  fb.innerHTML=(ok?(rk?`<div class="fbtitle">🔧 Fixed it!</div>`:`<div class="fbtitle">🎉 ${PRAISE[RUN.res.length%PRAISE.length]}</div>${RUN.streak>=3?`<div>🔥 ${RUN.streak} in a row!</div>`:''}`):`<div class="fbtitle">🤔 Not quite. Let's look together.</div>${q.kind==='choice'?'':`<div>The answer is ${correct}.</div>`}`)+fbNote+
+  const diffBlock = (!ok && q.kind==='text' && window.KidsHubSentenceDiff) ? window.KidsHubSentenceDiff.getDiffHTML((q.f&&q.f.txt)||'', (q.answer&&q.answer.txt)||'') : '';
+  fb.innerHTML=(ok?(rk?`<div class="fbtitle">🔧 Fixed it!</div>`:`<div class="fbtitle">🎉 ${PRAISE[RUN.res.length%PRAISE.length]}</div>${RUN.streak>=3?`<div>🔥 ${RUN.streak} in a row!</div>`:''}`):`<div class="fbtitle">🤔 Not quite. Let's look together.</div>`+diffBlock+`${q.kind==='choice'?'':`<div>The answer is ${correct}.</div>`}`)+fbNote+
     (!ok&&q.mx&&TUTOR.on?`<div class="misnote" id="misNote">💡 ${esc(q.mx.note)}</div>`:'')+`<div class="expl">${q.explain||''}</div>`+(it.tell&&!rk?`<div class="tellbox" id="tellBox">🗣️ <b>Tell a grown-up how you solved it!</b><div class="small">How did you know? Could you do it another way?</div><button class="btn ghost small" id="toldBtn" style="margin-top:6px">✅ I told a grown-up (+5)</button></div>`:'')+
     `<button class="btn" id="nextBtn">${nextLbl}</button>`;
   $('#controls').classList.add('hidden');$('#hintBox').classList.add('hidden');
@@ -5483,5 +5484,6 @@ try{flushOutbox('load');}catch(e){}
 <script src="../../shared/streak.js?v=preview1" defer></script>
 <script src="../../shared/lesson-tools.js?v=preview1" defer></script>
 <script src="../../shared/keyboard-answers.js?v=preview1"></script>
+<script src="../../shared/sentence-diff.js"></script><script src="../../shared/fraction-bars.js"></script><script src="../../shared/spelling-hints.js"></script><script src="../../shared/display-settings.js"></script>
 </body>
 </html>

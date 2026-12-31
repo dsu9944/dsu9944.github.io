@@ -2561,7 +2561,7 @@ function key(k){if(!q||q.done||!q.fields)return;const A=q.active,i=q.fields.find
 function updCheck(){const c=$('#checkBtn');if(!q||q.example)return;const locked=!!(q.planStep&&!q._planUnlocked);c.classList.toggle('hidden',q.kind==='choice'||q.done||locked);if(q.kind==='text'){c.disabled=!(q.f&&String(q.f.txt||'').trim().length>0);return;}c.disabled=!(q.fields&&q.fields.every(f=>q.f[f.id]!==''));}
 const same=(a,b)=>{a=String(a).trim();b=String(b).trim();if(/^-?\d*\.?\d+$/.test(a)&&/^-?\d*\.?\d+$/.test(b))return Math.abs(+a- +b)<1e-9;return a===b;};
 function gradeEntry(){if(q.check)return !!q.check(q.f);return q.fields.every(f=>same(q.f[f.id],q.answer[f.id]));}
-function showHint(guided){if(!q||q.done)return;if(!guided)q.usedHint=true;else q.guidedHint=true;$('#hintBox').innerHTML=(guided?'<span class="guided">🧭 Guided practice: here is a tip to get you started</span>':'')+'💡 <span class="h1">'+(q.hint||'Have a careful look at the picture.')+'</span>'+(q.hint2?'<div class="more"><button class="btn ghost" id="moreHint">🔎 '+(CFG.moreLabel||'Show me more help')+'</button></div>':'');
+function showHint(guided){if(!q||q.done)return;if(!guided)q.usedHint=true;else q.guidedHint=true;$('#hintBox').innerHTML=(guided?'<span class="guided">🧭 Guided practice: here is a tip to get you started</span>':'')+'💡 <span class="h1">'+(q.hint||'Have a careful look at the picture.')+'</span>'+(q.hint2?'<div class="more"><button class="btn ghost" id="moreHint">🔎 '+(CFG.moreLabel||'Show me more help')+'</button></div>':'');if(window.KidsHubSpellingHints)window.KidsHubSpellingHints.enhanceHint($('#hintBox'),q);
   const mb=$('#moreHint');if(mb)mb.onclick=()=>{if(!q||q.done)return;if(!q.guidedHint)q.usedHint=true;mb.parentNode.outerHTML='<div class="hint2">🔎 '+q.hint2+'</div>';sfx('tap');};$('#hintBox').classList.remove('hidden');$('#hintBtn').disabled=true;if(!guided)sfx('tap');}
 function answer(ok){if(!q||q.done)return;q.done=true;const it=q.it,rk=q.redo;RUN.asked=(RUN.asked||0)+1;RUN.awaitNext=true;
   /* ST-21: grade only the final answer (same fix as the maths pages). */
@@ -2593,7 +2593,8 @@ function answer(ok){if(!q||q.done)return;q.done=true;const it=q.it,rk=q.redo;RUN
   const fb=$('#feedback');fb.className='feedback '+(ok?'good':'bad');
   const mainDone=rk?RUN.i>=RUN.items.length:RUN.i>=RUN.items.length-1,pend=pendingRedos().length;
   const nextLbl=mainDone?(pend?(rk&&RUN.i>=RUN.items.length?'🔧 Next to fix ➜':'🔧 Fix-up round ➜'):'See my results ➜'):'Next question ➜';
-  fb.innerHTML=(ok?(rk?`<div class="fbtitle">🔧 Fixed it!</div>`:`<div class="fbtitle">🎉 ${PRAISE[RUN.res.length%PRAISE.length]}</div>${RUN.streak>=3?`<div>🔥 ${RUN.streak} in a row!</div>`:''}`):`<div class="fbtitle">🤔 Not quite. Let's look together.</div>${q.kind==='choice'?'':`<div>The answer is ${correct}.</div>`}`)+fbNote+
+  const diffBlock = (!ok && q.kind==='text' && window.KidsHubSentenceDiff) ? window.KidsHubSentenceDiff.getDiffHTML((q.f&&q.f.txt)||'', (q.answer&&q.answer.txt)||'') : '';
+  fb.innerHTML=(ok?(rk?`<div class="fbtitle">🔧 Fixed it!</div>`:`<div class="fbtitle">🎉 ${PRAISE[RUN.res.length%PRAISE.length]}</div>${RUN.streak>=3?`<div>🔥 ${RUN.streak} in a row!</div>`:''}`):`<div class="fbtitle">🤔 Not quite. Let's look together.</div>`+diffBlock+`${q.kind==='choice'?'':`<div>The answer is ${correct}.</div>`}`)+fbNote+
     (!ok&&q.mx&&TUTOR.on?`<div class="misnote" id="misNote">💡 ${esc(q.mx.note)}</div>`:'')+`<div class="expl">${q.explain||''}</div>`+(it.tell&&!rk?`<div class="tellbox" id="tellBox">🗣️ <b>Tell a grown-up how you solved it!</b><div class="small">How did you know? Could you do it another way?</div><button class="btn ghost small" id="toldBtn" style="margin-top:6px">✅ I told a grown-up (+5)</button></div>`:'')+
     `<button class="btn" id="nextBtn">${nextLbl}</button>`;
   $('#controls').classList.add('hidden');$('#hintBox').classList.add('hidden');
@@ -3064,10 +3065,10 @@ const LEN_MULT=Math.max(1,+LESSON_LENGTH[PLAYER]||1); /* ST-17: fractional multi
    Read the current state each time a plan is built, rather than capturing it when the page loads. */
 function effectiveLenMult(date,variant){
   try{
-    if(PLAYER==='ethan'&&(variant==null||+variant===0)){
+    if(PLAYER==='ethan'){
       if(!date||date===TODAY){
         const c=window.KidsHubCalWarm;
-        if(c&&(c.shouldRun()||c.doneToday()))return Math.max(1,LEN_MULT-1);
+        if(c&&(c.shouldRun()||c.doneToday()))return 2;
       }
     }
   }catch(e){}
@@ -3173,11 +3174,19 @@ if(LEN_MULT>1){
     }catch(e){}
     return Q;};
   const LESSON_MS_LEN=LESSON_MS*LEN_MULT,LESSON_MIN=Math.round(LESSON_MS/60000),LESSON_MIN_LEN=Math.round(LESSON_MS_LEN/60000);
-  timeUI=function(){if(!RUN)return;const limit=LESSON_MS*(RUN.lenMult||LEN_MULT);const left=Math.max(0,limit-RUN.el),mm=Math.floor(left/60000),ss=Math.floor(left%60000/1000);
+  timeUI=function(){if(!RUN)return;const limit=LESSON_MS*(RUN.lenMult||effectiveLenMult(RUN.date,RUN.extra?RUN.variant:0));const left=Math.max(0,limit-RUN.el),mm=Math.floor(left/60000),ss=Math.floor(left%60000/1000);
     $('#timeTxt').textContent=left?`⏱️ ${mm}:${pad(ss)}`:'⏱️ 0:00';const tb=$('#timeBar');tb.firstElementChild.style.width=Math.min(100,100*RUN.el/limit)+'%';tb.classList.toggle('over',!left);
     $('#timesUp').classList.toggle('hidden',!!left);};
-  const fixLabels=()=>{try{const tu=$('#timesUp');if(tu)tu.textContent=tu.textContent.replace(`${LESSON_MIN} minutes are up`,`${LESSON_MIN_LEN} minutes are up`);
-    document.querySelectorAll('#homeBody .tag').forEach(t=>{if(t.textContent.indexOf(`about ${LESSON_MIN} minutes`)>=0)t.textContent=t.textContent.replace(`about ${LESSON_MIN} minutes`,`about ${LESSON_MIN_LEN} minutes`);});}catch(e){}};
+  const fixLabels=()=>{try{
+    const mult=(S.run&&S.run.lenMult)||effectiveLenMult(TODAY,0);
+    const minLen=Math.round((LESSON_MS*mult)/60000);
+    const tu=$('#timesUp');if(tu)tu.textContent=tu.textContent.replace(/\d+ minutes are up/,`${minLen} minutes are up`);
+    document.querySelectorAll('#homeBody .tag').forEach(t=>{
+      if(t.textContent.indexOf('about ')>=0&&t.textContent.indexOf(' minutes')>=0){
+        t.textContent=t.textContent.replace(/about \d+ minutes/,`about ${minLen} minutes`);
+      }
+    });
+  }catch(e){}};
   /* a lesson saved earlier today but not started yet (no answers) is rebuilt at the new length */
   const upgradeSaved=()=>{try{const R=S.run;if(R&&R.date===TODAY&&!R.finished&&!R.practice&&(!R.res||!R.res.length)&&!R.i&&R.doneIdx==null&&R.lenMult!==effectiveLenMult(R.date,R.extra?R.variant:0)){S.run=null;save();}}catch(e){}};
   home=function(){upgradeSaved();const r=_home.apply(this,arguments);fixLabels();return r;};
@@ -5569,5 +5578,6 @@ try{flushOutbox('load');}catch(e){}
 <script src="../../shared/streak.js?v=preview1" defer></script>
 <script src="../../shared/lesson-tools.js?v=preview1" defer></script>
 <script src="../../shared/keyboard-answers.js?v=preview1"></script>
+<script src="../../shared/sentence-diff.js"></script><script src="../../shared/fraction-bars.js"></script><script src="../../shared/spelling-hints.js"></script><script src="../../shared/display-settings.js"></script>
 </body>
 </html>

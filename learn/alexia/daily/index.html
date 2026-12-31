@@ -2078,9 +2078,8 @@ function next(resume,noRedo){
   $('#prompt').innerHTML=q.prompt;$('#prompt').classList.toggle('bigp',!/</.test(q.prompt)&&q.prompt.length<24);$('#qvis').innerHTML=q.vis||'';
   if(q.kind==='choice'){$('#stage').innerHTML=`<div class="opts ${q.cls||''}">${q.choices.map((c,i)=>`<button class="opt" data-opt="${i}">${c}</button>`).join('')}</div>`;}
   else if(q.kind==='text'&&window.KidsHubSentenceFix){q.fields=[{id:'txt',len:400}];q.f.txt='';window.KidsHubSentenceFix.renderStage(q,$('#stage'),()=>updCheck(),()=>{const cb=$('#checkBtn');if(cb&&!cb.disabled)cb.click();});}
-  else{q.active=q.fields[0].id;q.fields.forEach(f=>q.f[f.id]='');
-    const lay=(q.layoutPre||'')+q.layout.replace(/\[\[(\w+)\]\]/g,(m,id)=>`<span class="ebox" data-field="${id}" id="f_${id}" role="button" aria-label="answer box">&nbsp;</span>`);
-    $('#stage').innerHTML=`<div class="entryrow">${lay}</div><div class="keypad">${[1,2,3,4,5,6,7,8,9,0].map(n=>`<button data-key="${n}">${n}</button>`).join('')}${q.dot?'<button data-key=".">.</button>':''}<button data-key="del" class="wide">⌫ Delete</button>${q.fields.length>1?'<button data-key="next" class="wide">Next box ➜</button>':''}</div>`;refresh();if(q.planStep&&window.KidsHubPlanWordProblems){window.KidsHubPlanWordProblems.renderPlanGate(q,$('#stage'),$('#controls'),()=>{q.usedHint=true;},()=>updCheck());}}
+  else{q.active=q.fields[0].id;q.fields.forEach(f=>q.f[f.id]='');const lay=(q.layoutPre||'')+q.layout.replace(/\[\[(\w+)\]\]/g,(m,id)=>`<span class="ebox" data-field="${id}" id="f_${id}" role="button" aria-label="answer box">&nbsp;</span>`);$('#stage').innerHTML=`<div class="entryrow">${lay}</div><div class="keypad">${[1,2,3,4,5,6,7,8,9,0].map(n=>`<button data-key="${n}">${n}</button>`).join('')}${q.dot?'<button data-key=".">.</button>':''}<button data-key="del" class="wide">⌫ Delete</button>${q.fields.length>1?'<button data-key="next" class="wide">Next box ➜</button>':''}</div>`;refresh();if(q.planStep&&window.KidsHubPlanWordProblems){window.KidsHubPlanWordProblems.renderPlanGate(q,$('#stage'),$('#controls'),()=>{q.usedHint=true;},()=>updCheck());}}
+  if(window.KidsHubFractionBars)window.KidsHubFractionBars.attachToQuestion(q, $('#stage')||document.body);
   q.t0=Date.now();q.el0=RUN.el||0;
   if(it.guided&&!rk){showHint(true);}
   updCheck();
@@ -5223,5 +5222,6 @@ try{flushOutbox('load');}catch(e){}
 <script src="../../shared/easter.js?v=preview1" defer></script>
 <script src="../../shared/streak.js?v=preview1" defer></script>
 <script src="../../shared/lesson-tools.js?v=preview1" defer></script>
+<script src="../../shared/sentence-diff.js"></script><script src="../../shared/fraction-bars.js"></script><script src="../../shared/spelling-hints.js"></script><script src="../../shared/display-settings.js"></script>
 </body>
 </html>
