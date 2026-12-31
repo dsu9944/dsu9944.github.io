@@ -736,6 +736,16 @@ const norm=s=>String(s||'').toLowerCase().replace(/[’]/g,"'").replace(/\s+/g,'
 const normNum=s=>String(s||'').replace(/[\s,]/g,'');
 function askItem(host,item,fb,cb){
   const q=item.q,t0=Date.now();let fin=false;
+  let routeHTML = '';
+  if (item && (item.cat === 'pa' || item.cat === 'pl' || (item.id && (item.id.startsWith('pa.') || item.id.startsWith('pl.'))))) {
+    const parts = item.id ? item.id.split('.') : [];
+    const stopIdx = parseInt(parts[parts.length - 1], 10);
+    if (!isNaN(stopIdx) && typeof ROUTE !== 'undefined' && Array.isArray(ROUTE)) {
+      routeHTML = `<div class="palace-route-row" style="display:flex;gap:4px;justify-content:center;margin:8px 0;flex-wrap:wrap;">` +
+        ROUTE.map((st, idx) => `<span class="route-stop ${idx === stopIdx ? 'active' : ''}" style="padding:3px 8px;border-radius:12px;font-size:0.82rem;font-weight:${idx === stopIdx ? 'bold' : 'normal'};background:${idx === stopIdx ? '#2563eb' : '#e2e8f0'};color:${idx === stopIdx ? '#ffffff' : '#475569'};">${st.e} ${st.n}</span>`).join('') +
+        `</div>`;
+    }
+  }
   const sayBtn=(q.say&&/Spell the word/.test(q.cue||''))?`<div class="row" style="justify-content:center"><button class="say" id="qsay" aria-label="Hear the spelling word">🔈 Hear the word</button></div>`:'';
   const mk=(ok,a)=>{if(fin)return;fin=true;const rec={id:item.id,ok,a,c:ansText(q,q.ans),qt:stripTags(q.cue),tr:item.trick||'',ms:Date.now()-t0};
     if(fb){sfx(ok?'good':'bad');}else sfx('tap');
@@ -744,7 +754,7 @@ function askItem(host,item,fb,cb){
   const fbHTML='<div id="fbBox"></div><div class="row" style="justify-content:center"><button class="btn green hidden" id="fbNext">Next ➜</button></div>';
   const showFb=ok=>{host.querySelector('#fbBox').innerHTML=ok?`<div class="fb ok">✅ Yes!</div>`:`<div class="fb bad">The answer was <b>${esc(ansText(q,q.ans))}</b>${item.trick?`<br><span class="small">${esc(item.trick)}</span>`:''}</div>`;};
   if(q.mode==='choice'){
-    host.innerHTML=`<div class="q">${q.cue}</div>${sayBtn}<div class="opts">${q.opts.map((o,i)=>`<button class="opt" data-i="${i}">${o.p?`<span class="op">${o.p}</span>`:''}<span>${esc(o.t)}</span></button>`).join('')}</div>${fbHTML}`;
+    host.innerHTML=`${routeHTML}<div class="q">${q.cue}</div>${sayBtn}<div class="opts">${q.opts.map((o,i)=>`<button class="opt" data-i="${i}">${o.p?`<span class="op">${o.p}</span>`:''}<span>${esc(o.t)}</span></button>`).join('')}</div>${fbHTML}`;
     host.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(fin)return;const o=q.opts[+b.dataset.i],ok=o.v===q.ans;const rec=mk(ok,o.t);
       host.querySelectorAll('.opt').forEach(x=>{x.disabled=true;});
       if(fb){b.classList.add(ok?'right':'wrong');if(!ok){host.querySelectorAll('.opt').forEach(x=>{if(q.opts[+x.dataset.i].v===q.ans)x.classList.add('right');});}showFb(ok);}else b.classList.add('picked');
@@ -3143,5 +3153,6 @@ try{flushOutbox('load');}catch(e){}
 <script src="../../shared/graphics-icons.js?v=gfx1" defer></script>
 <script src="../../shared/graphics.js?v=gfx1" defer></script>
 <script src="../../shared/easter.js?v=preview1" defer></script>
+<script src="../../shared/sentence-diff.js"></script><script src="../../shared/fraction-bars.js"></script><script src="../../shared/spelling-hints.js"></script><script src="../../shared/display-settings.js"></script>
 </body>
 </html>
